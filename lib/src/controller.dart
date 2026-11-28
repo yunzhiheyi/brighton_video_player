@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
+
 import 'cache_adapter.dart';
+import 'diagnostics.dart';
 
 enum BrightonVideoErrorType {
   network,
@@ -24,79 +26,89 @@ enum BrightonVideoCacheState {
   error,
 }
 
-enum BrightonPlaybackStrategy {
-  auto,
-  directOnly,
-  proxyPreferred,
-}
+enum BrightonPlaybackStrategy { auto, directOnly, proxyPreferred }
 
-/// ================================
-/// BrightonVideoController
-/// ================================
-///
-/// 基于 flutter_video_caching + video_player 的视频控制器封装
-///
-/// 目标：
-/// 1. 支持边播边缓存
-/// 2. 支持预缓存 / 后台下载
-/// 3. 支持代理失败自动回源
-/// 4. 对 UI 提供统一、稳定的状态接口
-///
+/// Injectable creation of the native player, including its rendering mode.
+typedef BrightonPlayerFactory =
+    VideoPlayerController Function(
+      Uri uri,
+      Map<String, String> headers,
+      VideoViewType viewType,
+    );
+
 class BrightonVideoController extends ChangeNotifier {
-  /// 原始视频地址
-  final String sourceUrl;
-
-  /// 初始化完成后是否自动播放
-  final bool autoPlay;
-
-  /// 是否循环播放
-  final bool loop;
-
-  /// 播放和缓存时需要携带的 HTTP 头
-  /// ⚠️ 播放与缓存必须完全一致，否则会产生两份缓存
-  final Map<String, String>? httpHeaders;
-
-  /// 自定义缓存标识
-  /// 用于：同一 URL + 不同 Header 时区分缓存
-  final String? customCacheId;
-  final VideoCacheAdapter cacheAdapter;
-  final bool enableBackgroundCaching;
-  final BrightonPlaybackStrategy playbackStrategy;
-
   BrightonVideoController({
     required this.sourceUrl,
     this.autoPlay = false,
     this.loop = false,
-    this.httpHeaders,
+    Map<String, String>? httpHeaders,
     this.customCacheId,
     this.enableBackgroundCaching = false,
     this.playbackStrategy = BrightonPlaybackStrategy.auto,
     VideoCacheAdapter? cacheAdapter,
-  }) : cacheAdapter = cacheAdapter ?? FlutterVideoCacheAdapter();
+    this.playerFactory,
+    this.viewType,
+    this.initializationTimeout = const Duration(seconds: 12),
+    this.proxyTimeout = const Duration(seconds: 3),
+    this.backgroundCacheDelay = const Duration(seconds: 2),
+  }) : httpHeaders = httpHeaders == null ? null : Map.unmodifiable(httpHeaders),
+       cacheAdapter = cacheAdapter ?? FlutterVideoCacheAdapter(),
+       _requestedPlaying = autoPlay;
 
-  // ================================
-  // 内部状态
-  // ================================
+  final String sourceUrl;
+  final bool autoPlay;
+  final bool loop;
+  final Map<String, String>? httpHeaders;
+  final String? customCacheId;
+  final bool enableBackgroundCaching;
+  final BrightonPlaybackStrategy playbackStrategy;
+  final VideoCacheAdapter cacheAdapter;
+  final BrightonPlayerFactory? playerFactory;
+  final VideoViewType? viewType;
+  final Duration initializationTimeout;
+  final Duration proxyTimeout;
+  final Duration backgroundCacheDelay;
 
-  /// 当前使用的视频控制器
   VideoPlayerController? _vp;
-
-  /// 保存监听器引用，便于后续 remove
   VoidCallback? _vpListener;
+  final Set<VideoPlayerController> _ownedPlayers = {};
+  final Set<Future<void>> _releaseTasks = {};
+  Future<void>? _adapterRelease;
+  Object? _releaseError;
+  Future<void>? _closing;
+  bool _disposed = false;
+  int _generation = 0;
+  int _cacheGeneration = 0;
+  Future<void>? _initializationFuture;
+  Future<void>? _cacheRefreshFuture;
+  Future<void>? _backgroundDownloadFuture;
+  Future<void>? _seekFuture;
+  Future<void>? _resumeFuture;
+  Future<void>? _recoveryFuture;
+  Future<void>? _playIntentFuture;
+  Duration? _pendingSeek;
+  Duration? _activeSeekTarget;
+  int? _pendingSeekOperationId;
+  int? _activeSeekOperationId;
+  int _seekRevision = 0;
+  final Stopwatch _clock = Stopwatch()..start();
+  final StreamController<BrightonPlaybackEvent> _events =
+      StreamController<BrightonPlaybackEvent>.broadcast();
+  bool _progressReported = false;
+  final ChangeNotifier _presentation = ChangeNotifier();
+  Timer? _backgroundCacheTimer;
+  Timer? _notifyTimer;
+  Duration _lastNotify = Duration.zero;
+  static const _notifyInterval = Duration(milliseconds: 150);
 
-  /// 是否已完成初始化
   bool _initialized = false;
-
-  /// 当前播放进度
+  bool _isRecovering = false;
+  bool _didFallbackToOrigin = false;
+  bool _requestedPlaying;
+  VideoPlayerValue? _lastGoodValue;
   Duration _position = Duration.zero;
-
-  /// 视频总时长
   Duration _duration = Duration.zero;
-
-  /// 已缓冲区间
   List<DurationRange> _buffered = const [];
-
-  /// 是否处于全屏模式
   bool _isFullscreen = false;
   String? _errorMessage;
   BrightonVideoErrorType _errorType = BrightonVideoErrorType.unknown;
@@ -104,40 +116,21 @@ class BrightonVideoController extends ChangeNotifier {
   BrightonVideoCacheState _cacheState = BrightonVideoCacheState.unknown;
   String? _cacheStateError;
 
-  // ================================
-  // 通知节流
-  // ================================
+  bool get isDisposed => _disposed;
 
-  /// 上一次 notifyListeners 的时间
-  DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
-
-  /// 最小通知间隔（ms）
-  static const int _notifyIntervalMs = 150;
-  bool? _lastIsPlaying;
-
-  // ================================
-  // 代理失败兜底
-  // ================================
-
-  /// 是否已经执行过一次回源
-  bool _didFallbackToOrigin = false;
-
-  // ================================
-  // 对外 Getter
-  // ================================
-
+  /// State changes that affect chrome or surface selection, excluding periodic
+  /// position/buffer updates. Existing controller listeners remain compatible.
+  Listenable get presentation => _presentation;
+  bool get hasPlaybackProgress => _progressReported;
+  Stream<BrightonPlaybackEvent> get events => _events.stream;
   bool get isInitialized => _initialized;
-
+  bool get isRecovering => _isRecovering;
   VideoPlayerController? get videoPlayerControllerOrNull => _vp;
-
   Duration get position => _position;
-
   Duration get duration => _duration;
-
   List<DurationRange> get buffered => _buffered;
-
-  bool get isPlaying => (_vp?.value.isPlaying ?? false);
-
+  bool get isPlaying => _vp?.value.isPlaying ?? false;
+  bool get isCompleted => _vp?.value.isCompleted ?? false;
   bool get isFullscreen => _isFullscreen;
   bool get hasError => _errorMessage != null;
   BrightonVideoErrorType get errorType => _errorType;
@@ -145,72 +138,780 @@ class BrightonVideoController extends ChangeNotifier {
   String get technicalErrorMessage =>
       _errorMessage ?? _vp?.value.errorDescription ?? 'Unknown video error';
   Uri? get resolvedPlaybackUri => _resolvedPlaybackUri;
-  bool get isUsingLocalProxy {
-    final uri = _resolvedPlaybackUri;
-    if (uri == null) return false;
-    return uri.host == '127.0.0.1' || uri.host == 'localhost';
-  }
-
+  bool get isUsingLocalProxy => _isProxyUri(_resolvedPlaybackUri);
+  bool get isBuffering => _isRecovering || (_vp?.value.isBuffering ?? false);
+  Duration get bufferedDuration => _buffered.fold(
+    Duration.zero,
+    (end, range) => range.end > end ? range.end : end,
+  );
   BrightonVideoCacheState get cacheState => _cacheState;
   String? get cacheStateError => _cacheStateError;
-  String get cacheStateText {
-    switch (_cacheState) {
-      case BrightonVideoCacheState.unknown:
-        return 'UNKNOWN';
-      case BrightonVideoCacheState.checking:
-        return 'CHECKING';
-      case BrightonVideoCacheState.notCached:
-        return 'NOT_CACHED';
-      case BrightonVideoCacheState.partialCached:
-        return 'PARTIAL_CACHED';
-      case BrightonVideoCacheState.fullCached:
-        return 'FULL_CACHED';
-      case BrightonVideoCacheState.error:
-        return 'CACHE_ERROR';
-    }
+  String get cacheStateText => switch (_cacheState) {
+    BrightonVideoCacheState.unknown => 'UNKNOWN',
+    BrightonVideoCacheState.checking => 'CHECKING',
+    BrightonVideoCacheState.notCached => 'NOT_CACHED',
+    BrightonVideoCacheState.partialCached => 'PARTIAL_CACHED',
+    BrightonVideoCacheState.fullCached => 'FULL_CACHED',
+    BrightonVideoCacheState.error => 'CACHE_ERROR',
+  };
+
+  Map<String, String> get _headers => {
+    ...?httpHeaders,
+    'CUSTOM-CACHE-ID': ?customCacheId,
+  };
+
+  bool _isCurrent(int generation) => !_disposed && generation == _generation;
+  bool _isProxyUri(Uri? uri) =>
+      uri != null &&
+      (uri.host == '127.0.0.1' || uri.host == 'localhost') &&
+      uri != Uri.parse(sourceUrl);
+
+  void _record(
+    BrightonPlaybackEventType type, {
+    Uri? uri,
+    int? operationId,
+    Duration? position,
+  }) {
+    if (_events.isClosed) return;
+    final route = uri ?? _resolvedPlaybackUri;
+    _events.add(
+      BrightonPlaybackEvent(
+        type: type,
+        elapsed: _clock.elapsed,
+        generation: _generation,
+        route: route == null
+            ? null
+            : _isProxyUri(route)
+            ? BrightonPlaybackRoute.proxy
+            : BrightonPlaybackRoute.direct,
+        operationId: operationId,
+        position: position,
+      ),
+    );
   }
 
-  // -------------------------------
-  // UI 常用状态封装
-  // -------------------------------
-
-  /// 是否正在缓冲
-  bool get isBuffering => _vp?.value.isBuffering ?? false;
-
-  /// 已缓冲到的最大时间点
-  Duration get bufferedDuration {
-    if (_buffered.isEmpty) return Duration.zero;
-    return _buffered.last.end;
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+    if (!_disposed) _presentation.notifyListeners();
   }
 
-  // ================================
-  // Header 构建
-  // ================================
-
-  /// 统一构建 Headers
-  Map<String, String> get _headers => <String, String>{
-        if (httpHeaders != null) ...httpHeaders!,
-        if (customCacheId != null) 'CUSTOM-CACHE-ID': customCacheId!,
-      };
-
-  void _setError(Object error, [StackTrace? stackTrace]) {
-    _initialized = false;
-    _errorMessage = error.toString();
-    _errorType = _classifyError(_errorMessage!);
-    debugPrint('BrightonVideoController error: $error');
-    if (stackTrace != null) {
-      debugPrintStack(stackTrace: stackTrace);
-    }
-    notifyListeners();
-  }
-
-  void _clearError({bool notify = true}) {
-    if (_errorMessage == null) return;
-    _errorMessage = null;
-    _errorType = BrightonVideoErrorType.unknown;
-    if (notify) {
+  void _notify({bool progressOnly = false}) {
+    if (_disposed) return;
+    _notifyTimer?.cancel();
+    _lastNotify = _clock.elapsed;
+    if (progressOnly) {
+      super.notifyListeners();
+    } else {
       notifyListeners();
     }
+  }
+
+  void _notifyProgress() {
+    final remaining = _notifyInterval - (_clock.elapsed - _lastNotify);
+    if (remaining <= Duration.zero) {
+      _notify(progressOnly: true);
+    } else if (!(_notifyTimer?.isActive ?? false)) {
+      _notifyTimer = Timer(remaining, () => _notify(progressOnly: true));
+    }
+  }
+
+  void _setError(Object error, [StackTrace? stackTrace]) {
+    if (_disposed) return;
+    _initialized = false;
+    _isRecovering = false;
+    _errorMessage = error.toString();
+    _errorType = _classifyError(_errorMessage!);
+    _record(BrightonPlaybackEventType.failed);
+    _notify();
+  }
+
+  void _clearError() {
+    _errorMessage = null;
+    _errorType = BrightonVideoErrorType.unknown;
+  }
+
+  /// Concurrent calls share one initialization. A ready controller is reused.
+  Future<void> initialize() {
+    if (_disposed) return Future.value();
+    final pending = _initializationFuture;
+    if (pending != null) return pending;
+    if (_isRecovering) {
+      return _recoveryFuture ?? _resumeFuture ?? Future.value();
+    }
+    if (_initialized && !hasError) return Future.value();
+    late final Future<void> task;
+    task = _initialize(++_generation).whenComplete(() {
+      if (identical(_initializationFuture, task)) _initializationFuture = null;
+    });
+    _initializationFuture = task;
+    return task;
+  }
+
+  Future<void> _initialize(int generation) async {
+    _record(BrightonPlaybackEventType.initializationStarted);
+    _backgroundCacheTimer?.cancel();
+    _notifyTimer?.cancel();
+    _detachPlayer();
+    _seekFuture = null;
+    _playIntentFuture = null;
+    _initialized = false;
+    _isRecovering = false;
+    _didFallbackToOrigin = false;
+    _progressReported = false;
+    _lastGoodValue = null;
+    _position = _duration = Duration.zero;
+    _buffered = const [];
+    _resolvedPlaybackUri = null;
+    _clearError();
+    // Store the shared future before listeners can request initialization.
+    await Future<void>.value();
+    if (!_isCurrent(generation)) return;
+    _notify();
+    try {
+      final preferProxy = _shouldPreferProxyForPlayback();
+      if (!_isCurrent(generation)) return;
+      Uri uri;
+      try {
+        // The direct path has no cache/proxy initialization dependency.
+        uri = !preferProxy
+            ? Uri.parse(sourceUrl)
+            : await cacheAdapter
+                  .resolvePlayableUri(
+                    sourceUrl,
+                    headers: _headers,
+                    preferProxy: preferProxy,
+                  )
+                  .timeout(const Duration(seconds: 2));
+      } catch (_) {
+        uri = Uri.parse(sourceUrl);
+      }
+      if (!_isCurrent(generation)) return;
+      _record(BrightonPlaybackEventType.routeSelected, uri: uri);
+      VideoPlayerController player;
+      try {
+        player = await _createPlayer(uri, generation);
+      } catch (_) {
+        if (!_isCurrent(generation) || !_isProxyUri(uri)) rethrow;
+        _didFallbackToOrigin = true;
+        _record(BrightonPlaybackEventType.fallbackStarted);
+        uri = Uri.parse(sourceUrl);
+        player = await _createPlayer(uri, generation);
+      }
+      if (!_installPlayer(player, uri, generation)) return;
+      if (_pendingSeek != null) await _flushPendingSeeks();
+      await _syncPlayIntent();
+      if (!_isCurrent(generation) || hasError) return;
+      // Proxy playback already writes its fetched segments into the cache.
+      if (enableBackgroundCaching && !isUsingLocalProxy) {
+        _backgroundCacheTimer = Timer(backgroundCacheDelay, () {
+          if (_isCurrent(generation)) {
+            unawaited(_startBackgroundDownloadSafely());
+          }
+        });
+      }
+      unawaited(refreshCacheState());
+    } catch (error, stack) {
+      if (_isCurrent(generation)) _setError(error, stack);
+    }
+  }
+
+  bool _shouldPreferProxyForPlayback() {
+    switch (playbackStrategy) {
+      case BrightonPlaybackStrategy.directOnly:
+        return false;
+      case BrightonPlaybackStrategy.proxyPreferred:
+        return true;
+      case BrightonPlaybackStrategy.auto:
+        final adapter = cacheAdapter;
+        try {
+          return adapter is VideoCachePlaybackHint &&
+              (adapter as VideoCachePlaybackHint).hasFullCacheHint(
+                sourceUrl,
+                headers: _headers,
+              );
+        } catch (_) {
+          return false;
+        }
+    }
+  }
+
+  Future<VideoPlayerController> _createPlayer(Uri uri, int generation) async {
+    if (!_isCurrent(generation)) {
+      throw StateError('Playback operation cancelled');
+    }
+    final type =
+        viewType ??
+        (defaultTargetPlatform == TargetPlatform.android
+            ? VideoViewType.platformView
+            : VideoViewType.textureView);
+    final adapter = cacheAdapter;
+    if (adapter is VideoCachePlaybackPolicy) {
+      (adapter as VideoCachePlaybackPolicy).validatePlaybackUri(uri);
+    }
+    final playbackHeaders = adapter is VideoCachePlaybackHeaders
+        ? (adapter as VideoCachePlaybackHeaders).playbackHeaders(uri, _headers)
+        : _headers;
+    final player =
+        playerFactory?.call(uri, playbackHeaders, type) ??
+        VideoPlayerController.networkUrl(
+          uri,
+          httpHeaders: playbackHeaders,
+          viewType: type,
+        );
+    _ownedPlayers.add(player);
+    try {
+      await player.initialize().timeout(
+        _isProxyUri(uri) ? proxyTimeout : initializationTimeout,
+      );
+      if (!_isCurrent(generation)) {
+        throw StateError('Playback operation cancelled');
+      }
+      await player.setLooping(loop);
+      if (!_isCurrent(generation)) {
+        throw StateError('Playback operation cancelled');
+      }
+      return player;
+    } catch (_) {
+      // Native disposal may wait for creation; it must not delay fallback.
+      unawaited(_releasePlayer(player));
+      rethrow;
+    }
+  }
+
+  bool _installPlayer(VideoPlayerController player, Uri uri, int generation) {
+    if (!_isCurrent(generation)) {
+      unawaited(_releasePlayer(player));
+      return false;
+    }
+    _detachPlayer();
+    _vp = player;
+    _resolvedPlaybackUri = uri;
+    _initialized = true;
+    _isRecovering = false;
+    _clearError();
+    _copySnapshot(player.value);
+    _progressReported = false;
+    _record(BrightonPlaybackEventType.nativeReady, uri: uri);
+    _vpListener = () => _onPlayerChanged(player, generation);
+    player.addListener(_vpListener!);
+    _notify();
+    return true;
+  }
+
+  void _copySnapshot(VideoPlayerValue value) {
+    _position = value.position;
+    _duration = value.duration;
+    _buffered = List.unmodifiable(value.buffered);
+    _lastGoodValue = value;
+  }
+
+  void _onPlayerChanged(VideoPlayerController player, int generation) {
+    if (!_isCurrent(generation) || !identical(_vp, player)) return;
+    final value = player.value;
+    // Error values deliberately have isInitialized=false in video_player.
+    if (value.hasError) {
+      if (_isRecovering) return;
+      if (isUsingLocalProxy && !_didFallbackToOrigin) {
+        unawaited(_startOriginRecovery(_lastGoodValue));
+      } else {
+        _setError(value.errorDescription ?? 'Video playback failed');
+      }
+      return;
+    }
+    if (!value.isInitialized || _isRecovering) return;
+    final previous = _lastGoodValue;
+    if (!_progressReported &&
+        _activeSeekTarget == null &&
+        _pendingSeek == null &&
+        previous != null &&
+        value.isPlaying &&
+        value.position > previous.position) {
+      _progressReported = true;
+      _record(
+        BrightonPlaybackEventType.playbackProgressObserved,
+        position: value.position,
+      );
+    }
+    _copySnapshot(value);
+    final stateChanged =
+        previous == null ||
+        previous.isPlaying != value.isPlaying ||
+        previous.isBuffering != value.isBuffering ||
+        previous.isCompleted != value.isCompleted ||
+        previous.size != value.size;
+    if (stateChanged) {
+      _notify();
+    } else {
+      _notifyProgress();
+    }
+  }
+
+  Future<void> _startOriginRecovery(VideoPlayerValue? saved) {
+    final pending = _recoveryFuture;
+    if (pending != null) return pending;
+    if (_disposed) return Future.value();
+    _didFallbackToOrigin = true;
+    _record(BrightonPlaybackEventType.fallbackStarted);
+    final generation = _beginReplacement(saved);
+    late final Future<void> task;
+    task = _reopenPlayer(Uri.parse(sourceUrl), generation, saved).whenComplete(
+      () {
+        if (identical(_recoveryFuture, task)) _recoveryFuture = null;
+      },
+    );
+    _recoveryFuture = task;
+    return task;
+  }
+
+  int _beginReplacement(VideoPlayerValue? saved) {
+    if (_pendingSeek == null) {
+      _pendingSeek = _activeSeekTarget ?? saved?.position;
+      _pendingSeekOperationId = _activeSeekOperationId;
+    }
+    _activeSeekTarget = null;
+    _activeSeekOperationId = null;
+    _seekFuture = null;
+    _playIntentFuture = null;
+    _isRecovering = true;
+    _initialized = false;
+    _detachPlayer();
+    return ++_generation;
+  }
+
+  Future<void> _reopenPlayer(
+    Uri uri,
+    int generation,
+    VideoPlayerValue? saved,
+  ) async {
+    VideoPlayerController? next;
+    try {
+      // Publish the recovery future before invoking factories or listeners.
+      await Future<void>.value();
+      if (!_isCurrent(generation)) return;
+      _notify();
+      next = await _createPlayer(uri, generation);
+      if (!_isCurrent(generation)) return;
+      if (saved != null) {
+        await next.setVolume(saved.volume);
+        if (!_isCurrent(generation)) return;
+        await next.setPlaybackSpeed(saved.playbackSpeed);
+        if (!_isCurrent(generation)) return;
+      }
+      // New seeks during recovery replace the old saved playback position.
+      while (_pendingSeek != null && _isCurrent(generation)) {
+        final target = _clampSeek(_pendingSeek!, next.value.duration);
+        final operationId = _pendingSeekOperationId;
+        final revision = _seekRevision;
+        _pendingSeek = null;
+        _pendingSeekOperationId = null;
+        await next.seekTo(target);
+        if (!_isCurrent(generation)) return;
+        if (_pendingSeek == null && revision == _seekRevision) {
+          _record(
+            operationId == null
+                ? BrightonPlaybackEventType.positionRestored
+                : BrightonPlaybackEventType.seekCompleted,
+            operationId: operationId,
+            position: target,
+          );
+        }
+      }
+      if (!_installPlayer(next, uri, generation)) return;
+      await _syncPlayIntent();
+      if (_isCurrent(generation)) unawaited(refreshCacheState());
+    } catch (error, stack) {
+      if (!_isCurrent(generation)) return;
+      if (_isProxyUri(uri) && !_didFallbackToOrigin) {
+        await _startOriginRecovery(saved);
+      } else {
+        _setError(error, stack);
+      }
+    } finally {
+      if (next != null && !identical(next, _vp)) {
+        unawaited(_releasePlayer(next));
+      }
+    }
+  }
+
+  /// Reopens a proxy-backed player after the OS stops its local proxy server.
+  Future<void> recoverAfterResume() {
+    if (_disposed) return Future.value();
+    final pending = _resumeFuture ?? _recoveryFuture;
+    if (pending != null) return pending;
+    if (!isUsingLocalProxy || _isRecovering || _initializationFuture != null) {
+      return Future.value();
+    }
+    late final Future<void> task;
+    task = _recoverAfterResume(_generation).whenComplete(() {
+      if (identical(_resumeFuture, task)) _resumeFuture = null;
+    });
+    _resumeFuture = task;
+    return task;
+  }
+
+  Future<void> _recoverAfterResume(int generation) async {
+    final adapter = cacheAdapter;
+    if (adapter is! VideoCacheLifecycleAdapter) return;
+    await Future<void>.value();
+    if (!_isCurrent(generation)) return;
+    try {
+      final restarted = await (adapter as VideoCacheLifecycleAdapter)
+          .recoverIfNeeded()
+          .timeout(const Duration(seconds: 3));
+      if (!restarted || !_isCurrent(generation)) return;
+      final saved = _lastGoodValue;
+      final uri = _resolvedPlaybackUri!;
+      final replacement = _beginReplacement(saved);
+      await _reopenPlayer(uri, replacement, saved);
+    } catch (_) {
+      if (_isCurrent(generation)) await _startOriginRecovery(_lastGoodValue);
+    }
+  }
+
+  void _detachPlayer() {
+    final old = _vp;
+    if (old != null) {
+      if (_vpListener != null) old.removeListener(_vpListener!);
+      unawaited(_releasePlayer(old));
+    }
+    _vp = null;
+    _vpListener = null;
+  }
+
+  Future<void> _releasePlayer(VideoPlayerController player) {
+    if (!_ownedPlayers.remove(player)) return Future.value();
+    late final Future<void> task;
+    task = _disposeNative(
+      player,
+    ).whenComplete(() => _releaseTasks.remove(task));
+    _releaseTasks.add(task);
+    return task;
+  }
+
+  Future<void> _disposeNative(VideoPlayerController player) async {
+    // Native errors arrive from ValueNotifier callbacks. Disposal must wait until
+    // their listener stack has unwound, including for injected player backends.
+    await Future<void>.value();
+    try {
+      await player.dispose();
+    } catch (error) {
+      _releaseError = error;
+      if (kDebugMode) debugPrint('Video player disposal failed: $error');
+    }
+  }
+
+  /// Awaitable resource release for session handoff. Legacy dispose stays
+  /// synchronous; Feed callers wait here before allowing another audio owner.
+  Future<void> close() => _closing ??= () async {
+    dispose();
+    await _adapterRelease;
+    await Future.wait(_releaseTasks.toList());
+    if (_releaseError != null) throw StateError('Native player release failed');
+  }();
+
+  Future<void> play() async {
+    if (_disposed) return;
+    _requestedPlaying = true;
+    final player = _vp;
+    if (_initialized && player != null && player.value.isCompleted) {
+      await seekTo(Duration.zero);
+    }
+    await _syncPlayIntent();
+  }
+
+  Future<void> pause() async {
+    if (_disposed) return;
+    _requestedPlaying = false;
+    await _syncPlayIntent();
+  }
+
+  // Serialize native play/pause commands; a later user intent always wins.
+  Future<void> _syncPlayIntent() {
+    final pending = _playIntentFuture;
+    if (pending != null) return pending;
+    final player = _vp;
+    if (_disposed || !_initialized || _isRecovering || player == null) {
+      return Future.value();
+    }
+    late final Future<void> task;
+    task = _drainPlayIntent(player, _generation).whenComplete(() {
+      if (identical(_playIntentFuture, task)) _playIntentFuture = null;
+    });
+    _playIntentFuture = task;
+    return task;
+  }
+
+  Future<void> _drainPlayIntent(
+    VideoPlayerController player,
+    int generation,
+  ) async {
+    await Future<void>.value();
+    try {
+      while (_isCurrent(generation) &&
+          identical(player, _vp) &&
+          _initialized &&
+          !_isRecovering &&
+          player.value.isPlaying != _requestedPlaying) {
+        if (_requestedPlaying) {
+          await player.play();
+        } else {
+          await player.pause();
+        }
+      }
+    } catch (error, stack) {
+      if (_isCurrent(generation) && identical(player, _vp)) {
+        _setError(error, stack);
+      }
+    }
+  }
+
+  Duration _clampSeek(Duration target, Duration duration) =>
+      target < Duration.zero
+      ? Duration.zero
+      : duration > Duration.zero && target > duration
+      ? duration
+      : target;
+
+  /// Serializes native seeks and coalesces queued requests to the newest target.
+  /// A request made while preparing/recovering is applied to the new player.
+  Future<void> seekTo(Duration target) {
+    if (_disposed) return Future.value();
+    _pendingSeek = _clampSeek(target, _duration);
+    final revision = ++_seekRevision;
+    _pendingSeekOperationId = revision;
+    _record(
+      BrightonPlaybackEventType.seekRequested,
+      operationId: revision,
+      position: _pendingSeek,
+    );
+    return _flushPendingSeeks();
+  }
+
+  Future<void> _flushPendingSeeks() {
+    final pending = _seekFuture;
+    if (pending != null) return pending;
+    final player = _vp;
+    if (!_initialized || _isRecovering || player == null) {
+      return _recoveryFuture ??
+          _resumeFuture ??
+          _initializationFuture ??
+          Future.value();
+    }
+    late final Future<void> task;
+    task = _drainSeeks(player, _generation).whenComplete(() {
+      if (identical(_seekFuture, task)) _seekFuture = null;
+    });
+    _seekFuture = task;
+    return task;
+  }
+
+  Future<void> _drainSeeks(VideoPlayerController player, int generation) async {
+    await Future<void>.value();
+    try {
+      do {
+        while (_isCurrent(generation) &&
+            identical(player, _vp) &&
+            _pendingSeek != null) {
+          final target = _clampSeek(_pendingSeek!, player.value.duration);
+          final operationId = _pendingSeekOperationId;
+          final revision = _seekRevision;
+          _pendingSeek = null;
+          _pendingSeekOperationId = null;
+          _activeSeekTarget = target;
+          _activeSeekOperationId = operationId;
+          await player.seekTo(target);
+          if (!_isCurrent(generation) || !identical(player, _vp)) return;
+          _activeSeekTarget = null;
+          _activeSeekOperationId = null;
+          // A native seek may reapply the play state captured before its await.
+          await _syncPlayIntent();
+          if (_pendingSeek == null && revision == _seekRevision) {
+            _record(
+              BrightonPlaybackEventType.seekCompleted,
+              operationId: operationId,
+              position: target,
+            );
+          }
+        }
+        if (_isCurrent(generation) && identical(player, _vp)) _notify();
+        // A listener may enqueue another seek during the completion notification.
+      } while (_isCurrent(generation) &&
+          identical(player, _vp) &&
+          _pendingSeek != null);
+    } catch (error, stack) {
+      if (_isCurrent(generation) && identical(player, _vp)) {
+        _activeSeekTarget = null;
+        _activeSeekOperationId = null;
+        _pendingSeek = null;
+        _pendingSeekOperationId = null;
+        _setError(error, stack);
+      }
+    }
+  }
+
+  void enterFullscreen() {
+    if (_disposed || _isFullscreen) return;
+    _isFullscreen = true;
+    _notify();
+  }
+
+  void exitFullscreen() {
+    if (_disposed || !_isFullscreen) return;
+    _isFullscreen = false;
+    _notify();
+  }
+
+  void toggleFullscreen() =>
+      _isFullscreen ? exitFullscreen() : enterFullscreen();
+
+  Future<void> preCache({bool downloadNow = true}) async {
+    if (_disposed) return;
+    await cacheAdapter.preCache(
+      sourceUrl,
+      headers: _headers,
+      downloadNow: downloadNow,
+    );
+    if (!_disposed) await refreshCacheState();
+  }
+
+  Future<void> _startBackgroundDownloadSafely() async {
+    try {
+      await downloadInBackground();
+    } catch (error) {
+      if (_disposed) return;
+      _cacheState = BrightonVideoCacheState.error;
+      _cacheStateError = error.toString();
+      _notify();
+    }
+  }
+
+  Future<void> downloadInBackground() {
+    if (_disposed) return Future.value();
+    final pending = _backgroundDownloadFuture;
+    if (pending != null) return pending;
+    late final Future<void> task;
+    task = _downloadInBackground(_cacheGeneration).whenComplete(() {
+      if (identical(_backgroundDownloadFuture, task)) {
+        _backgroundDownloadFuture = null;
+      }
+    });
+    _backgroundDownloadFuture = task;
+    return task;
+  }
+
+  Future<void> _downloadInBackground(int generation) async {
+    if (await isCached(checkFull: true)) {
+      if (_disposed || generation != _cacheGeneration) return;
+      _cacheState = BrightonVideoCacheState.fullCached;
+      _cacheStateError = null;
+      _notify();
+      return;
+    }
+    if (_disposed || generation != _cacheGeneration) return;
+    final partial = await isCached();
+    if (_disposed || generation != _cacheGeneration) return;
+    if (partial) {
+      _cacheState = BrightonVideoCacheState.partialCached;
+      _cacheStateError = null;
+      _notify();
+    }
+    await cacheAdapter.downloadInBackground(sourceUrl, headers: _headers);
+    if (!_disposed && generation == _cacheGeneration) await refreshCacheState();
+  }
+
+  Future<bool> isCached({bool checkFull = false}) {
+    if (_disposed) return Future.value(false);
+    return cacheAdapter
+        .isCached(sourceUrl, headers: _headers, checkFull: checkFull)
+        .timeout(const Duration(seconds: 3));
+  }
+
+  Future<void> refreshCacheState() {
+    if (_disposed) return Future.value();
+    final pending = _cacheRefreshFuture;
+    if (pending != null) return pending;
+    late final Future<void> task;
+    task = _refreshCacheState(_cacheGeneration).whenComplete(() {
+      if (identical(_cacheRefreshFuture, task)) _cacheRefreshFuture = null;
+    });
+    _cacheRefreshFuture = task;
+    return task;
+  }
+
+  Future<void> _refreshCacheState(int generation) async {
+    await Future<void>.value();
+    if (_disposed || generation != _cacheGeneration) return;
+    _cacheState = BrightonVideoCacheState.checking;
+    _cacheStateError = null;
+    _notify();
+    try {
+      final full = await isCached(checkFull: true);
+      if (_disposed || generation != _cacheGeneration) return;
+      final partial = !full && await isCached();
+      if (_disposed || generation != _cacheGeneration) return;
+      _cacheState = full
+          ? BrightonVideoCacheState.fullCached
+          : partial
+          ? BrightonVideoCacheState.partialCached
+          : BrightonVideoCacheState.notCached;
+    } catch (error) {
+      if (_disposed || generation != _cacheGeneration) return;
+      _cacheState = BrightonVideoCacheState.error;
+      _cacheStateError = error.toString();
+    }
+    _notify();
+  }
+
+  Future<void> removeCache({bool singleFile = false}) async {
+    if (_disposed) return;
+    _backgroundCacheTimer?.cancel();
+    ++_cacheGeneration;
+    _cacheRefreshFuture = null;
+    await cancelBackgroundDownload();
+    if (_disposed) return;
+    await cacheAdapter.removeCache(sourceUrl, singleFile: singleFile);
+    if (!_disposed) await refreshCacheState();
+  }
+
+  /// Explicit cancellation also affects downloads of the same URL in other players.
+  Future<void> cancelBackgroundDownload() async {
+    if (_disposed) return;
+    _backgroundCacheTimer?.cancel();
+    ++_cacheGeneration;
+    _backgroundDownloadFuture = null;
+    final adapter = cacheAdapter;
+    if (adapter is VideoCacheDownloadControl) {
+      await (adapter as VideoCacheDownloadControl).cancelDownloads(sourceUrl);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _record(BrightonPlaybackEventType.disposed);
+    _disposed = true;
+    scheduleMicrotask(_presentation.dispose);
+    final adapter = cacheAdapter;
+    if (adapter is VideoCachePlaybackLease) {
+      _adapterRelease = (adapter as VideoCachePlaybackLease)
+          .releasePlayback()
+          .catchError((Object error) {
+            _releaseError = error;
+          });
+    }
+    unawaited(_events.close());
+    ++_generation;
+    ++_cacheGeneration;
+    _backgroundCacheTimer?.cancel();
+    _notifyTimer?.cancel();
+    _pendingSeek = null;
+    _detachPlayer();
+    for (final player in _ownedPlayers.toList()) {
+      unawaited(_releasePlayer(player));
+    }
+    super.dispose();
   }
 
   BrightonVideoErrorType _classifyError(String raw) {
@@ -231,6 +932,8 @@ class BrightonVideoController extends ChangeNotifier {
         msg.contains('forbidden') ||
         msg.contains('permission') ||
         msg.contains('unauthorized') ||
+        msg.contains('media access has expired') ||
+        msg.contains('media request url has expired') ||
         msg.contains('not authorized') ||
         msg.contains('osstatus error -12660')) {
       return BrightonVideoErrorType.permission;
@@ -280,442 +983,6 @@ class BrightonVideoController extends ChangeNotifier {
       case BrightonVideoErrorType.unknown:
         return '视频加载失败，请稍后重试';
     }
-  }
-
-  Future<void> _disposeCurrentController() async {
-    final old = _vp;
-    final oldListener = _vpListener;
-    _vp = null;
-    _vpListener = null;
-    if (old != null && oldListener != null) {
-      old.removeListener(oldListener);
-    }
-    if (old != null) {
-      await old.dispose();
-    }
-  }
-
-  // ================================
-  // 初始化入口
-  // ================================
-
-  /// 使用本地代理 URL 创建播放器
-  /// 代理支持：边播边缓存
-  Future<void> initialize() async {
-    final sw = Stopwatch()..start();
-    int lastMs = 0;
-    void logStep(String name) {
-      final now = sw.elapsedMilliseconds;
-      final delta = now - lastMs;
-      lastMs = now;
-      debugPrint(
-          '[BrightonVideoController.init] $name | +${delta}ms | total=${now}ms');
-    }
-
-    await _disposeCurrentController();
-    logStep('dispose_current_controller');
-    _clearError(notify: false);
-    _didFallbackToOrigin = false;
-    _initialized = false;
-    _position = Duration.zero;
-    _duration = Duration.zero;
-    _buffered = const [];
-    _resolvedPlaybackUri = null;
-    notifyListeners();
-    logStep('reset_state_notify');
-    try {
-      debugPrint('BrightonVideoController route -> $sourceUrl');
-      final bool shouldPreferProxy = await _shouldPreferProxyForPlayback();
-      debugPrint(
-          'BrightonVideoController strategy -> $playbackStrategy, preferProxy=$shouldPreferProxy');
-      final Uri localUri = await cacheAdapter
-          .resolvePlayableUri(
-            sourceUrl,
-            headers: _headers,
-            preferProxy: shouldPreferProxy,
-          )
-          .timeout(
-            const Duration(seconds: 2),
-            onTimeout: () => Uri.parse(sourceUrl),
-          );
-      logStep('resolve_playable_uri');
-      _resolvedPlaybackUri = localUri;
-      debugPrint(
-          'BrightonVideoController route 2: ${isUsingLocalProxy ? "proxy" : "direct"} -> $localUri');
-      final vp = await _createControllerWithFallback(localUri);
-      logStep('create_controller_with_fallback');
-
-      // 挂载控制器
-      await _replaceController(vp, isOrigin: false);
-      logStep('replace_controller');
-
-      if (autoPlay) {
-        await play();
-        logStep('autoplay');
-      }
-
-      _initialized = true;
-      notifyListeners();
-      logStep('set_initialized_notify');
-
-      // 播放主链路就绪后，再异步触发后台缓存，避免启动阶段抢资源导致卡顿。
-      if (enableBackgroundCaching) {
-        unawaited(Future<void>.delayed(
-          const Duration(seconds: 2),
-          _startBackgroundDownloadSafely,
-        ));
-        logStep('schedule_background_cache');
-      }
-      unawaited(refreshCacheState());
-      logStep('schedule_refresh_cache_state');
-    } catch (e, s) {
-      _initialized = false;
-      _setError(e, s);
-      logStep('initialize_failed');
-    } finally {
-      sw.stop();
-      debugPrint(
-          '[BrightonVideoController.init] finished | total=${sw.elapsedMilliseconds}ms');
-    }
-  }
-
-  Future<bool> _shouldPreferProxyForPlayback() async {
-    switch (playbackStrategy) {
-      case BrightonPlaybackStrategy.directOnly:
-        return false;
-      case BrightonPlaybackStrategy.proxyPreferred:
-        return true;
-      case BrightonPlaybackStrategy.auto:
-        try {
-          // Auto mode: only prefer proxy when full cache is already available.
-          final fullCached = await cacheAdapter
-              .isCached(
-                sourceUrl,
-                headers: _headers,
-                checkFull: true,
-              )
-              .timeout(const Duration(milliseconds: 700),
-                  onTimeout: () => false);
-          return fullCached;
-        } catch (_) {
-          return false;
-        }
-    }
-  }
-
-  Future<VideoPlayerController> _createControllerWithFallback(
-      Uri preferredUri) async {
-    final originUri = Uri.parse(sourceUrl);
-    final bool isProxyPath =
-        preferredUri.host == '127.0.0.1' || preferredUri.host == 'localhost';
-    final Duration firstTimeout =
-        isProxyPath ? const Duration(seconds: 3) : const Duration(seconds: 12);
-    const Duration fallbackTimeout = Duration(seconds: 10);
-
-    try {
-      return await _createInitializedController(
-        preferredUri,
-        timeout: firstTimeout,
-      );
-    } catch (e, s) {
-      debugPrint('Init preferred uri failed: $preferredUri, error: $e');
-      debugPrintStack(stackTrace: s);
-      if (preferredUri.toString() == originUri.toString()) {
-        rethrow;
-      }
-      debugPrint(
-          'Fallback to origin uri: $originUri, timeout: ${fallbackTimeout.inSeconds}s');
-      return _createInitializedController(
-        originUri,
-        timeout: fallbackTimeout,
-      );
-    }
-  }
-
-  Future<VideoPlayerController> _createInitializedController(
-    Uri uri, {
-    required Duration timeout,
-  }) async {
-    final vp = VideoPlayerController.networkUrl(
-      uri,
-      httpHeaders: _headers,
-      viewType: Platform.isAndroid
-          ? VideoViewType.platformView
-          : VideoViewType.textureView,
-    );
-    try {
-      await vp.initialize().timeout(timeout);
-      await vp.setLooping(loop);
-      return vp;
-    } catch (_) {
-      await vp.dispose();
-      rethrow;
-    }
-  }
-
-  Future<void> _startBackgroundDownloadSafely() async {
-    try {
-      debugPrint('Background cache start: $sourceUrl');
-      await downloadInBackground();
-      debugPrint('Background cache done: $sourceUrl');
-      await refreshCacheState();
-    } catch (e, s) {
-      debugPrint('Background cache failed: $e');
-      debugPrintStack(stackTrace: s);
-      _cacheState = BrightonVideoCacheState.error;
-      _cacheStateError = e.toString();
-      notifyListeners();
-    }
-  }
-
-  Future<void> refreshCacheState() async {
-    _cacheState = BrightonVideoCacheState.checking;
-    _cacheStateError = null;
-    notifyListeners();
-    try {
-      final partial = await isCached(checkFull: false);
-      final full = await isCached(checkFull: true);
-      if (full) {
-        _cacheState = BrightonVideoCacheState.fullCached;
-      } else if (partial) {
-        _cacheState = BrightonVideoCacheState.partialCached;
-      } else {
-        _cacheState = BrightonVideoCacheState.notCached;
-      }
-      debugPrint(
-          'Cache state => partial:$partial full:$full (${_cacheState.name})');
-      notifyListeners();
-    } catch (e) {
-      _cacheState = BrightonVideoCacheState.error;
-      _cacheStateError = e.toString();
-      notifyListeners();
-    }
-  }
-
-  // ================================
-  // 监听器
-  // ================================
-
-  void _attachListener(VideoPlayerController vp, {required bool isOrigin}) {
-    // 移除旧监听
-    if (_vpListener != null && _vp != null) {
-      _vp!.removeListener(_vpListener!);
-    }
-
-    _vp = vp;
-
-    _vpListener = () async {
-      try {
-        final v = vp.value;
-        if (!v.isInitialized) return;
-
-        // 更新快照
-        _position = v.position;
-        _duration = v.duration;
-        _buffered = v.buffered;
-
-        if (v.hasError) {
-          _errorMessage = v.errorDescription ?? 'Video playback failed';
-          _errorType = _classifyError(_errorMessage!);
-        }
-
-        // 节流刷新 UI：但播放状态切换（如播放结束）要立即通知。
-        final bool playingChanged = _lastIsPlaying != v.isPlaying;
-        _lastIsPlaying = v.isPlaying;
-        final now = DateTime.now();
-        if (playingChanged ||
-            now.difference(_lastNotify).inMilliseconds >= _notifyIntervalMs) {
-          _lastNotify = now;
-          notifyListeners();
-        }
-
-        // ============================
-        // 代理失败兜底 → 回源
-        // ============================
-
-        if (!isOrigin && v.hasError && !_didFallbackToOrigin) {
-          final desc = v.errorDescription ?? '';
-
-          if (desc.contains('Source error') || desc.contains('proxy')) {
-            _didFallbackToOrigin = true;
-
-            final origin = VideoPlayerController.networkUrl(
-              Uri.parse(sourceUrl),
-              httpHeaders: _headers,
-              viewType: Platform.isAndroid
-                  ? VideoViewType.platformView
-                  : VideoViewType.textureView, // Android可能会退到后台黑屏的情况
-            );
-
-            try {
-              await origin.initialize();
-              await origin.setLooping(loop);
-              await _replaceController(origin, isOrigin: true);
-            } catch (_) {
-              // 忽略回源失败
-            }
-          }
-        }
-      } catch (e, s) {
-        _setError(e, s);
-      }
-    };
-
-    vp.addListener(_vpListener!);
-  }
-
-  // ================================
-  // 更换控制器
-  // ================================
-
-  Future<void> _replaceController(
-    VideoPlayerController next, {
-    required bool isOrigin,
-  }) async {
-    final old = _vp;
-    final oldListener = _vpListener;
-
-    // 先挂新监听
-    _attachListener(next, isOrigin: isOrigin);
-
-    // 再释放旧控制器
-    if (old != null) {
-      if (oldListener != null) {
-        old.removeListener(oldListener);
-      }
-      await old.dispose();
-    }
-
-    // 同步快照
-    final v = next.value;
-    _position = v.position;
-    _duration = v.duration;
-    _buffered = v.buffered;
-
-    notifyListeners();
-  }
-
-  // ================================
-  // 播放控制
-  // ================================
-
-  Future<void> play() async {
-    final vp = _vp;
-    if (vp == null || !vp.value.isInitialized) return;
-    try {
-      await vp.play();
-    } catch (e, s) {
-      _setError(e, s);
-    }
-  }
-
-  Future<void> pause() async {
-    final vp = _vp;
-    if (vp == null || !vp.value.isInitialized) return;
-    try {
-      await vp.pause();
-    } catch (e, s) {
-      _setError(e, s);
-    }
-  }
-
-  Future<void> seekTo(Duration d) async {
-    final vp = _vp;
-    if (vp == null || !vp.value.isInitialized) return;
-    try {
-      await vp.seekTo(d);
-    } catch (e, s) {
-      _setError(e, s);
-    }
-  }
-
-  // ================================
-  // 全屏控制
-  // ================================
-
-  void enterFullscreen() {
-    if (_isFullscreen) return;
-    _isFullscreen = true;
-    notifyListeners();
-  }
-
-  void exitFullscreen() {
-    if (!_isFullscreen) return;
-    _isFullscreen = false;
-    notifyListeners();
-  }
-
-  void toggleFullscreen() {
-    _isFullscreen = !_isFullscreen;
-    notifyListeners();
-  }
-
-  // ================================
-  // 缓存相关 API
-  // ================================
-
-  /// 预缓存视频
-  Future<void> preCache({bool downloadNow = true}) async {
-    await cacheAdapter.preCache(
-      sourceUrl,
-      headers: _headers,
-      downloadNow: downloadNow,
-    );
-  }
-
-  /// 后台完整下载
-  Future<void> downloadInBackground() async {
-    final hasFullCache = await isCached(checkFull: true);
-    if (hasFullCache) {
-      _cacheState = BrightonVideoCacheState.fullCached;
-      _cacheStateError = null;
-      debugPrint('Background cache skipped: full cache already exists');
-      notifyListeners();
-      return;
-    }
-
-    final hasPartialCache = await isCached(checkFull: false);
-    if (hasPartialCache) {
-      _cacheState = BrightonVideoCacheState.partialCached;
-      _cacheStateError = null;
-      notifyListeners();
-    }
-
-    await cacheAdapter.downloadInBackground(
-      sourceUrl,
-      headers: _headers,
-    );
-  }
-
-  /// 是否已缓存
-  Future<bool> isCached({bool checkFull = false}) async {
-    return cacheAdapter.isCached(
-      sourceUrl,
-      headers: _headers,
-      checkFull: checkFull,
-    );
-  }
-
-  /// 删除缓存
-  Future<void> removeCache({bool singleFile = false}) async {
-    await cacheAdapter.removeCache(
-      sourceUrl,
-      singleFile: singleFile,
-    );
-  }
-
-  // ================================
-  // 销毁
-  // ================================
-
-  @override
-  void dispose() {
-    if (_vpListener != null && _vp != null) {
-      _vp!.removeListener(_vpListener!);
-    }
-    _vpListener = null;
-    _vp?.dispose();
-    super.dispose();
   }
 }
 

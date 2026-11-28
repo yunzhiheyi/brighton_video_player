@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../controller.dart';
 
 /// [JVideoUIDelegate] 是 UI 的代理抽象类。
@@ -10,16 +11,20 @@ abstract class JVideoUIDelegate {
   Widget buildBackground(BuildContext context, bool showControls);
 
   /// 构建顶部工具栏（例如：返回按钮、标题、更多选项）
-  Widget buildTopBar(BuildContext context, BrightonVideoController controller,
-      bool showControls);
+  Widget buildTopBar(
+    BuildContext context,
+    BrightonVideoController controller,
+    bool showControls,
+  );
 
   /// 构建中间区域（例如：加载中的转圈圈、暂停时的大播放按钮）
   Widget buildCenterControl(
-      BuildContext context,
-      BrightonVideoController controller,
-      bool showControls,
-      bool isScrubbing,
-      VoidCallback restartControls);
+    BuildContext context,
+    BrightonVideoController controller,
+    bool showControls,
+    bool isScrubbing,
+    VoidCallback restartControls,
+  );
 
   /// 构建底部工具栏（例如：进度条、当前时间/总时长、全屏切换按钮）
   /// [isScrubbing] 用户是否正在拖动进度条
@@ -40,7 +45,10 @@ abstract class JVideoUIDelegate {
   /// [errorMsg] 错误详细信息
   /// [onRetry] 用户点击“重试”时的回调
   Widget buildError(
-      BuildContext context, String errorMsg, VoidCallback onRetry);
+    BuildContext context,
+    String errorMsg,
+    VoidCallback onRetry,
+  );
 
   /// 构建视频封面图
   /// [posterUrl] 封面的图片地址

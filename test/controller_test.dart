@@ -5,10 +5,7 @@ import 'package:brighton_video_player/brighton_video_player.dart';
 void main() {
   group('BrightonVideoController cache download', () {
     test('skips background download when full cache already exists', () async {
-      final adapter = _FakeCacheAdapter(
-        partialCached: true,
-        fullCached: true,
-      );
+      final adapter = _FakeCacheAdapter(partialCached: true, fullCached: true);
       final controller = BrightonVideoController(
         sourceUrl: 'https://example.com/video.mp4',
         cacheAdapter: adapter,
@@ -21,51 +18,97 @@ void main() {
       controller.dispose();
     });
 
-    test('continues background download when only partial cache exists',
-        () async {
-      final adapter = _FakeCacheAdapter(
-        partialCached: true,
-        fullCached: false,
-      );
-      final controller = BrightonVideoController(
-        sourceUrl: 'https://example.com/video.mp4',
-        cacheAdapter: adapter,
-      );
+    test(
+      'continues background download when only partial cache exists',
+      () async {
+        final adapter = _FakeCacheAdapter(
+          partialCached: true,
+          fullCached: false,
+        );
+        final controller = BrightonVideoController(
+          sourceUrl: 'https://example.com/video.mp4',
+          cacheAdapter: adapter,
+        );
 
-      await controller.downloadInBackground();
+        await controller.downloadInBackground();
 
-      expect(adapter.downloadInBackgroundCalls, 1);
-      expect(controller.cacheState, BrightonVideoCacheState.partialCached);
-      controller.dispose();
-    });
+        expect(adapter.downloadInBackgroundCalls, 1);
+        expect(controller.cacheState, BrightonVideoCacheState.partialCached);
+        controller.dispose();
+      },
+    );
   });
 
-  testWidgets('player re-initializes when controller instance changes',
-      (tester) async {
+  testWidgets('player re-initializes when controller instance changes', (
+    tester,
+  ) async {
     final first = _FakeWidgetController();
     final second = _FakeWidgetController();
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: BrightonVideoPlayer(
-          controller: first,
-        ),
-      ),
+      MaterialApp(home: BrightonVideoPlayer(controller: first)),
     );
     await tester.pump();
     expect(first.initializeCalls, 1);
     expect(second.initializeCalls, 0);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: BrightonVideoPlayer(
-          controller: second,
-        ),
-      ),
+      MaterialApp(home: BrightonVideoPlayer(controller: second)),
     );
     await tester.pump();
     expect(first.initializeCalls, 1);
     expect(second.initializeCalls, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    first.dispose();
+    second.dispose();
+  });
+
+  testWidgets(
+    'fullscreen exits through the navigator and clears controller state',
+    (tester) async {
+      final controller = _FakeWidgetController();
+      await tester.pumpWidget(
+        MaterialApp(home: BrightonVideoPlayer(controller: controller)),
+      );
+      await tester.pump();
+      controller.enterFullscreen();
+      await tester.pump();
+      await tester.pump();
+      expect(controller.isFullscreen, isTrue);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pump();
+      await tester.pump();
+      expect(controller.isFullscreen, isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    },
+  );
+
+  testWidgets('swapping controllers while fullscreen clears the old session', (
+    tester,
+  ) async {
+    final first = _FakeWidgetController();
+    final second = _FakeWidgetController();
+    await tester.pumpWidget(
+      MaterialApp(home: BrightonVideoPlayer(controller: first)),
+    );
+    await tester.pump();
+    first.enterFullscreen();
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpWidget(
+      MaterialApp(home: BrightonVideoPlayer(controller: second)),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(first.isFullscreen, isFalse);
+    expect(second.isFullscreen, isFalse);
+    expect(second.initializeCalls, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    second.dispose();
   });
 
   test('legacy aliases remain available', () {
@@ -83,10 +126,7 @@ void main() {
 }
 
 class _FakeCacheAdapter implements VideoCacheAdapter {
-  _FakeCacheAdapter({
-    this.partialCached = false,
-    this.fullCached = false,
-  });
+  _FakeCacheAdapter({this.partialCached = false, this.fullCached = false});
 
   final bool partialCached;
   final bool fullCached;
@@ -120,10 +160,7 @@ class _FakeCacheAdapter implements VideoCacheAdapter {
   }) async {}
 
   @override
-  Future<void> removeCache(
-    String original, {
-    bool singleFile = false,
-  }) async {}
+  Future<void> removeCache(String original, {bool singleFile = false}) async {}
 
   @override
   Future<Uri> resolvePlayableUri(
@@ -137,10 +174,10 @@ class _FakeCacheAdapter implements VideoCacheAdapter {
 
 class _FakeWidgetController extends BrightonVideoController {
   _FakeWidgetController()
-      : super(
-          sourceUrl: 'https://example.com/video.mp4',
-          cacheAdapter: _FakeCacheAdapter(),
-        );
+    : super(
+        sourceUrl: 'https://example.com/video.mp4',
+        cacheAdapter: _FakeCacheAdapter(),
+      );
 
   int initializeCalls = 0;
 

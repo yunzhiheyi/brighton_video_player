@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
+
 import '../controller.dart';
 import 'ui_delegate.dart';
 
@@ -15,8 +16,11 @@ class ModernUIDelegate extends JVideoUIDelegate {
   }
 
   @override
-  Widget buildTopBar(BuildContext context, BrightonVideoController controller,
-      bool showControls) {
+  Widget buildTopBar(
+    BuildContext context,
+    BrightonVideoController controller,
+    bool showControls,
+  ) {
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
       top: showControls ? 0 : -80,
@@ -45,36 +49,39 @@ class ModernUIDelegate extends JVideoUIDelegate {
 
   @override
   Widget buildCenterControl(
-      BuildContext context,
-      BrightonVideoController controller,
-      bool showControls,
-      bool isScrubbing,
-      VoidCallback restartControls) {
+    BuildContext context,
+    BrightonVideoController controller,
+    bool showControls,
+    bool isScrubbing,
+    VoidCallback restartControls,
+  ) {
+    if (controller.isBuffering && controller.isInitialized) {
+      return IgnorePointer(child: buildLoading(context));
+    }
     if (isScrubbing || controller.isPlaying) {
       return const SizedBox.shrink();
     }
 
     // 优先级 4: 到这里说明是“暂停”且“没在拖动”且“没在缓冲”
     // 我们根据 showControls 来决定显隐动画
-    return AnimatedOpacity(
-      opacity: showControls ? 1.0 : 0.0,
-      duration: const Duration(milliseconds: 200),
-      child: Center(
-        child: GestureDetector(
-          onTap: () async {
-            await controller.play();
-            restartControls();
-          }, // 既然到这里肯定是暂停态，直接点播放
-          child: const ClipOval(
-            child: Material(
-              color: Colors.black54,
-              child: SizedBox(
-                width: 60,
-                height: 60,
-                child: Icon(
-                  Icons.play_arrow,
-                  size: 30,
-                  color: Colors.white,
+    return IgnorePointer(
+      ignoring: !showControls,
+      child: AnimatedOpacity(
+        opacity: showControls ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 200),
+        child: Center(
+          child: GestureDetector(
+            onTap: () async {
+              await controller.play();
+              restartControls();
+            }, // 既然到这里肯定是暂停态，直接点播放
+            child: const ClipOval(
+              child: Material(
+                color: Colors.black54,
+                child: SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: Icon(Icons.play_arrow, size: 30, color: Colors.white),
                 ),
               ),
             ),
@@ -86,12 +93,13 @@ class ModernUIDelegate extends JVideoUIDelegate {
 
   @override
   Widget buildBottomBar(
-      BuildContext context,
-      BrightonVideoController controller,
-      bool showControls,
-      bool isScrubbing,
-      Duration displayPosition,
-      ValueChanged<Duration> onSeek) {
+    BuildContext context,
+    BrightonVideoController controller,
+    bool showControls,
+    bool isScrubbing,
+    Duration displayPosition,
+    ValueChanged<Duration> onSeek,
+  ) {
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
       bottom: showControls ? 0 : -100,
@@ -149,17 +157,22 @@ class ModernUIDelegate extends JVideoUIDelegate {
 
   @override
   Widget buildLoading(BuildContext context) => const Center(
-      child: SizedBox(
-          width: 30,
-          height: 30,
-          child: CircularProgressIndicator(
-              color: Color(0xFFFFFFFF), // 进度条颜色
-              strokeWidth: 2.0 // 线条宽度
-              )));
+    child: SizedBox(
+      width: 30,
+      height: 30,
+      child: CircularProgressIndicator(
+        color: Color(0xFFFFFFFF), // 进度条颜色
+        strokeWidth: 2.0, // 线条宽度
+      ),
+    ),
+  );
 
   @override
   Widget buildError(
-      BuildContext context, String errorMsg, VoidCallback onRetry) {
+    BuildContext context,
+    String errorMsg,
+    VoidCallback onRetry,
+  ) {
     return Container(
       color: Colors.black,
       width: double.infinity,

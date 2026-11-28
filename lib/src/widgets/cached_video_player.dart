@@ -1,223 +1,274 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+
 import '../controller.dart';
 import 'default_ui_delegate.dart';
 import 'ui_delegate.dart';
 
 class BrightonVideoPlayer extends StatefulWidget {
-  /// 视频播放控制核心逻辑对象
-  final BrightonVideoController controller;
-
-  /// UI 表现层的代理实现
-  /// 负责定义播放器的按钮、进度条、加载状态等视觉组件。
-  /// 如果为 null，内部通常会使用默认的 [ModernUIDelegate]。
-  final JVideoUIDelegate? uiDelegate;
-
-  /// 视频封面图地址
-  /// 在视频初始化完成并播放出首帧之前，会一直显示该图片。
-  final String? posterUrl;
-
-  /// 是否开启自动旋转横屏
-  /// 默认 false。开启后，若检测到视频为横向比例，初始化成功后将自动切换设备至横屏状态。
-  final bool autoRotate;
-
-  /// 视频画面的缩放适配模式
-  /// 默认 [BoxFit.contain]，确保视频内容完整显示在容器内。
-  final BoxFit fit;
-  final bool showDebugInfo;
-
   const BrightonVideoPlayer({
     super.key,
     required this.controller,
     this.uiDelegate,
-    this.autoRotate = false, // 默认关闭
+    this.autoRotate = false,
     this.posterUrl,
     this.fit = BoxFit.contain,
     this.showDebugInfo = false,
+    this.restoreOrientations = const [
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ],
   });
+
+  final BrightonVideoController controller;
+  final JVideoUIDelegate? uiDelegate;
+
+  /// Kept until playback progress is observed. This is a progress heuristic,
+  /// not native decoded, submitted or visible-frame evidence.
+  final String? posterUrl;
+  final bool autoRotate;
+  final BoxFit fit;
+  final bool showDebugInfo;
+
+  /// The application's allowed orientations to restore after leaving this player.
+  final List<DeviceOrientation> restoreOrientations;
 
   @override
   State<BrightonVideoPlayer> createState() => _BrightonVideoPlayerState();
 }
 
-class _BrightonVideoPlayerState extends State<BrightonVideoPlayer> {
-  bool _showControls = false; // 控制层是否显示
-  bool _isScrubbing = false; // 是否正在拖动进度条
-  bool _wasPlayingBeforeScrub = false; // 拖动前是否在播放（用于拖动后恢复）
-  Duration _pendingSeek = Duration.zero; // 拖动时的临时进度
-  Timer? _seekDebounce; // Seek 防抖定时器
-  Timer? _autoHideTimer; // 自动隐藏定时器
-  bool _isStarted = false;
-  bool _isFullscreenApplied = false;
-  bool _completedUiShown = false;
-  bool _didApplyAutoRotate = false;
+class _BrightonVideoPlayerState extends State<BrightonVideoPlayer>
+    with WidgetsBindingObserver {
+  Route<void>? _fullscreenRoute;
+  NavigatorState? _fullscreenNavigator;
+  bool _didOverrideOrientation = false;
+  int _controllerGeneration = 0;
+  int _systemUiRevision = 0;
+  Future<void> _systemUiTask = Future.value();
 
   @override
   void initState() {
     super.initState();
-    _attachController(widget.controller);
-    if (_isFullscreenApplied) {
-      unawaited(_applyFullscreen(true));
-    }
-    _initAndRotate();
+    WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(_syncFullscreen);
+    unawaited(_initialize());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncFullscreen();
+    });
   }
 
   @override
   void didUpdateWidget(covariant BrightonVideoPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.controller, widget.controller)) {
-      return;
-    }
-
-    _detachController(oldWidget.controller);
-    _seekDebounce?.cancel();
-    _cancelAutoHide();
-    _isStarted = false;
-    _showControls = false;
-    _isScrubbing = false;
-    _completedUiShown = false;
-    _pendingSeek = Duration.zero;
-    _wasPlayingBeforeScrub = false;
-
-    final bool hadOrientationOverride =
-        _isFullscreenApplied || _didApplyAutoRotate;
-    _isFullscreenApplied = false;
-    _didApplyAutoRotate = false;
-    if (hadOrientationOverride) {
-      unawaited(_restoreSystemUi());
-    }
-
-    _attachController(widget.controller);
-    if (_isFullscreenApplied) {
-      unawaited(_applyFullscreen(true));
-    }
-    _initAndRotate();
+    if (identical(oldWidget.controller, widget.controller)) return;
+    ++_controllerGeneration;
+    oldWidget.controller.removeListener(_syncFullscreen);
+    _removeFullscreenRoute();
+    _clearFullscreenAfterFrame(oldWidget.controller);
+    if (_didOverrideOrientation) _queueSystemUi(fullscreen: false);
+    widget.controller.addListener(_syncFullscreen);
+    unawaited(_initialize());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncFullscreen();
+    });
   }
 
   @override
-  void dispose() {
-    _detachController(widget.controller);
-    _seekDebounce?.cancel();
-    _cancelAutoHide();
-    if (_isFullscreenApplied || _didApplyAutoRotate) {
-      unawaited(_restoreSystemUi());
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(widget.controller.recoverAfterResume());
     }
+  }
+
+  Future<void> _initialize() async {
+    final controller = widget.controller;
+    final generation = _controllerGeneration;
+    await controller.initialize();
+    if (!mounted ||
+        generation != _controllerGeneration ||
+        controller.isDisposed) {
+      return;
+    }
+    final player = controller.videoPlayerControllerOrNull;
+    if (widget.autoRotate &&
+        !controller.isFullscreen &&
+        player != null &&
+        player.value.isInitialized &&
+        player.value.aspectRatio > 1) {
+      _queueSystemUi(fullscreen: false, rotate: true);
+    }
+  }
+
+  void _queueSystemUi({required bool fullscreen, bool rotate = false}) {
+    final revision = ++_systemUiRevision;
+    final orientations = List<DeviceOrientation>.of(widget.restoreOrientations);
+    _didOverrideOrientation = fullscreen || rotate;
+    _systemUiTask = _systemUiTask
+        .then((_) async {
+          if (revision != _systemUiRevision) return;
+          await SystemChrome.setEnabledSystemUIMode(
+            fullscreen ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+          );
+          if (revision != _systemUiRevision) return;
+          await SystemChrome.setPreferredOrientations(
+            fullscreen || rotate
+                ? [
+                    DeviceOrientation.landscapeLeft,
+                    DeviceOrientation.landscapeRight,
+                  ]
+                : orientations,
+          );
+        })
+        .catchError((Object error, StackTrace stack) {
+          debugPrint('Could not update player system UI: $error');
+        });
+  }
+
+  void _syncFullscreen() {
+    if (!mounted) return;
+    final controller = widget.controller;
+    if (!controller.isFullscreen) {
+      if (_fullscreenRoute != null) {
+        _removeFullscreenRoute();
+        _queueSystemUi(fullscreen: false);
+        setState(() {});
+      }
+      return;
+    }
+    if (_fullscreenRoute != null) return;
+    final navigator = Navigator.maybeOf(context, rootNavigator: true);
+    if (navigator == null) {
+      controller.exitFullscreen();
+      return;
+    }
+    late final Route<void> route;
+    route = PageRouteBuilder<void>(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (context, animation, secondaryAnimation) => PopScope<void>(
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop && !controller.isDisposed) controller.exitFullscreen();
+        },
+        child: Material(color: Colors.black, child: _presentation()),
+      ),
+    );
+    _fullscreenRoute = route;
+    _fullscreenNavigator = navigator;
+    _queueSystemUi(fullscreen: true);
+    setState(() {});
+    // Unmount the inline surface before mounting a platform view in the route.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !identical(_fullscreenRoute, route) ||
+          !navigator.mounted) {
+        return;
+      }
+      unawaited(
+        navigator.push(route).whenComplete(() {
+          if (!mounted || !identical(_fullscreenRoute, route)) return;
+          _fullscreenRoute = null;
+          _fullscreenNavigator = null;
+          if (!controller.isDisposed) controller.exitFullscreen();
+          _queueSystemUi(fullscreen: false);
+          setState(() {});
+        }),
+      );
+    });
+  }
+
+  void _removeFullscreenRoute() {
+    final route = _fullscreenRoute;
+    final navigator = _fullscreenNavigator;
+    _fullscreenRoute = null;
+    _fullscreenNavigator = null;
+    if (route == null || navigator == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+    });
+  }
+
+  void _clearFullscreenAfterFrame(BrightonVideoController controller) {
+    // Another route may still be listening while this widget is updated/disposed.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!controller.isDisposed) controller.exitFullscreen();
+    });
+  }
+
+  Widget _presentation() => _PlayerPresentation(
+    key: ObjectKey(widget.controller),
+    controller: widget.controller,
+    delegate: widget.uiDelegate ?? ModernUIDelegate(),
+    posterUrl: widget.posterUrl,
+    fit: widget.fit,
+    showDebugInfo: widget.showDebugInfo,
+  );
+
+  @override
+  void dispose() {
+    ++_controllerGeneration;
+    WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_syncFullscreen);
+    _removeFullscreenRoute();
+    _clearFullscreenAfterFrame(widget.controller);
+    if (_didOverrideOrientation) _queueSystemUi(fullscreen: false);
     super.dispose();
   }
 
-  void _attachController(BrightonVideoController controller) {
-    _isFullscreenApplied = controller.isFullscreen;
-    controller.addListener(_listenForFullscreenChange);
-    controller.addListener(_listenForPlaybackCompletion);
+  @override
+  Widget build(BuildContext context) => _fullscreenRoute == null
+      ? _presentation()
+      : const ColoredBox(color: Colors.black);
+}
+
+class _PlayerPresentation extends StatefulWidget {
+  const _PlayerPresentation({
+    super.key,
+    required this.controller,
+    required this.delegate,
+    required this.posterUrl,
+    required this.fit,
+    required this.showDebugInfo,
+  });
+  final BrightonVideoController controller;
+  final JVideoUIDelegate delegate;
+  final String? posterUrl;
+  final BoxFit fit;
+  final bool showDebugInfo;
+
+  @override
+  State<_PlayerPresentation> createState() => _PlayerPresentationState();
+}
+
+class _PlayerPresentationState extends State<_PlayerPresentation> {
+  bool _showControls = false;
+  bool _isScrubbing = false;
+  Duration _pendingSeek = Duration.zero;
+  int _seekRequest = 0;
+  Timer? _autoHideTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onPlaybackState);
   }
 
-  void _detachController(BrightonVideoController controller) {
-    controller.removeListener(_listenForStarted);
-    controller.removeListener(_listenForFullscreenChange);
-    controller.removeListener(_listenForPlaybackCompletion);
-  }
-
-  bool _isPlaybackCompleted() {
-    final c = widget.controller;
-    if (c.duration <= Duration.zero) return false;
-    return !c.isPlaying &&
-        c.position >= c.duration - const Duration(seconds: 1);
-  }
-
-  void _listenForPlaybackCompletion() {
-    final completed = _isPlaybackCompleted();
-    if (completed && !_completedUiShown) {
-      _completedUiShown = true;
-      _cancelAutoHide();
-      if (mounted) {
-        setState(() => _showControls = true);
-      }
-      return;
-    }
-
-    if (!completed && _completedUiShown) {
-      _completedUiShown = false;
-    }
-  }
-
-  void _listenForFullscreenChange() {
-    final bool next = widget.controller.isFullscreen;
-    if (next == _isFullscreenApplied) return;
-    _isFullscreenApplied = next;
-    unawaited(_applyFullscreen(next));
-  }
-
-  Future<void> _applyFullscreen(bool fullscreen) async {
-    if (fullscreen) {
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      await SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-      return;
-    }
-
-    await _restoreSystemUi();
-  }
-
-  Future<void> _restoreSystemUi() async {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-  }
-
-  Future<void> _initAndRotate() async {
-    widget.controller.removeListener(_listenForStarted);
-    widget.controller.addListener(_listenForStarted);
-
-    await widget.controller.initialize();
+  void _onPlaybackState() {
     if (!mounted) return;
-
-    if (widget.autoRotate) {
-      final vpc = widget.controller.videoPlayerControllerOrNull;
-      if (vpc != null &&
-          vpc.value.isInitialized &&
-          vpc.value.aspectRatio > 1.0) {
-        await SystemChrome.setPreferredOrientations([
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-        ]);
-        _didApplyAutoRotate = true;
-      }
+    if (widget.controller.isCompleted) {
+      _autoHideTimer?.cancel();
+      if (!_showControls) setState(() => _showControls = true);
+    } else if (!widget.controller.isPlaying) {
+      _autoHideTimer?.cancel();
     }
   }
 
-  /// 监听视频首帧是否到达的逻辑
-  void _listenForStarted() {
-    final vpc = widget.controller.videoPlayerControllerOrNull;
-
-    // 判断条件：
-    // 1. 控制器不为空且已初始化
-    // 2. 视频正在播放 (isPlaying)
-    // 3. 视频播放进度已经超过了 0 (position > 0)，这代表首帧画面已经渲染出来了
-    if (vpc != null &&
-        vpc.value.isInitialized &&
-        vpc.value.isPlaying &&
-        vpc.value.position > Duration.zero) {
-      if (mounted && !_isStarted) {
-        setState(() {
-          _isStarted = true; // 标记视频已正式开始
-        });
-        // 关键：首帧一旦出现，立即移除此监听器，避免不必要的性能消耗
-        widget.controller.removeListener(_listenForStarted);
-      }
-    }
-  }
-
-  // --- 控制显隐逻辑 ---
   void _showControlsAndAutoHide() {
-    if (widget.controller.hasError) return;
+    if (!mounted || widget.controller.hasError) return;
     setState(() => _showControls = true);
     _restartAutoHide();
   }
@@ -225,211 +276,107 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer> {
   void _toggleControls() {
     if (widget.controller.hasError) return;
     if (_showControls) {
-      _cancelAutoHide();
+      _autoHideTimer?.cancel();
       setState(() => _showControls = false);
     } else {
       _showControlsAndAutoHide();
     }
   }
 
-  // --- 播放/暂停逻辑 ---
-  void _togglePlay() {
-    final c = widget.controller;
-    if (c.hasError) return;
-    unawaited(_handleTogglePlay(c));
+  Future<void> _togglePlay() async {
+    final controller = widget.controller;
+    if (controller.hasError) return;
+    if (controller.isPlaying) {
+      await controller.pause();
+    } else {
+      await controller.play();
+    }
+    if (mounted) _showControlsAndAutoHide();
   }
 
-  Future<void> _handleTogglePlay(BrightonVideoController c) async {
-    if (c.isPlaying) {
-      await c.pause();
-      _showControlsAndAutoHide();
-      return;
-    }
-
-    if (_isPlaybackCompleted()) {
-      await c.seekTo(Duration.zero);
-    }
-    await c.play();
-    _showControlsAndAutoHide();
-  }
-
-  // --- 进度拖动逻辑 (核心：解决音画同步与抖动) ---
-  void _onUserSeek(Duration d) {
-    final c = widget.controller;
-    if (c.hasError) return;
-    final vpc = c.videoPlayerControllerOrNull;
-    if (vpc == null) return;
-
-    // 1. 拖动开始：锁定 UI，并取消现有的隐藏计时
+  Future<void> _onUserSeek(Duration target) async {
+    final controller = widget.controller;
+    if (controller.hasError || !controller.isInitialized) return;
+    final request = ++_seekRequest;
+    _autoHideTimer?.cancel();
     setState(() {
-      _wasPlayingBeforeScrub = c.isPlaying;
       _isScrubbing = true;
-      _pendingSeek = d;
-      _showControls = true; // 拖动中强制显示
+      _pendingSeek = target;
+      _showControls = true;
     });
-    _cancelAutoHide(); // 拖动期间停止倒计时
-    _seekDebounce?.cancel();
-    _seekDebounce = Timer(const Duration(milliseconds: 200), () async {
-      // 2. 执行跳转
-      await vpc.seekTo(d);
-      await Future.delayed(const Duration(milliseconds: 50));
-
-      // 3. 等待缓冲
-      await _waitReadyThenResume(c, resume: _wasPlayingBeforeScrub);
-
-      if (!mounted) return;
-
-      // 4. 释放锁并恢复播放状态
-      setState(() {
-        _isScrubbing = false;
-      });
-
-      // 如果跳转前是播放状态，或者我们希望跳转后立即播放
-      if (_wasPlayingBeforeScrub) {
-        await vpc.play();
-      }
-      //播放后，重新开启 3 秒隐藏倒计时
-      _restartAutoHide();
-    });
-  }
-
-  // 等待视频缓冲就位，避免恢复播放时闪烁
-  Future<void> _waitReadyThenResume(BrightonVideoController c,
-      {required bool resume}) async {
-    final vpc = c.videoPlayerControllerOrNull;
-    if (vpc == null) return;
-
-    // 1. 等待底层 position 追上我们的目标 seek 位置（误差 200ms 内）
-    int retry = 0;
-    while (retry < 10) {
-      final diff =
-          (vpc.value.position.inMilliseconds - _pendingSeek.inMilliseconds)
-              .abs();
-      if (diff < 200) break;
-      await Future.delayed(const Duration(milliseconds: 30));
-      retry++;
-    }
-
-    // 2. 无论是否还在报 buffering，只要我们等过一小会儿，就强制 play
-    if (resume) {
-      await vpc.play();
-
-      // 3. 重要：play 之后立刻通知 UI 刷新，
-      // 此时 isPlaying 变为 true，UI 代理中的 Loading 就会被播放按钮或画面取代
-      if (mounted) setState(() {});
-    }
+    // onSeek is emitted when the progress thumb is released, so no extra delay
+    // or forced play command is needed. The controller serializes rapid seeks.
+    await controller.seekTo(target);
+    if (!mounted || request != _seekRequest) return;
+    setState(() => _isScrubbing = false);
+    _restartAutoHide();
   }
 
   void _restartAutoHide() {
-    _cancelAutoHide();
-
-    // 1. 如果控制条已经隐藏了，不需要计时
-    // 2. 如果正在拖动，不需要计时（由 seek 逻辑接管）
+    _autoHideTimer?.cancel();
     if (!_showControls || _isScrubbing || !widget.controller.isPlaying) return;
-
     _autoHideTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted && !_isScrubbing) {
-        // 再次检查防止拖动时突然消失
+      if (mounted && !_isScrubbing && widget.controller.isPlaying) {
         setState(() => _showControls = false);
       }
     });
   }
 
-  void _cancelAutoHide() => _autoHideTimer?.cancel();
+  @override
+  void dispose() {
+    ++_seekRequest;
+    _autoHideTimer?.cancel();
+    widget.controller.removeListener(_onPlaybackState);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    // 如果外部没传，就使用你写好的 ModernUIDelegate (默认皮肤)
-    final delegate = widget.uiDelegate ?? ModernUIDelegate();
+    final controller = widget.controller;
+    final delegate = widget.delegate;
+    // Progress only rebuilds the bottom bar. Surface selection and chrome use
+    // the separate state signal; custom controller.notifyListeners still works.
     return AnimatedBuilder(
-      animation: widget.controller,
-      builder: (context, _) {
-        final bool hasError = widget.controller.hasError;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: hasError ? null : _toggleControls,
-          onDoubleTap: hasError ? null : _togglePlay,
+      animation: controller.presentation,
+      child: _VideoSurface(
+        controller: controller,
+        delegate: delegate,
+        posterUrl: widget.posterUrl,
+        fit: widget.fit,
+      ),
+      builder: (context, surface) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: controller.hasError ? null : _toggleControls,
+        onDoubleTap: controller.hasError
+            ? null
+            : () => unawaited(_togglePlay()),
+        child: ClipRect(
           child: Stack(
-            alignment: Alignment.center,
+            fit: StackFit.expand,
             children: [
-              // 1. 视频/状态/封面层
-              Builder(
-                builder: (context) {
-                  final vpc = widget.controller.videoPlayerControllerOrNull;
-                  if (widget.controller.hasError) {
-                    return delegate.buildError(
-                      context,
-                      widget.controller.errorMessage,
-                      () => unawaited(widget.controller.initialize()),
-                    );
-                  }
-
-                  // B. 如果还没初始化好，显示封面 + Loading
-                  if (vpc == null || !vpc.value.isInitialized) {
-                    return Stack(
-                      children: [
-                        delegate.buildPoster(
-                            context, widget.posterUrl, widget.fit),
-                        delegate.buildLoading(context),
-                      ],
-                    );
-                  }
-
-                  // C. 初始化好了，渲染视频
-                  final videoSize = vpc.value.size;
-                  final width = videoSize.width > 0 ? videoSize.width : 1.0;
-                  final height = videoSize.height > 0 ? videoSize.height : 1.0;
-                  return RepaintBoundary(
-                    child: SizedBox.expand(
-                      child: ClipRect(
-                        child: FittedBox(
-                          fit: widget.fit,
-                          alignment: Alignment.center,
-                          child: SizedBox(
-                            width: width,
-                            height: height,
-                            child: VideoPlayer(vpc),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-
-              // 3. 隐形交互层：当 UI 显示时，点击空白处重置自动隐藏计时
-              if (_showControls && !hasError)
-                Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onTap: _showControlsAndAutoHide,
+              surface!,
+              if (!controller.hasError) ...[
+                delegate.buildBackground(context, _showControls),
+                delegate.buildTopBar(context, controller, _showControls),
+                delegate.buildCenterControl(
+                  context,
+                  controller,
+                  _showControls,
+                  _isScrubbing,
+                  _restartAutoHide,
+                ),
+                AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, _) => delegate.buildBottomBar(
+                    context,
+                    controller,
+                    _showControls,
+                    _isScrubbing,
+                    _pendingSeek,
+                    (d) => unawaited(_onUserSeek(d)),
                   ),
                 ),
-              // 2. UI 代理层：调用 delegate 构建具体 UI
-              if (!hasError)
-                Stack(
-                  children: [
-                    // 调用背景代理
-                    delegate.buildBackground(context, _showControls),
-                    // 调用顶部代理
-                    delegate.buildTopBar(
-                        context, widget.controller, _showControls),
-                    // 调用中心代理
-                    delegate.buildCenterControl(context, widget.controller,
-                        _showControls, _isScrubbing, _restartAutoHide),
-                    // 调用底部代理
-                    delegate.buildBottomBar(
-                      context,
-                      widget.controller,
-                      _showControls,
-                      _isScrubbing,
-                      _pendingSeek,
-                      (Duration d) {
-                        _onUserSeek(d);
-                      },
-                    ),
-                  ],
-                ),
+              ],
               if (widget.showDebugInfo)
                 Positioned(
                   left: 8,
@@ -441,21 +388,14 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 6),
-                        child: DefaultTextStyle(
+                        padding: const EdgeInsets.all(6),
+                        child: Text(
+                          'route: ${controller.isUsingLocalProxy ? "proxy" : "direct"}\n'
+                          'cache: ${controller.cacheStateText}\n'
+                          'host: ${controller.resolvedPlaybackUri?.host ?? "-"}',
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                  'route: ${widget.controller.isUsingLocalProxy ? "proxy" : "direct"}'),
-                              Text(
-                                  'cache: ${widget.controller.cacheStateText}'),
-                              Text(
-                                  'host: ${widget.controller.resolvedPlaybackUri?.host ?? "-"}'),
-                            ],
+                            color: Colors.white,
+                            fontSize: 10,
                           ),
                         ),
                       ),
@@ -464,8 +404,119 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer> {
                 ),
             ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+}
+
+/// Progress updates do not rebuild the native video surface. Only player,
+/// initialization/error state or the first advancing position changes it.
+class _VideoSurface extends StatefulWidget {
+  const _VideoSurface({
+    required this.controller,
+    required this.delegate,
+    required this.posterUrl,
+    required this.fit,
+  });
+  final BrightonVideoController controller;
+  final JVideoUIDelegate delegate;
+  final String? posterUrl;
+  final BoxFit fit;
+
+  @override
+  State<_VideoSurface> createState() => _VideoSurfaceState();
+}
+
+class _VideoSurfaceState extends State<_VideoSurface> {
+  VideoPlayerController? _player;
+  bool _ready = false;
+  bool _started = false;
+  String? _error;
+  Size _size = Size.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _readState();
+    widget.controller.addListener(_onChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _VideoSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.controller, widget.controller)) {
+      oldWidget.controller.removeListener(_onChanged);
+      widget.controller.addListener(_onChanged);
+    }
+    _readState();
+  }
+
+  bool _readState() {
+    final player = widget.controller.videoPlayerControllerOrNull;
+    final ready = player?.value.isInitialized ?? false;
+    final error = widget.controller.hasError
+        ? widget.controller.errorMessage
+        : null;
+    final size = player?.value.size ?? Size.zero;
+    final started =
+        ready &&
+        ((identical(player, _player) && _started) ||
+            widget.controller.hasPlaybackProgress);
+    final changed =
+        !identical(player, _player) ||
+        ready != _ready ||
+        started != _started ||
+        error != _error ||
+        size != _size;
+    _player = player;
+    _ready = ready;
+    _started = started;
+    _error = error;
+    _size = size;
+    return changed;
+  }
+
+  void _onChanged() {
+    if (_readState() && mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onChanged);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final delegate = widget.delegate;
+    if (_error != null) {
+      return delegate.buildError(
+        context,
+        _error!,
+        () => unawaited(widget.controller.initialize()),
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_ready)
+          RepaintBoundary(
+            child: ClipRect(
+              child: FittedBox(
+                fit: widget.fit,
+                child: SizedBox(
+                  width: _size.width > 0 ? _size.width : 1,
+                  height: _size.height > 0 ? _size.height : 1,
+                  child: VideoPlayer(_player!),
+                ),
+              ),
+            ),
+          ),
+        if (!_started)
+          delegate.buildPoster(context, widget.posterUrl, widget.fit),
+        if (!_ready) delegate.buildLoading(context),
+      ],
     );
   }
 }

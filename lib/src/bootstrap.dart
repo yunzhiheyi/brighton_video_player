@@ -7,7 +7,9 @@ class BrightonVideoBootstrap {
   /// Recommended usage in `main()`:
   /// `WidgetsFlutterBinding.ensureInitialized();`
   /// `await BrightonVideoBootstrap.ensureInitialized();`
-  static Future<void> ensureInitialized() async {
-    await FlutterVideoCacheAdapter.ensureProxyInitialized();
+  static Future<void> ensureInitialized({
+    BrightonVideoCacheConfig config = const BrightonVideoCacheConfig(),
+  }) async {
+    await FlutterVideoCacheAdapter.ensureProxyInitialized(config: config);
   }
 }

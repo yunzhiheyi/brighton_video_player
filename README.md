@@ -13,6 +13,8 @@ A Flutter video player package with built-in caching support.
 - A ready-to-use player widget: `BrightonVideoPlayer`
 - UI delegate extension point for custom skins
 
+The unreleased MP4 engine adds an opt-in `RangeVideoCacheAdapter`, revocable Feed sessions, aligned L2 prefetch and an awaitable `controller.close()`. It remains behind explicit selection pending real HTTP and device acceptance. See [integration and validation](docs/playback-engine-batch3-validation.md).
+
 ## Install
 
 Add to your app `pubspec.yaml`:
@@ -30,17 +32,16 @@ flutter pub get
 
 ## Bootstrap
 
-If you want caching support, initialize the package once before `runApp`:
+The default direct startup does not wait for proxy initialization:
 
 ```dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await BrightonVideoBootstrap.ensureInitialized();
   runApp(const MyApp());
 }
 ```
 
-If you skip this step, direct playback can still work, but local proxy caching features may not be ready when playback starts.
+Legacy cache operations initialize their proxy on demand. To configure or warm the legacy proxy explicitly, call `BrightonVideoBootstrap.ensureInitialized()` before the first cache operation.
 
 ## Quick Start
 
@@ -222,3 +223,14 @@ Old names are still available as compatibility aliases:
 - `BrightonVideoUiDelegate` -> `JVideoUIDelegate`
 
 For new code, use the `Brighton*` names.
+
+
+## Engine development (unreleased)
+
+This development branch requires Flutter >= 3.44.0 and Dart >= 3.12.0. Released dependencies pass 161 standard Flutter tests on Flutter 3.47.5 / Dart 3.13.4, plus 15 real HTTP checks; device playback acceptance remains pending. The resolved native backends in this validation require Android API 24+ and iOS 15+. The example targets iOS 15; applications supporting older systems must validate a compatible dependency set before migrating. Android Gradle 8.14.4 builds use JDK 17.
+
+Auto routing now uses only an optional in-memory full-cache hint. Unknown cache state starts directly, with cache inspection after initialization. Direct playback does not require awaiting proxy bootstrap before runApp. Background full-file caching is disabled by default; the explicit download method schedules work and does not certify full-file completion.
+
+The controller serializes initialization, seek and play intent, and exposes monotonic diagnostic events through `controller.events`. Native initialization, position progress and completion of a seek call are not proof of a visible frame. Custom adapters may implement the optional synchronous `VideoCachePlaybackHint` interface without changing the existing cache interface.
+
+See the [implementation checklist](docs/playback-engine-tasks.md) and [latest validation record](docs/playback-engine-batch6-validation.md). Run `./tool/check.sh` in a normal development environment. The example accepts VIDEO_URL and PLAYBACK_STRATEGY (`direct`, `proxy`, `auto`, `range`) through dart-define.

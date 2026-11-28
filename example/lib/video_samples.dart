@@ -1,0 +1,71 @@
+import 'dart:convert';
+
+import 'package:brighton_video_player/brighton_playback_engine.dart';
+
+class VideoSample {
+  const VideoSample({
+    required this.id,
+    required this.title,
+    required this.url,
+    this.posterUrl,
+    this.etag,
+  });
+  final String id;
+  final String title;
+  final String url;
+  final String? posterUrl;
+  final String? etag;
+
+  /// Demo-only public scope. Business code must supply its own authorized scope.
+  MediaSource toDemoSource() => MediaSource(
+    key: ResourceKey(
+      tenant: 'demo',
+      permissionScope: 'public-demo',
+      contentId: id,
+      assetVersion: etag ?? id,
+      resourceKind: Uri.parse(url).path.toLowerCase().endsWith('.m3u8')
+          ? 'hls'
+          : 'progressive',
+    ),
+    uri: Uri.parse(url),
+    expectedETag: etag != null && isStrongETag(etag!) ? etag : null,
+  );
+}
+
+/// Exact URLs, including query parameters, are preserved for signed resources.
+List<VideoSample> decodeVideoSamples(String value) {
+  final rows = jsonDecode(value);
+  if (rows is! List) throw const FormatException('Expected a sample list');
+  final ids = <String>{};
+  final urls = <String>{};
+  final result = <VideoSample>[];
+  for (final row in rows) {
+    if (row is! Map || row['url'] is! String) {
+      throw const FormatException('Each sample needs a media URL');
+    }
+    final url = row['url'] as String;
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        !['http', 'https'].contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      throw const FormatException('Expected an HTTP(S) media URL');
+    }
+    if (!urls.add(url)) continue;
+    final id = (row['id'] ?? '${result.length + 1}').toString();
+    if (id.trim().isEmpty) throw const FormatException('Empty sample id');
+    if (!ids.add(id)) throw const FormatException('Duplicate sample id');
+    result.add(
+      VideoSample(
+        id: id,
+        title: row['title'] is String
+            ? row['title'] as String
+            : 'Video ${result.length + 1}',
+        url: url,
+        posterUrl: row['posterUrl'] as String?,
+        etag: row['etag'] as String?,
+      ),
+    );
+  }
+  return List.unmodifiable(result);
+}

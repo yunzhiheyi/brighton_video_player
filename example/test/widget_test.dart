@@ -3,30 +3,29 @@ import 'package:brighton_video_player/brighton_video_player.dart';
 import 'package:flutter/material.dart';
 
 void main() {
-  testWidgets('example wiring can render player widget',
-      (WidgetTester tester) async {
+  testWidgets('example wiring can render player widget', (
+    WidgetTester tester,
+  ) async {
     final controller = _FakeExampleController();
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: BrightonVideoPlayer(
-          controller: controller,
-        ),
-      ),
+      MaterialApp(home: BrightonVideoPlayer(controller: controller)),
     );
     await tester.pump();
 
     expect(find.byType(BrightonVideoPlayer), findsOneWidget);
     expect(controller.initializeCalls, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
   });
 }
 
 class _FakeExampleController extends BrightonVideoController {
   _FakeExampleController()
-      : super(
-          sourceUrl: 'https://example.com/video.mp4',
-          cacheAdapter: _FakeCacheAdapter(),
-        );
+    : super(
+        sourceUrl: 'https://example.com/video.mp4',
+        cacheAdapter: _FakeCacheAdapter(),
+      );
 
   int initializeCalls = 0;
 
@@ -64,10 +63,7 @@ class _FakeCacheAdapter implements VideoCacheAdapter {
   }) async {}
 
   @override
-  Future<void> removeCache(
-    String original, {
-    bool singleFile = false,
-  }) async {}
+  Future<void> removeCache(String original, {bool singleFile = false}) async {}
 
   @override
   Future<Uri> resolvePlayableUri(
