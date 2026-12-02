@@ -482,6 +482,25 @@ void main() {
     },
   );
 
+  test('three-slot warm preserves the primary standby and evicts the stale reserve', () async {
+    final h = _Harness()..install();
+    final feed = await BrightonAndroidFeedSession.open(maxPlayers: 3);
+    final a = _entry('evict-a'),
+        b = _entry('evict-b'),
+        c = _entry('evict-c'),
+        d = _entry('evict-d');
+    await feed.activate(a);
+    await feed.activate(b);
+    await feed.warm(c);
+    await feed.warm(d);
+    expect(feed.isReady(c), isTrue);
+    expect(feed.isReady(d), isTrue);
+    expect(feed.isReady(a), isFalse);
+    expect(h.players.length, 3);
+    await feed.close();
+    expect(h.players, isEmpty);
+  });
+
   test(
     'three slot replacement obeys failed release and L2 reduction',
     () async {

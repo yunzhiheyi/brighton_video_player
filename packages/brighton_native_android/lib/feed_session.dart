@@ -367,7 +367,8 @@ class BrightonAndroidFeedSession extends ChangeNotifier {
   Future<void> _makeRoom() async {
     final limit = _allowL3 ? maxPlayers : 1;
     while (_slots.length >= limit) {
-      final victim = _standby ?? _reserve;
+      // Preserve the latest prediction when replacing the older idle slot.
+      final victim = _reserve ?? _standby;
       if (victim == null) throw StateError('No idle Feed slot');
       await _retire(victim);
     }
