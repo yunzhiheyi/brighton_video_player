@@ -4,7 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
 
 import 'cache_adapter.dart';
+import 'completion_aware_player.dart';
+import 'error_redaction.dart';
 import 'diagnostics.dart';
+import 'frame_evidence.dart';
 
 enum BrightonVideoErrorType {
   network,
@@ -47,6 +50,7 @@ class BrightonVideoController extends ChangeNotifier {
     this.playbackStrategy = BrightonPlaybackStrategy.auto,
     VideoCacheAdapter? cacheAdapter,
     this.playerFactory,
+    this.frameBinding,
     this.viewType,
     this.initializationTimeout = const Duration(seconds: 12),
     this.proxyTimeout = const Duration(seconds: 3),
@@ -64,6 +68,10 @@ class BrightonVideoController extends ChangeNotifier {
   final BrightonPlaybackStrategy playbackStrategy;
   final VideoCacheAdapter cacheAdapter;
   final BrightonPlayerFactory? playerFactory;
+  final BrightonFrameBinding? frameBinding;
+
+  /// Defaults to the official player's texture output, including on Android.
+  /// Platform views remain available as an explicit, host-validated choice.
   final VideoViewType? viewType;
   final Duration initializationTimeout;
   final Duration proxyTimeout;
@@ -116,6 +124,115 @@ class BrightonVideoController extends ChangeNotifier {
   BrightonVideoCacheState _cacheState = BrightonVideoCacheState.unknown;
   String? _cacheStateError;
 
+  static int _nextFrameSession = 0, _nextFrameTicket = 0;
+  final int _frameSession = ++_nextFrameSession;
+  int _outputGeneration = 0;
+  bool _outputActive = false;
+  BrightonFrameRequest? _frameRequest;
+  final _acceptedFrameEvidence = <BrightonFrameEvidence>{};
+  BrightonOutputFrame? _lastOutputFrame;
+  BrightonOutputFrame? get lastOutputFrame => _lastOutputFrame;
+  StreamSubscription<BrightonOutputFrame>? _frameSubscription;
+  final _outputFrames = StreamController<BrightonOutputFrame>.broadcast();
+  Stream<BrightonOutputFrame> get outputFrames => _outputFrames.stream;
+
+  /// Output attachment/lifecycle identity only. Does not assert OS visibility.
+  void setFrameOutputActive(bool active) {
+    if (_disposed || active == _outputActive) return;
+    _outputActive = active;
+    ++_outputGeneration;
+    _invalidateFrames();
+    if (active) {
+      unawaited(
+        _armFrames(
+          target: _pendingSeek ?? _activeSeekTarget,
+          operationId: _pendingSeekOperationId ?? _activeSeekOperationId,
+        ),
+      );
+    }
+  }
+
+  void _invalidateFrames() {
+    _frameRequest = null;
+    _acceptedFrameEvidence.clear();
+    _lastOutputFrame = null;
+    final player = _vp;
+    final binding = frameBinding;
+    if (player != null && binding != null) {
+      unawaited(
+        Future<void>.sync(
+          () => binding.source.disarm(player, ++_nextFrameTicket),
+        ).timeout(const Duration(milliseconds: 250)).catchError((Object _) {}),
+      );
+    }
+  }
+
+  Future<void> _armFrames({Duration? target, int? operationId}) async {
+    final player = _vp;
+    final binding = frameBinding;
+    if (binding == null || player == null || !_outputActive || _disposed) {
+      return;
+    }
+    final request = BrightonFrameRequest(
+      ticket: ++_nextFrameTicket,
+      resourceDigest: binding.resourceDigest,
+      sessionId: _frameSession,
+      generation: _generation,
+      operationId: operationId ?? _seekRevision,
+      surfaceGeneration: _outputGeneration,
+      target: target,
+    );
+    _frameRequest = request;
+    _acceptedFrameEvidence.clear();
+    _lastOutputFrame = null;
+    try {
+      final armed = await binding.source
+          .arm(player, request)
+          .timeout(const Duration(milliseconds: 250));
+      if (!armed && identical(_frameRequest, request)) _frameRequest = null;
+    } catch (_) {
+      if (identical(_frameRequest, request)) {
+        _frameRequest = null;
+        unawaited(
+          binding.source
+              .disarm(player, request.ticket)
+              .timeout(const Duration(milliseconds: 250))
+              .catchError((Object _) {}),
+        );
+      }
+    }
+  }
+
+  void _watchFrames(VideoPlayerController player, int generation) {
+    final binding = frameBinding;
+    if (binding == null) return;
+    try {
+      _frameSubscription = binding.source.watch(player).listen((frame) {
+        final request = _frameRequest;
+        if (!_isCurrent(generation) ||
+            !identical(_vp, player) ||
+            !_outputActive ||
+            request == null ||
+            frame.operationId != _seekRevision ||
+            !request.accepts(frame)) {
+          return;
+        }
+        if (!_acceptedFrameEvidence.add(frame.evidence)) return;
+        // First-render callback has no PTS and cannot satisfy a target-frame observation.
+        if (frame.pts != null) _lastOutputFrame = frame;
+        _outputFrames.add(frame);
+      }, onError: (Object _) {});
+      unawaited(
+        _armFrames(
+          target: _pendingSeek ?? _activeSeekTarget,
+          operationId: _pendingSeekOperationId ?? _activeSeekOperationId,
+        ),
+      );
+    } catch (_) {
+      // An optional evidence provider must not change playback availability.
+    }
+  }
+
   bool get isDisposed => _disposed;
 
   /// State changes that affect chrome or surface selection, excluding periodic
@@ -130,13 +247,20 @@ class BrightonVideoController extends ChangeNotifier {
   Duration get duration => _duration;
   List<DurationRange> get buffered => _buffered;
   bool get isPlaying => _vp?.value.isPlaying ?? false;
+
+  /// Latest requested play/pause state; buffering can make [isPlaying] false.
+  bool get isPlayRequested => !_disposed && _requestedPlaying;
   bool get isCompleted => _vp?.value.isCompleted ?? false;
   bool get isFullscreen => _isFullscreen;
   bool get hasError => _errorMessage != null;
   BrightonVideoErrorType get errorType => _errorType;
   String get errorMessage => _toUserFriendlyMessage(_errorType);
-  String get technicalErrorMessage =>
-      _errorMessage ?? _vp?.value.errorDescription ?? 'Unknown video error';
+
+  /// Safe for presentation and application diagnostics. The underlying custom
+  /// player and native backend may still expose their own raw errors.
+  String get technicalErrorMessage => _safeError(
+    _errorMessage ?? _vp?.value.errorDescription ?? 'Unknown video error',
+  );
   Uri? get resolvedPlaybackUri => _resolvedPlaybackUri;
   bool get isUsingLocalProxy => _isProxyUri(_resolvedPlaybackUri);
   bool get isBuffering => _isRecovering || (_vp?.value.isBuffering ?? false);
@@ -145,7 +269,11 @@ class BrightonVideoController extends ChangeNotifier {
     (end, range) => range.end > end ? range.end : end,
   );
   BrightonVideoCacheState get cacheState => _cacheState;
-  String? get cacheStateError => _cacheStateError;
+  String? get cacheStateError =>
+      _cacheStateError == null ? null : _safeError(_cacheStateError!);
+
+  String _safeError(String message) =>
+      redactVideoError(message, sourceUrl: sourceUrl, headers: httpHeaders);
   String get cacheStateText => switch (_cacheState) {
     BrightonVideoCacheState.unknown => 'UNKNOWN',
     BrightonVideoCacheState.checking => 'CHECKING',
@@ -341,11 +469,7 @@ class BrightonVideoController extends ChangeNotifier {
     if (!_isCurrent(generation)) {
       throw StateError('Playback operation cancelled');
     }
-    final type =
-        viewType ??
-        (defaultTargetPlatform == TargetPlatform.android
-            ? VideoViewType.platformView
-            : VideoViewType.textureView);
+    final type = viewType ?? VideoViewType.textureView;
     final adapter = cacheAdapter;
     if (adapter is VideoCachePlaybackPolicy) {
       (adapter as VideoCachePlaybackPolicy).validatePlaybackUri(uri);
@@ -355,7 +479,7 @@ class BrightonVideoController extends ChangeNotifier {
         : _headers;
     final player =
         playerFactory?.call(uri, playbackHeaders, type) ??
-        VideoPlayerController.networkUrl(
+        CompletionAwareVideoPlayerController(
           uri,
           httpHeaders: playbackHeaders,
           viewType: type,
@@ -394,6 +518,7 @@ class BrightonVideoController extends ChangeNotifier {
     _copySnapshot(player.value);
     _progressReported = false;
     _record(BrightonPlaybackEventType.nativeReady, uri: uri);
+    _watchFrames(player, generation);
     _vpListener = () => _onPlayerChanged(player, generation);
     player.addListener(_vpListener!);
     _notify();
@@ -571,6 +696,9 @@ class BrightonVideoController extends ChangeNotifier {
   }
 
   void _detachPlayer() {
+    _invalidateFrames();
+    unawaited(_frameSubscription?.cancel().catchError((Object _) {}));
+    _frameSubscription = null;
     final old = _vp;
     if (old != null) {
       if (_vpListener != null) old.removeListener(_vpListener!);
@@ -613,7 +741,10 @@ class BrightonVideoController extends ChangeNotifier {
 
   Future<void> play() async {
     if (_disposed) return;
-    _requestedPlaying = true;
+    if (!_requestedPlaying) {
+      _requestedPlaying = true;
+      _notify();
+    }
     final player = _vp;
     if (_initialized && player != null && player.value.isCompleted) {
       await seekTo(Duration.zero);
@@ -623,7 +754,10 @@ class BrightonVideoController extends ChangeNotifier {
 
   Future<void> pause() async {
     if (_disposed) return;
-    _requestedPlaying = false;
+    if (_requestedPlaying) {
+      _requestedPlaying = false;
+      _notify();
+    }
     await _syncPlayIntent();
   }
 
@@ -648,13 +782,19 @@ class BrightonVideoController extends ChangeNotifier {
     int generation,
   ) async {
     await Future<void>.value();
+    // isPlaying describes actual playback, not native playWhenReady. Buffering
+    // can report false while the native player still intends to resume.
+    // Acknowledge the requested command, then drain any newer intent once.
+    bool? applied;
     try {
       while (_isCurrent(generation) &&
           identical(player, _vp) &&
           _initialized &&
           !_isRecovering &&
-          player.value.isPlaying != _requestedPlaying) {
-        if (_requestedPlaying) {
+          applied != _requestedPlaying) {
+        final playing = _requestedPlaying;
+        applied = playing;
+        if (playing) {
           await player.play();
         } else {
           await player.pause();
@@ -680,6 +820,7 @@ class BrightonVideoController extends ChangeNotifier {
     if (_disposed) return Future.value();
     _pendingSeek = _clampSeek(target, _duration);
     final revision = ++_seekRevision;
+    _invalidateFrames();
     _pendingSeekOperationId = revision;
     _record(
       BrightonPlaybackEventType.seekRequested,
@@ -721,6 +862,17 @@ class BrightonVideoController extends ChangeNotifier {
           _pendingSeekOperationId = null;
           _activeSeekTarget = target;
           _activeSeekOperationId = operationId;
+          if (player is CompletionAwareVideoPlayerController &&
+              player.value.isCompleted) {
+            await player.settleCompletion();
+            if (!_isCurrent(generation) || !identical(player, _vp)) return;
+            if (revision != _seekRevision) continue;
+          }
+          if (frameBinding != null) {
+            await _armFrames(target: target, operationId: operationId);
+          }
+          if (!_isCurrent(generation) || !identical(player, _vp)) return;
+          if (revision != _seekRevision) continue;
           await player.seekTo(target);
           if (!_isCurrent(generation) || !identical(player, _vp)) return;
           _activeSeekTarget = null;
@@ -777,10 +929,11 @@ class BrightonVideoController extends ChangeNotifier {
   }
 
   Future<void> _startBackgroundDownloadSafely() async {
+    final generation = _cacheGeneration;
     try {
       await downloadInBackground();
     } catch (error) {
-      if (_disposed) return;
+      if (_disposed || generation != _cacheGeneration) return;
       _cacheState = BrightonVideoCacheState.error;
       _cacheStateError = error.toString();
       _notify();
@@ -881,6 +1034,7 @@ class BrightonVideoController extends ChangeNotifier {
     _backgroundCacheTimer?.cancel();
     ++_cacheGeneration;
     _backgroundDownloadFuture = null;
+    _cacheRefreshFuture = null;
     final adapter = cacheAdapter;
     if (adapter is VideoCacheDownloadControl) {
       await (adapter as VideoCacheDownloadControl).cancelDownloads(sourceUrl);
@@ -902,6 +1056,7 @@ class BrightonVideoController extends ChangeNotifier {
           });
     }
     unawaited(_events.close());
+    unawaited(_outputFrames.close());
     ++_generation;
     ++_cacheGeneration;
     _backgroundCacheTimer?.cancel();

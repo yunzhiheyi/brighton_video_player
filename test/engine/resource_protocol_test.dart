@@ -14,6 +14,44 @@ ResourceKey resource({
 );
 
 void main() {
+  test('strict HTTPS policy rejects host headers on cleartext URLs only', () {
+    final key = resource();
+    expect(
+      () => MediaSource(
+        key: key,
+        uri: Uri.parse('http://cdn.example/v'),
+        headers: {'Authorization': 'secret'},
+        allowInsecureHeaders: false,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      MediaSource(
+        key: key,
+        uri: Uri.parse('https://cdn.example/v'),
+        headers: {'Authorization': 'secret'},
+        allowInsecureHeaders: false,
+      ).headers['authorization'],
+      'secret',
+    );
+    expect(
+      MediaSource(
+        key: key,
+        uri: Uri.parse('http://127.0.0.1/v'),
+        allowInsecureHeaders: false,
+      ).headers,
+      isEmpty,
+    );
+    expect(
+      MediaSource(
+        key: key,
+        uri: Uri.parse('http://cdn.example/v'),
+        headers: {'X-Local': 'legacy'},
+      ).headers,
+      isNotEmpty,
+    );
+  });
+
   test('resource identity excludes byte intervals and URL signatures', () {
     final key = resource();
     final first = MediaSource(

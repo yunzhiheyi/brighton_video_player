@@ -35,7 +35,7 @@ class ResourceKey {
   final String resourceKind;
   final String transform;
 
-  String get canonical => jsonEncode([
+  late final String canonical = jsonEncode([
     tenant,
     permissionScope,
     contentId,
@@ -44,7 +44,7 @@ class ResourceKey {
     resourceKind,
     transform,
   ]);
-  String get digest => sha256.convert(utf8.encode(canonical)).toString();
+  late final String digest = sha256.convert(utf8.encode(canonical)).toString();
 
   @override
   bool operator ==(Object other) =>
@@ -105,11 +105,17 @@ class MediaSource {
     this.immutableVersion = false,
     this.requestExpiresAt,
     this.accessExpiresAt,
+    this.allowInsecureHeaders = true,
   }) : headers = Map.unmodifiable(_normalizeHeaders(headers)) {
     if (!['https', 'http'].contains(uri.scheme) ||
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty) {
       throw ArgumentError('Expected an HTTP(S) media URL without user info');
+    }
+    if (!allowInsecureHeaders &&
+        uri.scheme == 'http' &&
+        this.headers.isNotEmpty) {
+      throw ArgumentError('Headers require HTTPS under this media policy');
     }
     if (expectedETag != null && !isStrongETag(expectedETag!)) {
       throw ArgumentError('Expected a quoted strong ETag');
@@ -117,6 +123,10 @@ class MediaSource {
   }
 
   final ResourceKey key;
+
+  /// False rejects every host-supplied header on cleartext HTTP. Defaults to
+  /// true for compatibility with existing internal/local HTTP integrations.
+  final bool allowInsecureHeaders;
   final Uri uri;
   final Map<String, String> headers;
   final String? expectedETag;
@@ -140,7 +150,8 @@ class MediaSource {
 
   /// Used only to isolate in-flight network requests, never as a resource key.
   /// Signed query parameters and credential differences are not discarded.
-  String get requestFingerprint {
+  late final String requestFingerprint = _fingerprint();
+  String _fingerprint() {
     final names = headers.keys.toList()..sort();
     return sha256
         .convert(

@@ -56,6 +56,36 @@ Future<List<int>> _consume(RangeReadLease lease) async {
 
 void main() {
   test(
+    'cancelled response cleanup settles without an unhandled iterator error',
+    () async {
+      final received = Completer<void>();
+      late StreamController<List<int>> body;
+      body = StreamController<List<int>>(
+        onListen: () => body.add([1, 2]),
+        onCancel: () => Future<void>.error(RangeRequestCancelled()),
+      );
+      final transport = _Transport(
+        (source, range) => _response(range, body: body.stream),
+      );
+      final loader = Mp4RangeLoader(transport: transport);
+      final lease = loader.read(_source(), ByteRange(0, 4));
+      await lease.headers;
+      final subscription = lease.stream.listen((_) {
+        if (!received.isCompleted) received.complete();
+      }, onError: (Object _) {});
+      await received.future;
+      final cancelled = expectLater(
+        lease.done,
+        throwsA(isA<RangeRequestCancelled>()),
+      );
+      lease.cancel();
+      await cancelled;
+      await subscription.cancel();
+      await lease.settled.timeout(const Duration(seconds: 1));
+      await loader.close();
+    },
+  );
+  test(
     'a seek preempts an active prefetch while preserving native teardown limits',
     () async {
       final transport = _Transport(null);

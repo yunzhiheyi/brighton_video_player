@@ -108,6 +108,60 @@ void main() {
     expect(transport.ranges, hasLength(1));
   });
   test(
+    'explicit cancellation owns an outstanding progressive stream error',
+    () async {
+      final body = StreamController<List<int>>();
+      await loader.close();
+      transport = MemoryTransport(
+        handler: (_) => RawRangeResponse(
+          statusCode: 206,
+          headers: {
+            'content-range': 'bytes 0-3/20',
+            'content-length': '4',
+            'etag': '"v1"',
+          },
+          body: body.stream,
+        ),
+      );
+      loader = Mp4RangeLoader(transport: transport, maxRangeBytes: 4);
+      final read = await ProgressiveRead.open(loader, memorySource());
+      final consuming = read.stream.expand((chunk) => chunk).toList();
+      await Future<void>.delayed(Duration.zero);
+      read.cancel();
+      expect(await consuming, isEmpty);
+      expect(loader.activeLeases, 0);
+      await body.close();
+    },
+  );
+  test(
+    'loader cancellation still fails a progressive read owned by a consumer',
+    () async {
+      final body = StreamController<List<int>>();
+      await loader.close();
+      transport = MemoryTransport(
+        handler: (_) => RawRangeResponse(
+          statusCode: 206,
+          headers: {
+            'content-range': 'bytes 0-3/20',
+            'content-length': '4',
+            'etag': '"v1"',
+          },
+          body: body.stream,
+        ),
+      );
+      loader = Mp4RangeLoader(transport: transport, maxRangeBytes: 4);
+      final read = await ProgressiveRead.open(loader, memorySource());
+      final failed = expectLater(
+        consume(read),
+        throwsA(isA<RangeRequestCancelled>()),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await loader.close();
+      await failed;
+      await body.close();
+    },
+  );
+  test(
     'an unconsumed HEAD-style read cancels without downloading its body',
     () async {
       final read = await ProgressiveRead.open(loader, memorySource());
@@ -131,6 +185,48 @@ void main() {
       loader = Mp4RangeLoader(transport: transport, maxRangeBytes: 4);
       final read = await ProgressiveRead.open(loader, memorySource());
       await expectLater(consume(read), throwsA(isA<RangeProtocolException>()));
+    },
+  );
+  test(
+    'expired idle proxy routes are reclaimed before enforcing maxRoutes',
+    () async {
+      var now = DateTime.utc(2026, 1, 1, 12);
+      final clockedLoader = Mp4RangeLoader(
+        transport: transport,
+        now: () => now,
+      );
+      final proxy = Mp4LoopbackProxy(clockedLoader, maxRoutes: 1);
+      try {
+        await proxy.register(
+          MediaSource(
+            key: ResourceKey(
+              tenant: 'test',
+              permissionScope: 'public',
+              contentId: 'v1',
+              assetVersion: 'v1',
+            ),
+            uri: Uri.parse('https://cdn.example/v1.mp4'),
+            accessExpiresAt: now.add(const Duration(seconds: 5)),
+          ),
+        );
+        now = now.add(const Duration(seconds: 10));
+        final nextRoute = await proxy.register(
+          MediaSource(
+            key: ResourceKey(
+              tenant: 'test',
+              permissionScope: 'public',
+              contentId: 'v2',
+              assetVersion: 'v1',
+            ),
+            uri: Uri.parse('https://cdn.example/v2.mp4'),
+            accessExpiresAt: now.add(const Duration(seconds: 5)),
+          ),
+        );
+        expect(nextRoute.path, endsWith('/media.mp4'));
+      } finally {
+        await proxy.close();
+        await clockedLoader.close();
+      }
     },
   );
 }

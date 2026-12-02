@@ -135,6 +135,12 @@ class ProgressiveRead {
           _active = null;
         }
       }
+    } on RangeRequestCancelled {
+      // Own cancellation before it crosses the async-generator cleanup
+      // boundary. HttpResponse may already have cancelled its subscription,
+      // so its downstream handleError is no longer an owner for this error.
+      // Cancellation/preemption from another owner remains a read failure.
+      if (!_cancelled) rethrow;
     } finally {
       cancel();
     }
@@ -240,6 +246,15 @@ class Mp4LoopbackProxy {
     final server = await _start();
     if (_closed) throw StateError('Proxy closed');
     if (_routes.length >= maxRoutes) {
+      final now = loader.now();
+      _routes.removeWhere((_, route) {
+        final expiresAt = route.source.accessExpiresAt;
+        return expiresAt != null &&
+            !now.isBefore(expiresAt) &&
+            route.cancellations.isEmpty;
+      });
+    }
+    if (_routes.length >= maxRoutes) {
       throw StateError('Proxy route budget exhausted');
     }
     final token = List.generate(
@@ -332,7 +347,13 @@ class Mp4LoopbackProxy {
       } else if (request.method == 'GET') {
         response.bufferOutput = false;
         committed = true;
-        await response.addStream(read.stream);
+        await response.addStream(
+          read.stream.handleError((Object error, StackTrace stack) {
+            if (!disconnected && !route.revoked) {
+              Error.throwWithStackTrace(error, stack);
+            }
+          }, test: (error) => error is RangeRequestCancelled),
+        );
       }
       await response.close();
     } catch (error) {
@@ -355,8 +376,7 @@ class Mp4LoopbackProxy {
         await response.close();
       } catch (_) {}
     } finally {
-      read?.cancel();
-      opening?.cancel();
+      cancel();
       route.cancellations.remove(cancel);
       _active--;
     }

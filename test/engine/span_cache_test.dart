@@ -185,4 +185,40 @@ void main() {
       ]);
     },
   );
+  test(
+    'large spans commit and verify in background isolate with exact subrange slice',
+    () async {
+      final largeCache = FileSpanCache(
+        root,
+        maxStorageBytes: 256 * 1024,
+        maxSpanBytes: 128 * 1024,
+      );
+      final payload = Uint8List.fromList(
+        List.generate(80 * 1024, (i) => i % 251),
+      );
+      await largeCache.commit(
+        _source(),
+        RangeResponseInfo(
+          range: ByteRange(0, payload.length),
+          totalLength: payload.length,
+          rangeIgnored: false,
+          etag: '"v1"',
+          mimeType: 'video/mp4',
+        ),
+        payload,
+      );
+      final hit = await largeCache.read(_source(), ByteRange(12345, 54321));
+      expect(hit, isNotNull);
+      expect(hit!.bytes, payload.sublist(12345, 54321));
+
+      final data = (await largeCache.directory.list().toList())
+          .whereType<File>()
+          .singleWhere((f) => f.path.endsWith('.bin'));
+      final corrupted = Uint8List.fromList(payload);
+      corrupted[40000] ^= 0xff;
+      await data.writeAsBytes(corrupted);
+      expect(await largeCache.read(_source(), ByteRange(0, 1024)), isNull);
+      expect(largeCache.entryCount, 0);
+    },
+  );
 }

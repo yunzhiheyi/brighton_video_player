@@ -10,3 +10,6 @@ export 'src/bootstrap.dart';
 export 'src/widgets/cached_video_player.dart';
 export 'src/widgets/default_ui_delegate.dart';
 export 'src/widgets/ui_delegate.dart';
+export 'src/frame_evidence.dart';
+
+export 'brighton_feed.dart';

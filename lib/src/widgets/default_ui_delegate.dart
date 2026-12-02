@@ -4,8 +4,19 @@ import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import '../controller.dart';
 import 'ui_delegate.dart';
 
-/// 一个现代风格的 UI 实现示例
+typedef BrightonVideoErrorBuilder =
+    Widget Function(BuildContext context, String message, VoidCallback retry);
+
+/// Default player UI with host-provided localized error copy.
 class ModernUIDelegate extends JVideoUIDelegate {
+  ModernUIDelegate({
+    this.errorTitle = '视频加载失败',
+    this.retryLabel = '点击重试',
+    this.errorBuilder,
+  });
+  final String errorTitle, retryLabel;
+  final BrightonVideoErrorBuilder? errorBuilder;
+
   @override
   Widget buildBackground(BuildContext context, bool showControls) {
     return AnimatedOpacity(
@@ -55,10 +66,13 @@ class ModernUIDelegate extends JVideoUIDelegate {
     bool isScrubbing,
     VoidCallback restartControls,
   ) {
-    if (controller.isBuffering && controller.isInitialized) {
+    if (controller.isBuffering &&
+        controller.isInitialized &&
+        controller.isPlayRequested) {
       return IgnorePointer(child: buildLoading(context));
     }
-    if (isScrubbing || controller.isPlaying) {
+    if (isScrubbing ||
+        (controller.isPlayRequested && !controller.isCompleted)) {
       return const SizedBox.shrink();
     }
 
@@ -173,6 +187,8 @@ class ModernUIDelegate extends JVideoUIDelegate {
     String errorMsg,
     VoidCallback onRetry,
   ) {
+    final custom = errorBuilder;
+    if (custom != null) return custom(context, errorMsg, onRetry);
     return Container(
       color: Colors.black,
       width: double.infinity,
@@ -182,9 +198,9 @@ class ModernUIDelegate extends JVideoUIDelegate {
         children: [
           const Icon(Icons.error_outline, color: Colors.white60, size: 48),
           const SizedBox(height: 16),
-          const Text(
-            "视频加载失败",
-            style: TextStyle(color: Colors.white, fontSize: 16),
+          Text(
+            errorTitle,
+            style: const TextStyle(color: Colors.white, fontSize: 16),
           ),
           const SizedBox(height: 8),
           Padding(
@@ -200,7 +216,10 @@ class ModernUIDelegate extends JVideoUIDelegate {
           ElevatedButton(
             onPressed: onRetry,
             style: ElevatedButton.styleFrom(backgroundColor: Colors.white24),
-            child: const Text("点击重试", style: TextStyle(color: Colors.white)),
+            child: Text(
+              retryLabel,
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),

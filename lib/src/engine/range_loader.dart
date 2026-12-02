@@ -24,6 +24,21 @@ enum RangeLoadEventType {
   cacheWriteFailed,
 }
 
+/// Closed categories only: never includes transport exception text or URLs.
+enum RangeLoadFailure {
+  cancelled,
+  timeout,
+  accessExpired,
+  requestExpired,
+  representationChanged,
+  rangeNotSupported,
+  rangeNotSatisfiable,
+  protocol,
+
+  /// Unclassified upstream/loader errors; this does not prove a network cause.
+  transport,
+}
+
 class RangeLoadEvent {
   const RangeLoadEvent({
     required this.type,
@@ -33,6 +48,7 @@ class RangeLoadEvent {
     this.bytes = 0,
     this.priority = RangePriority.playback,
     this.requestId,
+    this.failure,
   });
   final RangeLoadEventType type;
   final Duration elapsed;
@@ -41,6 +57,7 @@ class RangeLoadEvent {
   final int bytes;
   final RangePriority priority;
   final int? requestId;
+  final RangeLoadFailure? failure;
 }
 
 /// A lease is returned synchronously. Listen to bytes after awaiting headers, or
@@ -356,7 +373,11 @@ class _SharedRead {
   StackTrace? _stack;
   Timer? _deadline;
 
-  void _record(RangeLoadEventType type, {int bytes = 0}) {
+  void _record(
+    RangeLoadEventType type, {
+    int bytes = 0,
+    RangeLoadFailure? failure,
+  }) {
     if (!owner._events.isClosed) {
       owner._events.add(
         RangeLoadEvent(
@@ -367,6 +388,7 @@ class _SharedRead {
           bytes: bytes,
           priority: RangePriority.values[priority],
           requestId: sequence,
+          failure: failure,
         ),
       );
     }
@@ -419,11 +441,30 @@ class _SharedRead {
       error is RangeRequestCancelled
           ? RangeLoadEventType.cancelled
           : RangeLoadEventType.failed,
+      failure: switch (error) {
+        RangeRequestCancelled() => RangeLoadFailure.cancelled,
+        TimeoutException() => RangeLoadFailure.timeout,
+        MediaAccessExpired() => RangeLoadFailure.accessExpired,
+        MediaRequestExpired() => RangeLoadFailure.requestExpired,
+        RepresentationChanged() => RangeLoadFailure.representationChanged,
+        RangeNotSupported() => RangeLoadFailure.rangeNotSupported,
+        RangeNotSatisfiable() => RangeLoadFailure.rangeNotSatisfiable,
+        RangeProtocolException() => RangeLoadFailure.protocol,
+        _ => RangeLoadFailure.transport,
+      },
     );
     _wakeDemand();
     _operation?.cancel();
     final iterator = _iterator;
-    if (iterator != null) unawaited(iterator.cancel());
+    if (iterator != null) {
+      unawaited(
+        iterator.cancel().catchError((Object error, StackTrace stack) {
+          if (error is! RangeRequestCancelled) {
+            Error.throwWithStackTrace(error, stack);
+          }
+        }),
+      );
+    }
   }
 
   void _abort() {
@@ -529,11 +570,17 @@ class _SharedRead {
       // bounded by the active-read slots and cannot buffer an entire video.
       if (owner.cache != null && source.mayPersist) {
         try {
-          final builder = BytesBuilder(copy: false);
-          for (final chunk in _history) {
-            builder.add(chunk);
+          final Uint8List payload;
+          if (_history.length == 1) {
+            payload = _history.first;
+          } else {
+            final builder = BytesBuilder(copy: false);
+            for (final chunk in _history) {
+              builder.add(chunk);
+            }
+            payload = builder.takeBytes();
           }
-          await owner.cache!.commit(source, info, builder.takeBytes());
+          await owner.cache!.commit(source, info, payload);
         } catch (_) {
           _record(RangeLoadEventType.cacheWriteFailed);
         }
@@ -547,7 +594,11 @@ class _SharedRead {
       _deadline?.cancel();
       final iterator = _iterator;
       if (iterator != null) {
-        await iterator.cancel();
+        try {
+          await iterator.cancel();
+        } on RangeRequestCancelled {
+          // Expected cancellation is already delivered through the read lease.
+        }
       }
       if (!completedBody) _operation?.cancel();
       // Keep the native-connection slot until a cancelled opening request settles.

@@ -1,8 +1,76 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:brighton_video_player/brighton_video_player.dart';
 
 void main() {
+  testWidgets('double tap pauses requested playback while buffering', (
+    tester,
+  ) async {
+    final controller = _IntentWidgetController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BrightonVideoPlayer(
+          controller: controller,
+          uiDelegate: _NoopUiDelegate(),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(BrightonVideoPlayer));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(find.byType(BrightonVideoPlayer));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(controller.pauses, 1);
+    expect(controller.plays, 0);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('paused buffering shows the resume control instead of loading', (
+    tester,
+  ) async {
+    final controller = _IntentWidgetController(requested: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => ModernUIDelegate().buildCenterControl(
+            context,
+            controller,
+            true,
+            false,
+            () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  testWidgets('double tap replays completed requested playback', (
+    tester,
+  ) async {
+    final controller = _IntentWidgetController(completed: true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BrightonVideoPlayer(
+          controller: controller,
+          uiDelegate: _NoopUiDelegate(),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(BrightonVideoPlayer));
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(find.byType(BrightonVideoPlayer));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(controller.plays, 1);
+    expect(controller.pauses, 0);
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
   group('BrightonVideoController cache download', () {
     test('skips background download when full cache already exists', () async {
       final adapter = _FakeCacheAdapter(partialCached: true, fullCached: true);
@@ -84,6 +152,139 @@ void main() {
       controller.dispose();
     },
   );
+
+  testWidgets('default player preserves host orientation through fullscreen', (
+    tester,
+  ) async {
+    final requested = <Object?>[];
+    final modes = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') {
+          requested.add(call.arguments);
+        }
+        if (call.method == 'SystemChrome.setEnabledSystemUIMode') {
+          modes.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    final controller = _FakeWidgetController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BrightonVideoPlayer(controller: controller, autoRotate: true),
+      ),
+    );
+    controller.enterFullscreen();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    controller.exitFullscreen();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    // Disposing while fullscreen must restore system UI even when the player
+    // has never taken ownership of the host's orientation lock.
+    controller.enterFullscreen();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    await tester.pumpWidget(const SizedBox());
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    expect(requested, isEmpty);
+    expect(modes.last.toString(), contains('SystemUiMode.edgeToEdge'));
+    controller.dispose();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    );
+  });
+
+  testWidgets('portrait fullscreen and exit never request landscape', (
+    tester,
+  ) async {
+    final requested = <List<Object?>>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemChrome.setPreferredOrientations') {
+          requested.add(List<Object?>.of(call.arguments as List));
+        }
+        return null;
+      },
+    );
+    final controller = _FakeWidgetController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BrightonVideoPlayer(
+          controller: controller,
+          fullscreenOrientations: const [DeviceOrientation.portraitUp],
+          restoreOrientations: const [DeviceOrientation.portraitUp],
+        ),
+      ),
+    );
+    controller.enterFullscreen();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    controller.exitFullscreen();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    expect(requested, isNotEmpty);
+    expect(
+      requested.every(
+        (v) => v.length == 1 && v.single == 'DeviceOrientation.portraitUp',
+      ),
+      isTrue,
+    );
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    );
+  });
+
+  for (final exitThroughNavigator in [false, true]) {
+    testWidgets(
+      'inline output remains active after fullscreen exit: navigator=$exitThroughNavigator',
+      (tester) async {
+        final controller = _FakeWidgetController();
+        await tester.pumpWidget(
+          MaterialApp(home: BrightonVideoPlayer(controller: controller)),
+        );
+        await tester.pump();
+        expect(controller.outputAttached, true);
+        controller.enterFullscreen();
+        for (var i = 0; i < 5; i++) {
+          await tester.pump();
+        }
+        expect(controller.outputAttached, true);
+        if (exitThroughNavigator) {
+          tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        } else {
+          controller.exitFullscreen();
+        }
+        for (var i = 0; i < 6; i++) {
+          await tester.pump();
+        }
+        expect(controller.isFullscreen, false);
+        expect(
+          controller.outputAttached,
+          true,
+          reason:
+              'Disposing the old fullscreen surface must not detach the new inline output',
+        );
+        await tester.pumpWidget(const SizedBox());
+        expect(controller.outputAttached, false);
+        controller.dispose();
+      },
+    );
+  }
 
   testWidgets('swapping controllers while fullscreen clears the old session', (
     tester,
@@ -173,6 +374,13 @@ class _FakeCacheAdapter implements VideoCacheAdapter {
 }
 
 class _FakeWidgetController extends BrightonVideoController {
+  bool outputAttached = false;
+  @override
+  void setFrameOutputActive(bool active) {
+    outputAttached = active;
+    super.setFrameOutputActive(active);
+  }
+
   _FakeWidgetController()
     : super(
         sourceUrl: 'https://example.com/video.mp4',
@@ -184,6 +392,36 @@ class _FakeWidgetController extends BrightonVideoController {
   @override
   Future<void> initialize() async {
     initializeCalls += 1;
+    notifyListeners();
+  }
+}
+
+class _IntentWidgetController extends _FakeWidgetController {
+  _IntentWidgetController({this.requested = true, this.completed = false});
+  bool requested;
+  final bool completed;
+  int plays = 0, pauses = 0;
+  @override
+  bool get isInitialized => true;
+  @override
+  bool get isBuffering => !completed;
+  @override
+  bool get isPlaying => false;
+  @override
+  bool get isPlayRequested => requested;
+  @override
+  bool get isCompleted => completed;
+  @override
+  Future<void> play() async {
+    plays++;
+    requested = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> pause() async {
+    pauses++;
+    requested = false;
     notifyListeners();
   }
 }

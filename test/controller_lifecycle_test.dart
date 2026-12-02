@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:brighton_video_player/brighton_video_player.dart';
 import 'package:brighton_video_player/brighton_playback_engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:video_player/video_player.dart';
@@ -10,6 +11,200 @@ const _url = 'https://example.com/video.mp4?token=private';
 final _proxy = Uri.parse('http://127.0.0.1:9999/video.mp4');
 
 void main() {
+  for (final kind in ['initialize', 'runtime', 'cache']) {
+    test(
+      'public $kind diagnostics redact secrets without changing error type',
+      () async {
+        const source = 'https://cdn.example/video.mp4?token=query-secret';
+        const message =
+            'HTTP 403 https://cdn.example/video.mp4?token=query-secret\n'
+            'Authorization: Bearer header-secret\nCookie: session=cookie-secret\n'
+            'OSStatus error -12660';
+        final scan = Completer<bool>();
+        final cache = kind == 'cache' ? _Cache(scan: scan) : _Cache();
+        final player = _Player(
+          initializeError: kind == 'initialize' ? StateError(message) : null,
+        );
+        final controller = BrightonVideoController(
+          sourceUrl: source,
+          httpHeaders: {
+            'Authorization': 'Bearer header-secret',
+            'Cookie': 'session=cookie-secret',
+          },
+          playbackStrategy: BrightonPlaybackStrategy.directOnly,
+          cacheAdapter: cache,
+          playerFactory: (uri, headers, type) => player,
+        );
+        addTearDown(controller.close);
+        if (kind == 'cache') {
+          final work = controller.refreshCacheState();
+          scan.completeError(StateError(message));
+          await work;
+          expect(controller.cacheState, BrightonVideoCacheState.error);
+          expect(controller.hasError, false);
+        } else {
+          await controller.initialize();
+          if (kind == 'runtime') {
+            player.value = VideoPlayerValue.erroneous(message);
+          }
+          expect(controller.errorType, BrightonVideoErrorType.permission);
+        }
+        final safe = kind == 'cache'
+            ? controller.cacheStateError!
+            : controller.technicalErrorMessage;
+        expect(safe, isNot(contains('-secret')));
+        expect(safe, contains('cdn.example'));
+        expect(safe, contains('403'));
+        expect(safe, contains('-12660'));
+      },
+    );
+  }
+  test(
+    'cache refresh generation starts a fresh query after cancellation',
+    () async {
+      final cache = _GenerationCache();
+      final controller = BrightonVideoController(
+        sourceUrl: _url,
+        cacheAdapter: cache,
+      );
+      final first = controller.refreshCacheState();
+      await cache.queryStarted.future;
+      Future<void>? fresh;
+      try {
+        await controller.cancelBackgroundDownload();
+        fresh = controller.refreshCacheState();
+        expect(fresh, isNot(same(first)));
+        await fresh;
+        expect(cache.firstQuery.isCompleted, false);
+        expect(controller.cacheState, BrightonVideoCacheState.notCached);
+        cache.firstQuery.complete(true);
+        await first;
+        expect(controller.cacheState, BrightonVideoCacheState.notCached);
+      } finally {
+        if (!cache.firstQuery.isCompleted) cache.firstQuery.complete(false);
+        await first;
+        if (fresh != null) await fresh;
+        await controller.close();
+      }
+    },
+  );
+  test(
+    'cache refresh generation old completion preserves newer pending query',
+    () async {
+      final cache = _GenerationCache(holdSecond: true);
+      final controller = BrightonVideoController(
+        sourceUrl: _url,
+        cacheAdapter: cache,
+      );
+      final first = controller.refreshCacheState();
+      await cache.queryStarted.future;
+      Future<void>? fresh;
+      try {
+        await controller.cancelBackgroundDownload();
+        fresh = controller.refreshCacheState();
+        expect(fresh, isNot(same(first)));
+        await cache.secondQueryStarted.future;
+        cache.firstQuery.complete(false);
+        await first;
+        expect(controller.refreshCacheState(), same(fresh));
+        cache.secondQuery.complete(true);
+        await fresh;
+        expect(controller.cacheState, BrightonVideoCacheState.fullCached);
+      } finally {
+        if (!cache.firstQuery.isCompleted) cache.firstQuery.complete(false);
+        if (!cache.secondQuery.isCompleted) cache.secondQuery.complete(false);
+        await first;
+        if (fresh != null) await fresh;
+        await controller.close();
+      }
+    },
+  );
+  for (final cancel in [true, false]) {
+    test(
+      'cache background generation ${cancel ? 'ignores cancelled old error' : 'preserves current error'}',
+      () async {
+        final cache = _BackgroundGateCache();
+        final controller = BrightonVideoController(
+          sourceUrl: _url,
+          playbackStrategy: BrightonPlaybackStrategy.directOnly,
+          enableBackgroundCaching: true,
+          backgroundCacheDelay: Duration.zero,
+          cacheAdapter: cache,
+          playerFactory: (uri, headers, type) => _Player(),
+        );
+        try {
+          await controller.initialize();
+          await cache.started.future;
+          if (cancel) {
+            await controller.cancelBackgroundDownload();
+            await controller.refreshCacheState();
+            expect(controller.cacheState, BrightonVideoCacheState.notCached);
+          }
+          cache.download.completeError(
+            StateError('controlled background error'),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          expect(
+            controller.cacheState,
+            cancel
+                ? BrightonVideoCacheState.notCached
+                : BrightonVideoCacheState.error,
+          );
+          expect(controller.hasError, false);
+          if (!cancel) {
+            expect(
+              controller.cacheStateError,
+              contains('controlled background error'),
+            );
+          }
+        } finally {
+          if (!cache.download.isCompleted) cache.download.complete();
+          await controller.close();
+        }
+      },
+    );
+  }
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    test('single player defaults to texture on ${platform.name}', () async {
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      VideoViewType? selected;
+      final controller = BrightonVideoController(
+        sourceUrl: _url,
+        playbackStrategy: BrightonPlaybackStrategy.directOnly,
+        enableBackgroundCaching: false,
+        playerFactory: (uri, headers, type) {
+          selected = type;
+          return _Player();
+        },
+      );
+      addTearDown(controller.close);
+      await controller.initialize();
+      expect(controller.hasError, false);
+      expect(selected, VideoViewType.textureView);
+    });
+  }
+
+  test('Android caller can still opt into platform view', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    VideoViewType? selected;
+    final controller = BrightonVideoController(
+      sourceUrl: _url,
+      viewType: VideoViewType.platformView,
+      playbackStrategy: BrightonPlaybackStrategy.directOnly,
+      enableBackgroundCaching: false,
+      playerFactory: (uri, headers, type) {
+        selected = type;
+        return _Player();
+      },
+    );
+    addTearDown(controller.close);
+    await controller.initialize();
+    expect(controller.hasError, false);
+    expect(selected, VideoViewType.platformView);
+  });
+
   test(
     'an expired media grant cannot bypass authorization through origin fallback',
     () async {
@@ -409,6 +604,58 @@ void main() {
   });
 
   test(
+    'pause during buffering clears native play intent before recovery',
+    () async {
+      final player = _BufferingPlayer();
+      final controller = _controller(player, autoPlay: true);
+      addTearDown(controller.close);
+      await controller.initialize();
+      expect(player.nativePlayWhenReady, true);
+      // ExoPlayer.isPlaying becomes false while its playWhenReady stays true.
+      player.value = player.value.copyWith(isPlaying: false, isBuffering: true);
+      var presentationChanges = 0;
+      controller.presentation.addListener(() => presentationChanges++);
+      await controller.pause();
+      expect(player.pauseCalls, greaterThan(0));
+      expect(player.nativePlayWhenReady, false);
+      expect(controller.isPlayRequested, false);
+      expect(presentationChanges, greaterThan(0));
+      player.value = player.value.copyWith(
+        isPlaying: player.nativePlayWhenReady,
+        isBuffering: false,
+      );
+      expect(controller.isPlaying, false);
+    },
+  );
+
+  test(
+    'buffering play acknowledgement does not flood native commands',
+    () async {
+      final player = _BufferingPlayer(reportBufferingOnPlay: true);
+      final controller = _controller(player, autoPlay: true);
+      addTearDown(controller.close);
+      await controller.initialize();
+      expect(controller.hasError, false);
+      expect(player.playCalls, 1);
+      expect(player.nativePlayWhenReady, true);
+      expect(controller.isPlaying, false);
+      await controller.pause();
+      expect(player.nativePlayWhenReady, false);
+    },
+  );
+
+  test('explicit play reaches native despite a stale playing report', () async {
+    final player = _BufferingPlayer();
+    final controller = _controller(player);
+    addTearDown(controller.close);
+    await controller.initialize();
+    player.value = player.value.copyWith(isPlaying: true);
+    await controller.play();
+    expect(player.playCalls, 1);
+    expect(player.nativePlayWhenReady, true);
+  });
+
+  test(
     'pause during completed-video rewind prevents accidental restart',
     () async {
       final gate = Completer<void>();
@@ -647,6 +894,31 @@ class _Player extends VideoPlayerController {
   }
 }
 
+class _BufferingPlayer extends _Player {
+  _BufferingPlayer({this.reportBufferingOnPlay = false});
+  final bool reportBufferingOnPlay;
+  bool nativePlayWhenReady = false;
+  int pauseCalls = 0;
+  int playCalls = 0;
+
+  @override
+  Future<void> play() async {
+    if (++playCalls > 4) throw StateError('Repeated play while buffering');
+    nativePlayWhenReady = true;
+    await super.play();
+    if (reportBufferingOnPlay) {
+      value = value.copyWith(isPlaying: false, isBuffering: true);
+    }
+  }
+
+  @override
+  Future<void> pause() async {
+    pauseCalls++;
+    nativePlayWhenReady = false;
+    await super.pause();
+  }
+}
+
 class _Cache implements VideoCacheAdapter, VideoCacheLifecycleAdapter {
   _Cache({this.scan, this.recovery});
   final Completer<bool>? scan;
@@ -697,6 +969,49 @@ class _HintCache extends _Cache implements VideoCachePlaybackHint {
   @override
   bool hasFullCacheHint(String original, {Map<String, String>? headers}) =>
       true;
+}
+
+class _GenerationCache extends _Cache implements VideoCacheDownloadControl {
+  _GenerationCache({this.holdSecond = false});
+  final bool holdSecond;
+  final firstQuery = Completer<bool>(), secondQuery = Completer<bool>();
+  final queryStarted = Completer<void>(),
+      secondQueryStarted = Completer<void>();
+  @override
+  Future<bool> isCached(
+    String original, {
+    Map<String, String>? headers,
+    bool checkFull = false,
+  }) async {
+    if (cacheChecks++ == 0) {
+      queryStarted.complete();
+      return firstQuery.future;
+    }
+    if (holdSecond && cacheChecks == 2) {
+      secondQueryStarted.complete();
+      return secondQuery.future;
+    }
+    return false;
+  }
+
+  @override
+  Future<void> cancelDownloads(String original) async {}
+}
+
+class _BackgroundGateCache extends _Cache implements VideoCacheDownloadControl {
+  final started = Completer<void>();
+  final download = Completer<void>();
+  @override
+  Future<void> downloadInBackground(
+    String original, {
+    Map<String, String>? headers,
+  }) {
+    started.complete();
+    return download.future;
+  }
+
+  @override
+  Future<void> cancelDownloads(String original) async {}
 }
 
 class _LeaseCache extends _Cache implements VideoCachePlaybackLease {

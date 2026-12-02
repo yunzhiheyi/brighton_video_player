@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -44,6 +45,7 @@ class FileSpanCache implements SpanCache, RemovableSpanCache {
       throw ArgumentError('Cache budgets must be positive');
     }
   }
+  static const _backgroundHashThreshold = 64 * 1024;
   final Directory directory;
   final int maxStorageBytes;
   final int maxSpanBytes;
@@ -62,57 +64,13 @@ class FileSpanCache implements SpanCache, RemovableSpanCache {
   Future<void> _init() => _ready ??= _loadIndex();
 
   Future<void> _loadIndex() async {
-    await directory.create(recursive: true);
-    final entities = await directory.list(followLinks: false).toList();
-    for (final entity in entities) {
-      if (entity is File &&
-          RegExp(r'[a-f0-9]{64}\.invalid$').hasMatch(entity.path)) {
-        _quarantined.add(
-          entity.path.split(Platform.pathSeparator).last.split('.').first,
-        );
-      }
-    }
-    for (final entity in entities) {
-      if (entity is! File || !entity.path.endsWith('.json')) continue;
-      try {
-        if ((await entity.stat()).size > 16384) continue;
-        final data =
-            jsonDecode(await entity.readAsString()) as Map<String, dynamic>;
-        final entry = _Entry.fromJson(data, entity.path, ++_tick);
-        if (entry.length > maxSpanBytes ||
-            entry.total < entry.end ||
-            !RegExp(
-              r'^[a-f0-9]{64}-[0-9]+-[0-9]+-[a-f0-9]{24}\.bin$',
-            ).hasMatch(entry.fileName)) {
-          continue;
-        }
-        final file = File('${directory.path}/${entry.fileName}');
-        if (await FileSystemEntity.type(file.path, followLinks: false) !=
-                FileSystemEntityType.file ||
-            (await file.stat()).size != entry.length) {
-          continue;
-        }
-        _entries[entry.fileName] = entry;
-      } catch (_) {
-        // Uncommitted/corrupt metadata is not a hit.
-      }
-    }
-    // A single owner initializes before writing; orphaned managed files came
-    // from an interrupted previous transaction and cannot become cache hits.
-    for (final entity in entities) {
-      if (entity is! File) continue;
-      final name = entity.path.split(Platform.pathSeparator).last;
-      if (!RegExp(
-        r'^[a-f0-9]{64}-[0-9]+-[0-9]+-[a-f0-9]{24}\.(bin|json)(\.tmp)?$',
-      ).hasMatch(name)) {
-        continue;
-      }
-      if (name.endsWith('.tmp') ||
-          (name.endsWith('.bin') && !_entries.containsKey(name))) {
-        try {
-          await entity.delete();
-        } catch (_) {}
-      }
+    final path = directory.path;
+    final limit = maxSpanBytes;
+    final (entries, quarantined) = await _scanIndexInBackground(path, limit);
+    _quarantined.addAll(quarantined);
+    _entries.addAll(entries);
+    for (final entry in entries.values) {
+      _tick = max(_tick, entry.lastUse);
     }
     await _prune();
   }
@@ -150,8 +108,17 @@ class FileSpanCache implements SpanCache, RemovableSpanCache {
             stat.size != entry.length) {
           throw const FormatException('Cache length mismatch');
         }
-        final bytes = await file.readAsBytes();
-        if (sha256.convert(bytes).toString() != entry.checksum) {
+        final Uint8List bytes;
+        final String checksum;
+        if (entry.length >= _backgroundHashThreshold) {
+          final (transfer, digest) = await _readAndHashInBackground(file.path);
+          bytes = transfer.materialize().asUint8List();
+          checksum = digest;
+        } else {
+          bytes = await file.readAsBytes();
+          checksum = sha256.convert(bytes).toString();
+        }
+        if (bytes.length != entry.length || checksum != entry.checksum) {
           throw const FormatException('Cache checksum mismatch');
         }
         if (_quarantined.contains(key)) return null;
@@ -169,11 +136,10 @@ class FileSpanCache implements SpanCache, RemovableSpanCache {
             etag: entry.etag,
             mimeType: entry.mime,
           ),
-          bytes: Uint8List.fromList(
-            bytes.sublist(
-              range.start - entry.start,
-              range.endExclusive - entry.start,
-            ),
+          bytes: Uint8List.sublistView(
+            bytes,
+            range.start - entry.start,
+            range.endExclusive - entry.start,
           ).asUnmodifiableView(),
         );
       } on MediaAccessExpired {
@@ -227,6 +193,12 @@ class FileSpanCache implements SpanCache, RemovableSpanCache {
     final metaTemp = File('${metadata.path}.tmp');
     try {
       await dataTemp.writeAsBytes(bytes, flush: true);
+      final String checksum;
+      if (bytes.length >= _backgroundHashThreshold) {
+        checksum = await _hashInBackground(bytes);
+      } else {
+        checksum = sha256.convert(bytes).toString();
+      }
       final entry = _Entry(
         key: key,
         start: info.range.start,
@@ -234,7 +206,7 @@ class FileSpanCache implements SpanCache, RemovableSpanCache {
         total: info.totalLength,
         etag: info.etag,
         mime: info.mimeType,
-        checksum: sha256.convert(bytes).toString(),
+        checksum: checksum,
         fileName: '$stem.bin',
         metadataPath: metadata.path,
         lastUse: ++_tick,
@@ -394,3 +366,81 @@ class _Entry {
     'file': fileName,
   };
 }
+
+Future<(TransferableTypedData, String)> _readAndHashInBackground(String path) =>
+    Isolate.run(() async {
+      final data = await File(path).readAsBytes();
+      final hash = sha256.convert(data).toString();
+      return (TransferableTypedData.fromList([data]), hash);
+    });
+
+Future<String> _hashInBackground(Uint8List bytes) {
+  final transfer = TransferableTypedData.fromList([bytes]);
+  return Isolate.run(() {
+    final data = transfer.materialize().asUint8List();
+    return sha256.convert(data).toString();
+  });
+}
+
+Future<(Map<String, _Entry>, Set<String>)> _scanIndexInBackground(
+  String path,
+  int maxSpanBytes,
+) => Isolate.run(() {
+  final directory = Directory(path);
+  final entries = <String, _Entry>{};
+  final quarantined = <String>{};
+  var tick = 0;
+  directory.createSync(recursive: true);
+  final entities = directory.listSync(followLinks: false);
+  for (final entity in entities) {
+    if (entity is File &&
+        RegExp(r'[a-f0-9]{64}\.invalid$').hasMatch(entity.path)) {
+      quarantined.add(
+        entity.path.split(Platform.pathSeparator).last.split('.').first,
+      );
+    }
+  }
+  for (final entity in entities) {
+    if (entity is! File || !entity.path.endsWith('.json')) continue;
+    try {
+      if (entity.statSync().size > 16384) continue;
+      final data =
+          jsonDecode(entity.readAsStringSync()) as Map<String, dynamic>;
+      final entry = _Entry.fromJson(data, entity.path, ++tick);
+      if (entry.length > maxSpanBytes ||
+          entry.total < entry.end ||
+          !RegExp(
+            r'^[a-f0-9]{64}-[0-9]+-[0-9]+-[a-f0-9]{24}\.bin$',
+          ).hasMatch(entry.fileName)) {
+        continue;
+      }
+      final file = File('${directory.path}/${entry.fileName}');
+      if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          file.statSync().size != entry.length) {
+        continue;
+      }
+      entries[entry.fileName] = entry;
+    } catch (_) {
+      // Uncommitted/corrupt metadata is not a hit.
+    }
+  }
+  // A single owner initializes before writing; orphaned managed files came
+  // from an interrupted previous transaction and cannot become cache hits.
+  for (final entity in entities) {
+    if (entity is! File) continue;
+    final name = entity.path.split(Platform.pathSeparator).last;
+    if (!RegExp(
+      r'^[a-f0-9]{64}-[0-9]+-[0-9]+-[a-f0-9]{24}\.(bin|json)(\.tmp)?$',
+    ).hasMatch(name)) {
+      continue;
+    }
+    if (name.endsWith('.tmp') ||
+        (name.endsWith('.bin') && !entries.containsKey(name))) {
+      try {
+        entity.deleteSync();
+      } catch (_) {}
+    }
+  }
+  return (entries, quarantined);
+});

@@ -17,12 +17,11 @@ class BrightonVideoPlayer extends StatefulWidget {
     this.posterUrl,
     this.fit = BoxFit.contain,
     this.showDebugInfo = false,
-    this.restoreOrientations = const [
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
+    this.fullscreenOrientations = const [
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ],
+    this.restoreOrientations,
   });
 
   final BrightonVideoController controller;
@@ -35,8 +34,13 @@ class BrightonVideoPlayer extends StatefulWidget {
   final BoxFit fit;
   final bool showDebugInfo;
 
-  /// The application's allowed orientations to restore after leaving this player.
-  final List<DeviceOrientation> restoreOrientations;
+  /// The host's orientations to restore after rotation or fullscreen.
+  /// Null preserves the host's orientation policy and disables player rotation.
+  /// Flutter cannot query the host's previous orientation lock automatically.
+  final List<DeviceOrientation>? restoreOrientations;
+
+  /// Orientations allowed for fullscreen output. Can preserve portrait layouts.
+  final List<DeviceOrientation> fullscreenOrientations;
 
   @override
   State<BrightonVideoPlayer> createState() => _BrightonVideoPlayerState();
@@ -46,7 +50,8 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer>
     with WidgetsBindingObserver {
   Route<void>? _fullscreenRoute;
   NavigatorState? _fullscreenNavigator;
-  bool _didOverrideOrientation = false;
+  bool _didOverrideSystemUi = false;
+  List<DeviceOrientation>? _orientationRestore;
   int _controllerGeneration = 0;
   int _systemUiRevision = 0;
   Future<void> _systemUiTask = Future.value();
@@ -70,7 +75,7 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer>
     oldWidget.controller.removeListener(_syncFullscreen);
     _removeFullscreenRoute();
     _clearFullscreenAfterFrame(oldWidget.controller);
-    if (_didOverrideOrientation) _queueSystemUi(fullscreen: false);
+    if (_didOverrideSystemUi) _queueSystemUi(fullscreen: false);
     widget.controller.addListener(_syncFullscreen);
     unawaited(_initialize());
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -106,8 +111,17 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer>
 
   void _queueSystemUi({required bool fullscreen, bool rotate = false}) {
     final revision = ++_systemUiRevision;
-    final orientations = List<DeviceOrientation>.of(widget.restoreOrientations);
-    _didOverrideOrientation = fullscreen || rotate;
+    final restore = fullscreen || rotate
+        ? widget.restoreOrientations
+        : _orientationRestore ?? widget.restoreOrientations;
+    final orientations = restore == null
+        ? null
+        : List<DeviceOrientation>.of(restore);
+    final fullscreenOrientations = List<DeviceOrientation>.of(
+      widget.fullscreenOrientations,
+    );
+    _didOverrideSystemUi = fullscreen || rotate;
+    _orientationRestore = _didOverrideSystemUi ? orientations : null;
     _systemUiTask = _systemUiTask
         .then((_) async {
           if (revision != _systemUiRevision) return;
@@ -115,8 +129,11 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer>
             fullscreen ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
           );
           if (revision != _systemUiRevision) return;
+          if (orientations == null) return;
           await SystemChrome.setPreferredOrientations(
-            fullscreen || rotate
+            fullscreen
+                ? fullscreenOrientations
+                : rotate
                 ? [
                     DeviceOrientation.landscapeLeft,
                     DeviceOrientation.landscapeRight,
@@ -215,7 +232,7 @@ class _BrightonVideoPlayerState extends State<BrightonVideoPlayer>
     widget.controller.removeListener(_syncFullscreen);
     _removeFullscreenRoute();
     _clearFullscreenAfterFrame(widget.controller);
-    if (_didOverrideOrientation) _queueSystemUi(fullscreen: false);
+    if (_didOverrideSystemUi) _queueSystemUi(fullscreen: false);
     super.dispose();
   }
 
@@ -286,7 +303,7 @@ class _PlayerPresentationState extends State<_PlayerPresentation> {
   Future<void> _togglePlay() async {
     final controller = widget.controller;
     if (controller.hasError) return;
-    if (controller.isPlaying) {
+    if (controller.isPlayRequested && !controller.isCompleted) {
       await controller.pause();
     } else {
       await controller.play();
@@ -428,7 +445,35 @@ class _VideoSurface extends StatefulWidget {
   State<_VideoSurface> createState() => _VideoSurfaceState();
 }
 
-class _VideoSurfaceState extends State<_VideoSurface> {
+class _VideoSurfaceState extends State<_VideoSurface>
+    with WidgetsBindingObserver {
+  // Fullscreen removal can dispose its old surface after the inline one mounts.
+  // Each mounted surface owns its attachment; an old owner cannot detach a new one.
+  static final _outputs = Expando<Set<_VideoSurfaceState>>();
+  bool _foreground = true;
+
+  static void _syncOutput(BrightonVideoController controller) {
+    controller.setFrameOutputActive(
+      _outputs[controller]?.any((owner) => owner._foreground) ?? false,
+    );
+  }
+
+  void _attachOutput(BrightonVideoController controller) {
+    final owners = _outputs[controller] ??= <_VideoSurfaceState>{};
+    final overlaps = owners.isNotEmpty;
+    owners.add(this);
+    // A new attachment also invalidates receipts from the outgoing surface.
+    if (overlaps && _foreground) controller.setFrameOutputActive(false);
+    _syncOutput(controller);
+  }
+
+  void _detachOutput(BrightonVideoController controller) {
+    final owners = _outputs[controller];
+    owners?.remove(this);
+    if (owners?.isEmpty ?? false) _outputs[controller] = null;
+    _syncOutput(controller);
+  }
+
   VideoPlayerController? _player;
   bool _ready = false;
   bool _started = false;
@@ -438,6 +483,10 @@ class _VideoSurfaceState extends State<_VideoSurface> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
+    _attachOutput(widget.controller);
     _readState();
     widget.controller.addListener(_onChanged);
   }
@@ -446,6 +495,8 @@ class _VideoSurfaceState extends State<_VideoSurface> {
   void didUpdateWidget(covariant _VideoSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.controller, widget.controller)) {
+      _detachOutput(oldWidget.controller);
+      _attachOutput(widget.controller);
       oldWidget.controller.removeListener(_onChanged);
       widget.controller.addListener(_onChanged);
     }
@@ -482,7 +533,15 @@ class _VideoSurfaceState extends State<_VideoSurface> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _syncOutput(widget.controller);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _detachOutput(widget.controller);
     widget.controller.removeListener(_onChanged);
     super.dispose();
   }

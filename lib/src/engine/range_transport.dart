@@ -86,6 +86,9 @@ class _IoOperation implements RangeTransportOperation {
   Future<void> _open() async {
     try {
       final request = await client.getUrl(source.uri);
+      // Cancellation can precede close(), so own its private completion too.
+      // The operation response/body remain the consumer-facing error paths.
+      request.done.ignore();
       _request = request;
       if (_cancelled) {
         request.abort(RangeRequestCancelled());
