@@ -1,15 +1,40 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:brighton_native_android/brighton_native_android.dart'
+    as android_native;
+import 'package:brighton_native_android/frame_source.dart';
+
+import 'package:brighton_native_avfoundation/brighton_native_avfoundation.dart'
+    as native;
+import 'package:brighton_native_avfoundation/frame_source.dart';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:brighton_video_player/brighton_video_player.dart';
 import 'package:brighton_video_player/brighton_playback_engine.dart';
 
 import 'video_samples.dart';
 import 'feed_demo_page.dart';
+import 'native_cache_demo_page.dart';
+import 'ios_range_demo_page.dart';
+import 'ios_feed_demo_page.dart';
+import 'android_feed_demo_page.dart';
+import 'feed_route_observer.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  if (const bool.fromEnvironment('NATIVE_FRAME_EVIDENCE') ||
+      (Platform.isAndroid &&
+          (const bool.fromEnvironment('NATIVE_SHARED_CACHE') ||
+              const bool.fromEnvironment('ANDROID_NATIVE_FEED'))) ||
+      (Platform.isIOS &&
+          (const bool.fromEnvironment('IOS_RANGE_PREROLL') ||
+              const bool.fromEnvironment('IOS_NATIVE_FEED')))) {
+    if (Platform.isIOS) native.AVFoundationVideoPlayer.registerWith();
+    if (Platform.isAndroid) android_native.AndroidVideoPlayer.registerWith();
+  }
   runApp(const MyApp());
 }
 
@@ -19,6 +44,8 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Brighton Video Demo',
+      debugShowCheckedModeBanner: false,
+      navigatorObservers: [feedRouteObserver],
       theme: ThemeData.dark(),
       home: const DemoPage(),
     );
@@ -26,11 +53,17 @@ class MyApp extends StatelessWidget {
 }
 
 class DemoPage extends StatefulWidget {
-  const DemoPage({super.key, this.samples, this.controllerFactory});
+  const DemoPage({
+    super.key,
+    this.samples,
+    this.controllerFactory,
+    this.releaseTimeout = const Duration(seconds: 15),
+  });
 
   final List<VideoSample>? samples;
   final BrightonVideoController Function(VideoSample, BrightonPlaybackStrategy)?
   controllerFactory;
+  final Duration releaseTimeout;
 
   @override
   State<DemoPage> createState() => _DemoPageState();
@@ -39,8 +72,7 @@ class DemoPage extends StatefulWidget {
 class _DemoPageState extends State<DemoPage> {
   static const _videoUrl = String.fromEnvironment(
     'VIDEO_URL',
-    defaultValue:
-        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    defaultValue: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
   );
   static const _initialStrategy = String.fromEnvironment(
     'PLAYBACK_STRATEGY',
@@ -59,6 +91,16 @@ class _DemoPageState extends State<DemoPage> {
   final _events = <BrightonPlaybackEvent>[];
   bool _busy = false;
   bool _feedOpen = false;
+  bool _replacing = false;
+  bool _releaseFailed = false;
+  final BrightonFrameSource? _frameSource =
+      !const bool.fromEnvironment('NATIVE_FRAME_EVIDENCE')
+      ? null
+      : Platform.isIOS
+      ? BrightonAVFrameSource()
+      : Platform.isAndroid
+      ? BrightonAndroidFrameSource()
+      : null;
 
   @override
   void initState() {
@@ -90,7 +132,22 @@ class _DemoPageState extends State<DemoPage> {
         ),
       ];
     }
-    _createController();
+    const startInFeed = bool.fromEnvironment('DEMO_START_FEED');
+    _createController(autoPlay: !startInFeed);
+    if (startInFeed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(
+          _openFeed(
+            androidFeed:
+                Platform.isAndroid &&
+                const bool.fromEnvironment('ANDROID_NATIVE_FEED'),
+            nativeFeed:
+                Platform.isIOS && const bool.fromEnvironment('IOS_NATIVE_FEED'),
+          ),
+        );
+      });
+    }
   }
 
   void _createController({bool autoPlay = true}) {
@@ -99,6 +156,12 @@ class _DemoPageState extends State<DemoPage> {
         widget.controllerFactory?.call(sample, _strategy) ??
         BrightonVideoController(
           sourceUrl: sample.url,
+          frameBinding: _frameSource == null
+              ? null
+              : BrightonFrameBinding(
+                  source: _frameSource,
+                  resourceDigest: sample.toDemoSource().key.digest,
+                ),
           autoPlay: autoPlay,
           enableBackgroundCaching: false,
           loop: false,
@@ -135,8 +198,13 @@ class _DemoPageState extends State<DemoPage> {
     _rangeProxy ??= Mp4LoopbackProxy(loader);
   }
 
-  Future<void> _openFeed() async {
-    if (_busy) return;
+  Future<void> _openFeed({
+    bool nativeCache = false,
+    bool iosRanges = false,
+    bool nativeFeed = false,
+    bool androidFeed = false,
+  }) async {
+    if (_busy || _releaseFailed) return;
     final wasPlaying = controller.isPlaying;
     setState(() {
       _busy = true;
@@ -145,23 +213,35 @@ class _DemoPageState extends State<DemoPage> {
     try {
       await WidgetsBinding.instance.endOfFrame;
       await _eventSubscription.cancel();
-      await controller.close();
+      await controller.close().timeout(widget.releaseTimeout);
       if (!mounted) return;
       _ensureRangeRuntime();
       final released = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => FeedDemoPage(
-            samples: _samples,
-            loader: _rangeLoader!,
-            proxy: _rangeProxy!,
-            initialIndex: _sampleIndex,
-            initialRoute: _rangeMode
-                ? FeedDemoRoute.rangeProxy
-                : _strategy == BrightonPlaybackStrategy.proxyPreferred
-                ? FeedDemoRoute.legacyProxy
-                : FeedDemoRoute.direct,
-            controllerFactory: widget.controllerFactory,
-          ),
+          builder: (_) => androidFeed
+              ? AndroidFeedDemoPage(
+                  samples: _samples,
+                  initialIndex: _sampleIndex,
+                )
+              : nativeFeed
+              ? IOSFeedDemoPage(samples: _samples, initialIndex: _sampleIndex)
+              : iosRanges
+              ? IOSRangeDemoPage(sample: _samples[_sampleIndex])
+              : nativeCache
+              ? NativeCacheDemoPage(sample: _samples[_sampleIndex])
+              : FeedDemoPage(
+                  samples: _samples,
+                  frameSource: _frameSource,
+                  loader: _rangeLoader!,
+                  proxy: _rangeProxy!,
+                  initialIndex: _sampleIndex,
+                  initialRoute: _rangeMode
+                      ? FeedDemoRoute.rangeProxy
+                      : _strategy == BrightonPlaybackStrategy.proxyPreferred
+                      ? FeedDemoRoute.legacyProxy
+                      : FeedDemoRoute.direct,
+                  controllerFactory: widget.controllerFactory,
+                ),
         ),
       );
       if (!mounted) return;
@@ -178,8 +258,8 @@ class _DemoPageState extends State<DemoPage> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _configurationError =
-              'Player release failed. Restart the demo before opening another player.';
+          _releaseFailed = true;
+          _configurationError = 'Player release failed. Restart the demo before opening another player.';
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -192,22 +272,41 @@ class _DemoPageState extends State<DemoPage> {
     }
   }
 
-  void _replaceSession({
+  Future<void> _replaceSession({
     int? index,
     BrightonPlaybackStrategy? strategy,
     bool? rangeMode,
-  }) {
-    unawaited(_eventSubscription.cancel());
+  }) async {
+    if (_busy || _releaseFailed) return;
     final previous = controller;
     setState(() {
-      _sampleIndex = index ?? _sampleIndex;
-      _strategy = strategy ?? _strategy;
-      _rangeMode = rangeMode ?? _rangeMode;
-      _session++;
-      _events.clear();
-      _createController();
+      _busy = true;
+      _replacing = true;
     });
-    previous.dispose();
+    try {
+      // Detach the video surface before releasing its native player. A new
+      // sample/route must wait for disposal, including its asynchronous work.
+      await WidgetsBinding.instance.endOfFrame;
+      await _eventSubscription.cancel();
+      await previous.close().timeout(widget.releaseTimeout);
+      if (!mounted) return;
+      setState(() {
+        _sampleIndex = index ?? _sampleIndex;
+        _strategy = strategy ?? _strategy;
+        _rangeMode = rangeMode ?? _rangeMode;
+        _session++;
+        _events.clear();
+        _createController();
+        _replacing = false;
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _releaseFailed = true;
+        _configurationError = 'Player release failed. Restart the demo before opening another player.';
+      });
+    }
   }
 
   @override
@@ -324,14 +423,20 @@ class _DemoPageState extends State<DemoPage> {
                 aspectRatio: 16 / 9,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: _feedOpen
+                  child: _feedOpen || _replacing
                       ? const ColoredBox(color: Colors.black)
                       : BrightonVideoPlayer(
                           key: ValueKey(_session),
                           controller: controller,
                           posterUrl: _samples[_sampleIndex].posterUrl,
-                          fit: BoxFit.cover,
-                          autoRotate: true,
+                          fit: BoxFit.contain,
+                          autoRotate: false,
+                          restoreOrientations: const [
+                            DeviceOrientation.portraitUp,
+                          ],
+                          fullscreenOrientations: const [
+                            DeviceOrientation.portraitUp,
+                          ],
                           showDebugInfo: true,
                         ),
                 ),
@@ -342,9 +447,41 @@ class _DemoPageState extends State<DemoPage> {
                 runSpacing: 12,
                 children: [
                   FilledButton.tonal(
-                    onPressed: _busy ? null : _openFeed,
+                    onPressed: _busy ? null : () => _openFeed(),
                     child: const Text('Feed demo'),
                   ),
+                  if (Platform.isAndroid &&
+                      const bool.fromEnvironment('NATIVE_SHARED_CACHE'))
+                    FilledButton.tonal(
+                      onPressed: _busy
+                          ? null
+                          : () => _openFeed(nativeCache: true),
+                      child: const Text('原生共享缓存'),
+                    ),
+                  if (Platform.isIOS &&
+                      const bool.fromEnvironment('IOS_RANGE_PREROLL'))
+                    FilledButton.tonal(
+                      onPressed: _busy
+                          ? null
+                          : () => _openFeed(iosRanges: true),
+                      child: const Text('iOS 区间与准备'),
+                    ),
+                  if (Platform.isIOS &&
+                      const bool.fromEnvironment('IOS_NATIVE_FEED'))
+                    FilledButton.tonal(
+                      onPressed: _busy
+                          ? null
+                          : () => _openFeed(nativeFeed: true),
+                      child: const Text('原生 Feed 预载'),
+                    ),
+                  if (Platform.isAndroid &&
+                      const bool.fromEnvironment('ANDROID_NATIVE_FEED'))
+                    FilledButton.tonal(
+                      onPressed: _busy
+                          ? null
+                          : () => _openFeed(androidFeed: true),
+                      child: const Text('原生 Feed 预载'),
+                    ),
                   OutlinedButton(
                     onPressed: _busy ? null : _replaceSession,
                     child: const Text('Reopen same video'),

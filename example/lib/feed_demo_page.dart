@@ -20,6 +20,7 @@ class FeedDemoPage extends StatefulWidget {
     this.initialIndex = 0,
     this.initialRoute = FeedDemoRoute.direct,
     this.controllerFactory,
+    this.frameSource,
     this.onReport,
     this.releaseTimeout = const Duration(seconds: 15),
     this.checkPositionReader,
@@ -44,6 +45,7 @@ class FeedDemoPage extends StatefulWidget {
   final BrightonVideoController Function(VideoSample, BrightonPlaybackStrategy)?
   controllerFactory;
   final ValueChanged<Map<String, Object?>>? onReport;
+  final BrightonFrameSource? frameSource;
   final Duration releaseTimeout;
   final PlaybackPositionReader? checkPositionReader;
   final Duration checkOperationTimeout;
@@ -63,6 +65,7 @@ class _FeedDemoPageState extends State<FeedDemoPage>
   Future<bool>? _closingRun;
   final _history = <Map<String, Object?>>[];
   StreamSubscription<RangeLoadEvent>? _rangeEvents;
+  late final RangeLoadDiagnostics _rangeDiagnostics;
   Timer? _statsTimer;
   Widget? _videoView;
   BrightonVideoController? _viewController;
@@ -79,6 +82,8 @@ class _FeedDemoPageState extends State<FeedDemoPage>
   PlaybackChecks? _checks;
   Map<String, Object?>? _checkSnapshot;
   bool _checksBusy = false;
+  final _nativeFrames = <Map<String, Object?>>[];
+  int _droppedFrames = 0;
 
   @override
   void initState() {
@@ -88,6 +93,7 @@ class _FeedDemoPageState extends State<FeedDemoPage>
     _pages = PageController(initialPage: _selected);
     WidgetsBinding.instance.addObserver(this);
     _newRun();
+    _rangeDiagnostics = RangeLoadDiagnostics(widget.loader.events);
     _rangeEvents = widget.loader.events.listen((event) {
       if (_statsTimer != null) return;
       _statsTimer = Timer(const Duration(milliseconds: 250), () {
@@ -101,6 +107,8 @@ class _FeedDemoPageState extends State<FeedDemoPage>
   void _newRun() {
     _closingRun = null;
     _releaseStatus = 'not_requested';
+    _nativeFrames.clear();
+    _droppedFrames = 0;
     _checkSnapshot = null;
     // Only the new gateway consumes this L2 cache. Comparing Direct/Legacy must
     // not spend new-engine preload bytes that those routes cannot consume.
@@ -122,9 +130,16 @@ class _FeedDemoPageState extends State<FeedDemoPage>
       prefetch: _prefetch,
       controllerFactory: (source) {
         final sample = samples[source.key.digest]!;
-        return widget.controllerFactory?.call(sample, strategy) ??
+        final player =
+            widget.controllerFactory?.call(sample, strategy) ??
             BrightonVideoController(
               sourceUrl: source.uri.toString(),
+              frameBinding: widget.frameSource == null
+                  ? null
+                  : BrightonFrameBinding(
+                      source: widget.frameSource!,
+                      resourceDigest: source.key.digest,
+                    ),
               autoPlay: false,
               enableBackgroundCaching: false,
               playbackStrategy: strategy,
@@ -136,6 +151,16 @@ class _FeedDemoPageState extends State<FeedDemoPage>
                     )
                   : null,
             );
+        final run = _run;
+        player.outputFrames.listen((frame) {
+          if (!mounted || run != _run) return;
+          _nativeFrames.add(frame.toJson());
+          if (_nativeFrames.length > 128) {
+            _nativeFrames.removeAt(0);
+            ++_droppedFrames;
+          }
+        });
+        return player;
       },
     );
     _report = FeedActivationReport(_session.events);
@@ -227,6 +252,16 @@ class _FeedDemoPageState extends State<FeedDemoPage>
     'cacheTreatment': 'existing_cache_retained',
     'releaseStatus': _releaseStatus,
     'deviceChecks': _checkSnapshot,
+    'rangeDiagnostics': _rangeDiagnostics.snapshot(),
+    'nativeFrames': {
+      'enabled': widget.frameSource != null,
+      'scope': 'native_observations_after_arm_not_os_visibility',
+      'retained': [
+        for (final frame in _nativeFrames) Map<String, Object?>.of(frame),
+      ],
+      'dropped': _droppedFrames,
+      'visibleFrameEvidence': 'unavailable',
+    },
     'activePlayer': _session.controller == null
         ? null
         : {
@@ -280,8 +315,7 @@ class _FeedDemoPageState extends State<FeedDemoPage>
         setState(() {
           _releaseFailed = true;
           _switching = false;
-          _error =
-              'Player release failed. Restart the demo before playing another video.';
+          _error = 'Player release failed. Restart the demo before playing another video.';
         });
         return;
       }
@@ -296,8 +330,7 @@ class _FeedDemoPageState extends State<FeedDemoPage>
         setState(() {
           _releaseFailed = true;
           _switching = false;
-          _error =
-              'Player release failed. Restart the demo before playing another video.';
+          _error = 'Player release failed. Restart the demo before playing another video.';
         });
       }
     }
@@ -336,9 +369,8 @@ class _FeedDemoPageState extends State<FeedDemoPage>
         );
       }
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Report copied')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Report copied')));
       }
     } catch (_) {
       if (mounted) setState(() => _error = 'Report export failed.');
@@ -381,6 +413,7 @@ class _FeedDemoPageState extends State<FeedDemoPage>
         return activation;
       },
       readPosition: widget.checkPositionReader,
+      observeOutputFrames: widget.frameSource != null,
       operationTimeout: widget.checkOperationTimeout,
       releaseTimeout: widget.releaseTimeout,
       onChanged: () {
@@ -418,8 +451,7 @@ class _FeedDemoPageState extends State<FeedDemoPage>
       _checkSnapshot = checks.snapshot();
       if (_checkSnapshot!['releaseStatus'] == 'failed') {
         _releaseFailed = true;
-        _error =
-            'Player release failed. Restart the demo before playing another video.';
+        _error = 'Player release failed. Restart the demo before playing another video.';
       }
     } catch (_) {
       checks.cancel();
@@ -477,6 +509,7 @@ class _FeedDemoPageState extends State<FeedDemoPage>
     _statsTimer?.cancel();
     unawaited(_rangeEvents?.cancel());
     unawaited(_closeRun().then<void>((_) {}).catchError((Object _) {}));
+    unawaited(_rangeDiagnostics.close());
     super.dispose();
   }
 
@@ -488,6 +521,8 @@ class _FeedDemoPageState extends State<FeedDemoPage>
       _videoView = BrightonVideoPlayer(
         key: ValueKey('feed-player-${_activation!.id}'),
         controller: player,
+        restoreOrientations: const [DeviceOrientation.portraitUp],
+        fullscreenOrientations: const [DeviceOrientation.portraitUp],
         posterUrl: sample.posterUrl,
         fit: BoxFit.contain,
         showDebugInfo: true,

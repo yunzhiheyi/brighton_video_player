@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:brighton_video_player/brighton_video_player.dart';
 
 typedef PlaybackCheckActivator = BrightonFeedActivation? Function(int index);
-typedef PlaybackPositionReader =
-    Future<Duration?> Function(BrightonVideoController player);
+typedef PlaybackPositionReader = Future<Duration?> Function(
+  BrightonVideoController player,
+);
 
 /// Runs inside the demo on the actual player. Native position observations are
 /// deliberately separate from decoded, submitted, or visible frame evidence.
@@ -14,6 +15,7 @@ class PlaybackChecks {
     required this.activate,
     PlaybackPositionReader? readPosition,
     this.onChanged,
+    this.observeOutputFrames = false,
     this.operationTimeout = const Duration(seconds: 12),
     this.releaseTimeout = const Duration(seconds: 10),
     this.pollInterval = const Duration(milliseconds: 100),
@@ -43,6 +45,7 @@ class PlaybackChecks {
   final PlaybackCheckActivator activate;
   final PlaybackPositionReader readPosition;
   final String positionEvidence;
+  final bool observeOutputFrames;
   final void Function()? onChanged;
   final Duration operationTimeout, releaseTimeout, pollInterval;
   final Duration minimumProgress, seekTolerance;
@@ -126,10 +129,14 @@ class PlaybackChecks {
       'currentSample': _sampleIndex,
       'currentCase': _currentCase,
       'positionEvidence': positionEvidence,
+      'outputFrameObservationEnabled': observeOutputFrames,
+      'frameObservationWindowMs': observeOutputFrames ? 2000 : 0,
       'timingEvidence':
           'check_duration_including_polling_not_first_frame_latency',
       'visibleFrameEvidence': 'unavailable',
-      'seekEvidence': 'queried_position_only_not_target_frame',
+      'seekEvidence': observeOutputFrames
+          ? 'queried_position_plus_per_record_texture_pts_when_observed'
+          : 'queried_position_only_not_target_frame',
       'cacheTreatment': 'existing_cache_retained_not_a_cold_start',
       'seekToleranceMs': seekTolerance.inMicroseconds / 1000,
       'minimumProgressMs': minimumProgress.inMicroseconds / 1000,
@@ -266,7 +273,33 @@ class PlaybackChecks {
     Map<String, Object?> extra = const {};
     try {
       _check();
-      extra = await body().timeout(operationTimeout);
+      extra = await (() async {
+        final result = await body();
+        if (!observeOutputFrames) return result;
+        final double? targetMs = name == 'replay'
+            ? 0
+            : (result['requestedPositionMs'] as num?)?.toDouble();
+        final clock = Stopwatch()..start();
+        BrightonOutputFrame? frame;
+        while (clock.elapsed < const Duration(seconds: 2)) {
+          _check();
+          frame = _player?.lastOutputFrame;
+          if (frame != null &&
+              (targetMs == null ||
+                  frame.target?.inMicroseconds == (targetMs * 1000).round())) {
+            break;
+          }
+          frame = null;
+          await _delay();
+        }
+        return <String, Object?>{
+          ...result,
+          'frameObservation': frame == null
+              ? 'unavailable'
+              : frame.evidence.wireName,
+          if (frame != null) 'outputFrame': frame.toJson(),
+        };
+      })().timeout(operationTimeout);
       _check();
     } on _CheckCancelled {
       outcome = 'cancelled';

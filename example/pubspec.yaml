@@ -4,12 +4,17 @@ publish_to: "none"
 version: 0.1.1+2
 
 environment:
-  sdk: ">=3.12.0 <4.0.0"
-  flutter: ">=3.44.0"
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
 
 dependencies:
+  video_player: ^2.14.1
   flutter:
     sdk: flutter
+  brighton_native_android:
+    path: ../packages/brighton_native_android
+  brighton_native_avfoundation:
+    path: ../packages/brighton_native_avfoundation
   # 直接用本地路径依赖你的 UI 插件
   brighton_video_player:
     path: ../
@@ -17,9 +22,13 @@ dependencies:
 
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 
+  video_player_android: any
+  video_player_platform_interface: any
 flutter:
   uses-material-design: true

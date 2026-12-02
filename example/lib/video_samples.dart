@@ -9,12 +9,14 @@ class VideoSample {
     required this.url,
     this.posterUrl,
     this.etag,
+    this.contentLength,
   });
   final String id;
   final String title;
   final String url;
   final String? posterUrl;
   final String? etag;
+  final int? contentLength;
 
   /// Demo-only public scope. Business code must supply its own authorized scope.
   MediaSource toDemoSource() => MediaSource(
@@ -44,6 +46,11 @@ List<VideoSample> decodeVideoSamples(String value) {
       throw const FormatException('Each sample needs a media URL');
     }
     final url = row['url'] as String;
+    final size = row['contentLength'];
+    if (size != null &&
+        (size is! int || size <= 0 || size > 512 * 1024 * 1024)) {
+      throw const FormatException('Invalid media content length');
+    }
     final uri = Uri.tryParse(url);
     if (uri == null ||
         !['http', 'https'].contains(uri.scheme) ||
@@ -64,6 +71,7 @@ List<VideoSample> decodeVideoSamples(String value) {
         url: url,
         posterUrl: row['posterUrl'] as String?,
         etag: row['etag'] as String?,
+        contentLength: size as int?,
       ),
     );
   }

@@ -3,6 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brighton_video_player_example/video_samples.dart';
 
 void main() {
+  test('native size metadata is preserved and rejects invalid lengths', () {
+    final samples = decodeVideoSamples(
+      '[{"url":"https://cdn.example/a.mp4","contentLength":1234}]',
+    );
+    expect(samples.single.contentLength, 1234);
+    for (final size in ['0', '-1', '1.2', '536870913', '"1234"']) {
+      expect(
+        () => decodeVideoSamples(
+          '[{"url":"https://cdn.example/a.mp4","contentLength":$size}]',
+        ),
+        throwsFormatException,
+      );
+    }
+  });
   test('sample URLs preserve signatures and deduplicate exact duplicates', () {
     final rows = decodeVideoSamples('''[
       {"id":"a", "title":"Home A", "url":"https://cdn.example/a?token=a%2Fb&t=1"},
