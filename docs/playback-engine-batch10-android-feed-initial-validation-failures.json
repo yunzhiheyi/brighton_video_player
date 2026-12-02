@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-29",
+  "scope": "android_native_feed_development_validation",
+  "initialPageRun": {
+    "plannedTests": 10,
+    "passedTests": 9,
+    "failedTests": 1,
+    "failureCategory": "cold_current_slot_mislabeled_as_next_ready",
+    "behavior": "Cold preparation of the initially selected entry briefly set the next-ready label. A test that waited for that label selected the next item before standby preparation finished; the actual activation correctly used the cold path rather than claiming L3.",
+    "correction": "standbyReady requires a non-displayed slot with level l3_renderer_surface, not the selected cold slot. A dedicated adapter regression covers the distinction."
+  },
+  "protocolFixtureUpdate": {
+    "failureCategory": "direct_native_test_omitted_required_control_revision",
+    "behavior": "After controlRevision became mandatory, the direct-native guard fixture was rejected as stale_control before its intended wrong-resource assertion.",
+    "correction": "The fixture now sends explicit revision zero and separately checks a mismatched revision is rejected."
+  },
+  "finalEvidence": "playback-engine-batch10-android-native-feed-summary.json"
+}

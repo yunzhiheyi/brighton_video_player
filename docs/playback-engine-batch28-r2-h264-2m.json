@@ -1,0 +1,2117 @@
+{
+  "schema": 1,
+  "slotBudget": 3,
+  "buildMode": "debug",
+  "platform": "ios",
+  "scenario": "controlled_weak_feed_bursts",
+  "planned": 3,
+  "rows": [
+    {
+      "gestureGapMs": 100,
+      "plannedGestures": 20,
+      "completedGestures": 20,
+      "passed": true,
+      "stopToScrollSettledMs": 332,
+      "finalIndex": 8,
+      "gestureTargets": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "actualGestureGapsMs": [
+        112,
+        114,
+        115,
+        113,
+        115,
+        114,
+        116,
+        115,
+        116,
+        114,
+        114,
+        112,
+        117,
+        113,
+        116,
+        112,
+        115,
+        115,
+        114
+      ],
+      "postStopFrame": {
+        "ticket": 13100,
+        "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+        "sessionId": 100,
+        "generation": 1,
+        "operationId": 1,
+        "surfaceGeneration": 1,
+        "ptsMs": 600.0,
+        "targetMs": 788.0,
+        "nativeUptimeMs": 644133484.8313751,
+        "evidence": "texture_buffer_provided",
+        "visibleFrameEvidence": "unavailable"
+      },
+      "frameRequest": {
+        "ticket": 13100,
+        "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+        "sessionId": 100,
+        "generation": 1,
+        "operationId": 1,
+        "surfaceGeneration": 1,
+        "targetMs": 788.0
+      },
+      "directions": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+      "stopToReadyObservationMs": 1350,
+      "nativeStartMs": 0,
+      "nativeEndMs": 538,
+      "nativeAdvanceMs": 538,
+      "textureMovesWithPage": true,
+      "portrait": true,
+      "nativeSnapshots": [
+        {
+          "schema": 1,
+          "route": "ios_native_feed",
+          "events": [
+            {
+              "type": "source_initialized",
+              "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+              "registerMs": 12,
+              "initializeMs": 6681
+            },
+            {
+              "type": "prepared",
+              "outcome": "ready",
+              "generation": 2,
+              "playerId": 1,
+              "textureId": 0,
+              "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+              "targetMs": 0,
+              "rate": 0.0,
+              "muted": true,
+              "level": "cold",
+              "evidence": "source_ready_not_output"
+            },
+            {
+              "type": "activation",
+              "timingMs": {
+                "queueWait": 1,
+                "sourceSetup": 6780,
+                "prepare": 68,
+                "handoff": 96,
+                "cleanup": 1,
+                "total": 6946
+              },
+              "path": "cold",
+              "outcome": "committed",
+              "generation": 3,
+              "playerId": 1,
+              "textureId": 0,
+              "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+              "targetMs": 0,
+              "ptsMs": 0.0,
+              "level": "cold",
+              "oldStopped": true,
+              "playingIntent": true,
+              "audioOwnerPlayerId": 1,
+              "evidence": "cold_texture_buffer_provided",
+              "capturedUptimeMs": 644128494.4997917,
+              "providedUptimeMs": 644128568.4945
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "fe7c39007c6764b22aa9c3071960b53caf38bb539a2d6e8e55de2daa0acea924",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "fe7c39007c6764b22aa9c3071960b53caf38bb539a2d6e8e55de2daa0acea924"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "6f9b1a89ad74335cad3c5751a4e633e79ada667a2e35156e5836338f1645208d",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "6f9b1a89ad74335cad3c5751a4e633e79ada667a2e35156e5836338f1645208d"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "88e885a3a0f6cb962e5c151b21c1f2c39b9aeabeec7e93bf122ece0a5f1d9cf1",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "88e885a3a0f6cb962e5c151b21c1f2c39b9aeabeec7e93bf122ece0a5f1d9cf1"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "02af38927b0cb446c619cb049c88e13e5200375873da054fa4ce1a80899882f3",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "02af38927b0cb446c619cb049c88e13e5200375873da054fa4ce1a80899882f3"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c"
+            },
+            {
+              "type": "source_initialized",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "registerMs": 0,
+              "initializeMs": 1239
+            },
+            {
+              "type": "prepared",
+              "outcome": "ready",
+              "generation": 24,
+              "playerId": 21,
+              "textureId": 20,
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "targetMs": 0,
+              "rate": 0.0,
+              "muted": true,
+              "level": "cold",
+              "evidence": "source_ready_not_output"
+            },
+            {
+              "type": "activation",
+              "timingMs": {
+                "queueWait": 5,
+                "sourceSetup": 1241,
+                "prepare": 46,
+                "handoff": 42,
+                "cleanup": 0,
+                "total": 1334
+              },
+              "path": "cold",
+              "outcome": "committed",
+              "generation": 25,
+              "playerId": 21,
+              "textureId": 20,
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "targetMs": 0,
+              "ptsMs": 0.0,
+              "level": "cold",
+              "oldStopped": true,
+              "playingIntent": true,
+              "audioOwnerPlayerId": 21,
+              "evidence": "cold_texture_buffer_provided",
+              "capturedUptimeMs": 644132796.3437084,
+              "providedUptimeMs": 644132822.4701667
+            }
+          ],
+          "pendingWorkCount": 0,
+          "maxPlayers": 3,
+          "droppedEvents": 0,
+          "native": {
+            "generation": 26,
+            "activePlayerId": 21,
+            "audioOwnerPlayerId": 21,
+            "playingIntent": true,
+            "foreground": true,
+            "allowL3": true,
+            "droppedEvents": 0,
+            "pendingPlayerId": null,
+            "preparingPlayerId": null,
+            "preparedPlayerId": null,
+            "preparedTargetMs": null,
+            "preparedReady": false,
+            "maxPlayers": 3,
+            "mayWarmDeep": true,
+            "mayPrefetchData": true,
+            "dataBuffer": {
+              "allowed": true,
+              "bufferedAheadMs": 1536.9249340000001,
+              "highMs": 1229.6000000000001,
+              "lowMs": 368.88000000000005
+            },
+            "preparedSlots": [],
+            "players": [
+              {
+                "initListenerMs": 80.89024992659688,
+                "initMetadataMs": 6144.764416618273,
+                "initItemReadyMs": 6476.949291653,
+                "initOutputMs": 6477.070083259605,
+                "initCompleteMs": 6477.303208317608,
+                "playerId": 1,
+                "textureId": 0,
+                "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+                "rate": 0.0,
+                "muted": true,
+                "disposed": false,
+                "positionMs": 18,
+                "timeControlStatus": 0,
+                "bufferedAheadMs": 2181.916792,
+                "waitingToMinimizeStalls": false,
+                "bufferEmpty": false,
+                "bufferGateClosed": false,
+                "supplyEnabled": false
+              },
+              {
+                "initListenerMs": 1.4360416680574417,
+                "initMetadataMs": 1214.8968332912773,
+                "initItemReadyMs": 1237.7127083018422,
+                "initOutputMs": 1237.8639999078587,
+                "initCompleteMs": 1237.9498749505728,
+                "playerId": 21,
+                "textureId": 20,
+                "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+                "rate": 1.0,
+                "muted": false,
+                "disposed": false,
+                "positionMs": 663,
+                "timeControlStatus": 2,
+                "bufferedAheadMs": 1536.8828090000002,
+                "waitingToMinimizeStalls": false,
+                "bufferEmpty": false,
+                "bufferGateClosed": false,
+                "supplyEnabled": true
+              },
+              {
+                "initListenerMs": 0.7892916910350323,
+                "playerId": 22,
+                "textureId": 21,
+                "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+                "rate": 0.0,
+                "muted": true,
+                "disposed": false,
+                "positionMs": 0,
+                "timeControlStatus": 0,
+                "bufferedAheadMs": 0.0,
+                "waitingToMinimizeStalls": false,
+                "bufferEmpty": true,
+                "bufferGateClosed": false,
+                "supplyEnabled": true
+              }
+            ],
+            "events": [
+              {
+                "type": "intent",
+                "generation": 1,
+                "nativeUptimeMs": 644121648.9112084
+              },
+              {
+                "type": "enrolled",
+                "generation": 1,
+                "playerId": 1,
+                "nativeUptimeMs": 644122005.3022918
+              },
+              {
+                "type": "initial_seek_skipped",
+                "generation": 2,
+                "playerId": 1,
+                "nativeUptimeMs": 644128452.5157918
+              },
+              {
+                "type": "cold_decoded_ready",
+                "generation": 2,
+                "playerId": 1,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644128494.5387083
+              },
+              {
+                "type": "take_started",
+                "generation": 3,
+                "playerId": 1,
+                "textureId": 0,
+                "level": "cold",
+                "nativeUptimeMs": 644128496.4321667
+              },
+              {
+                "type": "committed",
+                "outcome": "committed",
+                "generation": 3,
+                "playerId": 1,
+                "textureId": 0,
+                "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+                "targetMs": 0,
+                "ptsMs": 0.0,
+                "level": "cold",
+                "oldStopped": true,
+                "playingIntent": true,
+                "audioOwnerPlayerId": 1,
+                "evidence": "cold_texture_buffer_provided",
+                "capturedUptimeMs": 644128494.4997917,
+                "providedUptimeMs": 644128568.4945,
+                "nativeUptimeMs": 644128571.761
+              },
+              {
+                "type": "data_water_high",
+                "generation": 3,
+                "playerId": 1,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644128592.27675
+              },
+              {
+                "type": "supply_parked",
+                "generation": 4,
+                "playerId": 1,
+                "nativeUptimeMs": 644128659.1460418
+              },
+              {
+                "type": "intent",
+                "generation": 4,
+                "nativeUptimeMs": 644128659.2964166
+              },
+              {
+                "type": "data_water_low",
+                "generation": 4,
+                "playerId": 1,
+                "bufferedAheadMs": 2182.165125,
+                "nativeUptimeMs": 644128659.379125
+              },
+              {
+                "type": "enrolled",
+                "generation": 4,
+                "playerId": 2,
+                "nativeUptimeMs": 644128724.3269584
+              },
+              {
+                "type": "supply_parked",
+                "generation": 5,
+                "playerId": 2,
+                "nativeUptimeMs": 644128807.7797501
+              },
+              {
+                "type": "intent",
+                "generation": 5,
+                "nativeUptimeMs": 644128807.7904583
+              },
+              {
+                "type": "retired",
+                "generation": 5,
+                "playerId": 2,
+                "nativeUptimeMs": 644128808.5025418
+              },
+              {
+                "type": "enrolled",
+                "generation": 5,
+                "playerId": 3,
+                "nativeUptimeMs": 644128812.3101666
+              },
+              {
+                "type": "supply_parked",
+                "generation": 6,
+                "playerId": 3,
+                "nativeUptimeMs": 644128955.9061251
+              },
+              {
+                "type": "intent",
+                "generation": 6,
+                "nativeUptimeMs": 644128955.9142083
+              },
+              {
+                "type": "retired",
+                "generation": 6,
+                "playerId": 3,
+                "nativeUptimeMs": 644128956.3746251
+              },
+              {
+                "type": "enrolled",
+                "generation": 6,
+                "playerId": 4,
+                "nativeUptimeMs": 644128961.442
+              },
+              {
+                "type": "supply_parked",
+                "generation": 7,
+                "playerId": 4,
+                "nativeUptimeMs": 644129106.4495418
+              },
+              {
+                "type": "intent",
+                "generation": 7,
+                "nativeUptimeMs": 644129106.4626251
+              },
+              {
+                "type": "retired",
+                "generation": 7,
+                "playerId": 4,
+                "nativeUptimeMs": 644129107.3835418
+              },
+              {
+                "type": "enrolled",
+                "generation": 7,
+                "playerId": 5,
+                "nativeUptimeMs": 644129112.246
+              },
+              {
+                "type": "supply_parked",
+                "generation": 8,
+                "playerId": 5,
+                "nativeUptimeMs": 644129255.0763751
+              },
+              {
+                "type": "intent",
+                "generation": 8,
+                "nativeUptimeMs": 644129255.0837083
+              },
+              {
+                "type": "retired",
+                "generation": 8,
+                "playerId": 5,
+                "nativeUptimeMs": 644129255.8966666
+              },
+              {
+                "type": "enrolled",
+                "generation": 8,
+                "playerId": 6,
+                "nativeUptimeMs": 644129259.0585
+              },
+              {
+                "type": "supply_parked",
+                "generation": 9,
+                "playerId": 6,
+                "nativeUptimeMs": 644129405.2154584
+              },
+              {
+                "type": "intent",
+                "generation": 9,
+                "nativeUptimeMs": 644129405.2233334
+              },
+              {
+                "type": "retired",
+                "generation": 9,
+                "playerId": 6,
+                "nativeUptimeMs": 644129405.6731668
+              },
+              {
+                "type": "enrolled",
+                "generation": 9,
+                "playerId": 7,
+                "nativeUptimeMs": 644129408.6240001
+              },
+              {
+                "type": "supply_parked",
+                "generation": 10,
+                "playerId": 7,
+                "nativeUptimeMs": 644129554.806625
+              },
+              {
+                "type": "intent",
+                "generation": 10,
+                "nativeUptimeMs": 644129554.8232083
+              },
+              {
+                "type": "retired",
+                "generation": 10,
+                "playerId": 7,
+                "nativeUptimeMs": 644129555.5481668
+              },
+              {
+                "type": "enrolled",
+                "generation": 10,
+                "playerId": 8,
+                "nativeUptimeMs": 644129559.0069584
+              },
+              {
+                "type": "supply_parked",
+                "generation": 11,
+                "playerId": 8,
+                "nativeUptimeMs": 644129705.0343333
+              },
+              {
+                "type": "intent",
+                "generation": 11,
+                "nativeUptimeMs": 644129705.0427917
+              },
+              {
+                "type": "retired",
+                "generation": 11,
+                "playerId": 8,
+                "nativeUptimeMs": 644129705.503
+              },
+              {
+                "type": "enrolled",
+                "generation": 11,
+                "playerId": 9,
+                "nativeUptimeMs": 644129708.8093334
+              },
+              {
+                "type": "supply_parked",
+                "generation": 12,
+                "playerId": 9,
+                "nativeUptimeMs": 644129852.68625
+              },
+              {
+                "type": "intent",
+                "generation": 12,
+                "nativeUptimeMs": 644129852.6933334
+              },
+              {
+                "type": "retired",
+                "generation": 12,
+                "playerId": 9,
+                "nativeUptimeMs": 644129853.2597084
+              },
+              {
+                "type": "enrolled",
+                "generation": 12,
+                "playerId": 10,
+                "nativeUptimeMs": 644129856.0400833
+              },
+              {
+                "type": "supply_parked",
+                "generation": 13,
+                "playerId": 10,
+                "nativeUptimeMs": 644130004.59225
+              },
+              {
+                "type": "intent",
+                "generation": 13,
+                "nativeUptimeMs": 644130004.6075417
+              },
+              {
+                "type": "retired",
+                "generation": 13,
+                "playerId": 10,
+                "nativeUptimeMs": 644130005.2711667
+              },
+              {
+                "type": "enrolled",
+                "generation": 13,
+                "playerId": 11,
+                "nativeUptimeMs": 644130007.9991667
+              },
+              {
+                "type": "supply_parked",
+                "generation": 14,
+                "playerId": 11,
+                "nativeUptimeMs": 644130156.99175
+              },
+              {
+                "type": "intent",
+                "generation": 14,
+                "nativeUptimeMs": 644130157.0002501
+              },
+              {
+                "type": "retired",
+                "generation": 14,
+                "playerId": 11,
+                "nativeUptimeMs": 644130157.5984167
+              },
+              {
+                "type": "enrolled",
+                "generation": 14,
+                "playerId": 12,
+                "nativeUptimeMs": 644130161.0956666
+              },
+              {
+                "type": "supply_parked",
+                "generation": 15,
+                "playerId": 12,
+                "nativeUptimeMs": 644130306.6554167
+              },
+              {
+                "type": "intent",
+                "generation": 15,
+                "nativeUptimeMs": 644130306.6680001
+              },
+              {
+                "type": "retired",
+                "generation": 15,
+                "playerId": 12,
+                "nativeUptimeMs": 644130307.76
+              },
+              {
+                "type": "enrolled",
+                "generation": 15,
+                "playerId": 13,
+                "nativeUptimeMs": 644130313.2432917
+              },
+              {
+                "type": "supply_parked",
+                "generation": 16,
+                "playerId": 13,
+                "nativeUptimeMs": 644130454.8840417
+              },
+              {
+                "type": "intent",
+                "generation": 16,
+                "nativeUptimeMs": 644130454.895375
+              },
+              {
+                "type": "retired",
+                "generation": 16,
+                "playerId": 13,
+                "nativeUptimeMs": 644130455.6755416
+              },
+              {
+                "type": "enrolled",
+                "generation": 16,
+                "playerId": 14,
+                "nativeUptimeMs": 644130458.1007917
+              },
+              {
+                "type": "supply_parked",
+                "generation": 17,
+                "playerId": 14,
+                "nativeUptimeMs": 644130606.1336668
+              },
+              {
+                "type": "intent",
+                "generation": 17,
+                "nativeUptimeMs": 644130606.147
+              },
+              {
+                "type": "retired",
+                "generation": 17,
+                "playerId": 14,
+                "nativeUptimeMs": 644130607.1380833
+              },
+              {
+                "type": "enrolled",
+                "generation": 17,
+                "playerId": 15,
+                "nativeUptimeMs": 644130612.9255834
+              },
+              {
+                "type": "supply_parked",
+                "generation": 18,
+                "playerId": 15,
+                "nativeUptimeMs": 644130754.9885
+              },
+              {
+                "type": "intent",
+                "generation": 18,
+                "nativeUptimeMs": 644130755.0001667
+              },
+              {
+                "type": "retired",
+                "generation": 18,
+                "playerId": 15,
+                "nativeUptimeMs": 644130755.7092084
+              },
+              {
+                "type": "enrolled",
+                "generation": 18,
+                "playerId": 16,
+                "nativeUptimeMs": 644130758.4219999
+              },
+              {
+                "type": "supply_parked",
+                "generation": 19,
+                "playerId": 16,
+                "nativeUptimeMs": 644130908.1215417
+              },
+              {
+                "type": "intent",
+                "generation": 19,
+                "nativeUptimeMs": 644130908.1369584
+              },
+              {
+                "type": "retired",
+                "generation": 19,
+                "playerId": 16,
+                "nativeUptimeMs": 644130909.447875
+              },
+              {
+                "type": "enrolled",
+                "generation": 19,
+                "playerId": 17,
+                "nativeUptimeMs": 644130915.6465417
+              },
+              {
+                "type": "supply_parked",
+                "generation": 20,
+                "playerId": 17,
+                "nativeUptimeMs": 644131055.6552085
+              },
+              {
+                "type": "intent",
+                "generation": 20,
+                "nativeUptimeMs": 644131055.6669583
+              },
+              {
+                "type": "retired",
+                "generation": 20,
+                "playerId": 17,
+                "nativeUptimeMs": 644131056.620875
+              },
+              {
+                "type": "enrolled",
+                "generation": 20,
+                "playerId": 18,
+                "nativeUptimeMs": 644131060.6037084
+              },
+              {
+                "type": "supply_parked",
+                "generation": 21,
+                "playerId": 18,
+                "nativeUptimeMs": 644131205.5976666
+              },
+              {
+                "type": "intent",
+                "generation": 21,
+                "nativeUptimeMs": 644131205.60975
+              },
+              {
+                "type": "retired",
+                "generation": 21,
+                "playerId": 18,
+                "nativeUptimeMs": 644131206.5397917
+              },
+              {
+                "type": "enrolled",
+                "generation": 21,
+                "playerId": 19,
+                "nativeUptimeMs": 644131212.574
+              },
+              {
+                "type": "supply_parked",
+                "generation": 22,
+                "playerId": 19,
+                "nativeUptimeMs": 644131355.7831668
+              },
+              {
+                "type": "intent",
+                "generation": 22,
+                "nativeUptimeMs": 644131355.7952083
+              },
+              {
+                "type": "retired",
+                "generation": 22,
+                "playerId": 19,
+                "nativeUptimeMs": 644131356.676375
+              },
+              {
+                "type": "enrolled",
+                "generation": 22,
+                "playerId": 20,
+                "nativeUptimeMs": 644131361.4251667
+              },
+              {
+                "type": "supply_parked",
+                "generation": 23,
+                "playerId": 20,
+                "nativeUptimeMs": 644131505.81875
+              },
+              {
+                "type": "intent",
+                "generation": 23,
+                "nativeUptimeMs": 644131505.8311667
+              },
+              {
+                "type": "retired",
+                "generation": 23,
+                "playerId": 20,
+                "nativeUptimeMs": 644131506.7958751
+              },
+              {
+                "type": "enrolled",
+                "generation": 23,
+                "playerId": 21,
+                "nativeUptimeMs": 644131513.2077501
+              },
+              {
+                "type": "initial_seek_skipped",
+                "generation": 24,
+                "playerId": 21,
+                "nativeUptimeMs": 644132762.3865417
+              },
+              {
+                "type": "cold_decoded_ready",
+                "generation": 24,
+                "playerId": 21,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644132796.3664584
+              },
+              {
+                "type": "old_stopped",
+                "generation": 25,
+                "playerId": 1,
+                "nativeUptimeMs": 644132796.923
+              },
+              {
+                "type": "take_started",
+                "generation": 25,
+                "playerId": 21,
+                "textureId": 20,
+                "level": "cold",
+                "nativeUptimeMs": 644132796.92775
+              },
+              {
+                "type": "committed",
+                "outcome": "committed",
+                "generation": 25,
+                "playerId": 21,
+                "textureId": 20,
+                "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+                "targetMs": 0,
+                "ptsMs": 0.0,
+                "level": "cold",
+                "oldStopped": true,
+                "playingIntent": true,
+                "audioOwnerPlayerId": 21,
+                "evidence": "cold_texture_buffer_provided",
+                "capturedUptimeMs": 644132796.3437084,
+                "providedUptimeMs": 644132822.4701667,
+                "nativeUptimeMs": 644132838.3999584
+              },
+              {
+                "type": "data_water_high",
+                "generation": 25,
+                "playerId": 21,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644132847.0215833
+              },
+              {
+                "type": "intent",
+                "generation": 26,
+                "nativeUptimeMs": 644132969.5827084
+              },
+              {
+                "type": "enrolled",
+                "generation": 26,
+                "playerId": 22,
+                "nativeUptimeMs": 644132971.9505
+              }
+            ]
+          },
+          "visibleFrameAcceptance": "not_evaluated",
+          "physicalDeviceAcceptance": false,
+          "cacheScope": "memory_and_disk",
+          "dataHeads": [],
+          "selectedRecoveryAttempts": 0,
+          "dataPreload": {
+            "busy": true,
+            "maxHeadsPerWindow": 3,
+            "completed": [],
+            "failed": []
+          },
+          "feedData": {
+            "items": 15,
+            "index": 8,
+            "hasMore": false,
+            "refreshing": false,
+            "loadingMore": false,
+            "pageFailed": false
+          }
+        },
+        {
+          "schema": 1,
+          "route": "ios_native_feed",
+          "events": [
+            {
+              "type": "source_initialized",
+              "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+              "registerMs": 12,
+              "initializeMs": 6681
+            },
+            {
+              "type": "prepared",
+              "outcome": "ready",
+              "generation": 2,
+              "playerId": 1,
+              "textureId": 0,
+              "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+              "targetMs": 0,
+              "rate": 0.0,
+              "muted": true,
+              "level": "cold",
+              "evidence": "source_ready_not_output"
+            },
+            {
+              "type": "activation",
+              "timingMs": {
+                "queueWait": 1,
+                "sourceSetup": 6780,
+                "prepare": 68,
+                "handoff": 96,
+                "cleanup": 1,
+                "total": 6946
+              },
+              "path": "cold",
+              "outcome": "committed",
+              "generation": 3,
+              "playerId": 1,
+              "textureId": 0,
+              "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+              "targetMs": 0,
+              "ptsMs": 0.0,
+              "level": "cold",
+              "oldStopped": true,
+              "playingIntent": true,
+              "audioOwnerPlayerId": 1,
+              "evidence": "cold_texture_buffer_provided",
+              "capturedUptimeMs": 644128494.4997917,
+              "providedUptimeMs": 644128568.4945
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "fe7c39007c6764b22aa9c3071960b53caf38bb539a2d6e8e55de2daa0acea924",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "fe7c39007c6764b22aa9c3071960b53caf38bb539a2d6e8e55de2daa0acea924"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "6f9b1a89ad74335cad3c5751a4e633e79ada667a2e35156e5836338f1645208d",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "6f9b1a89ad74335cad3c5751a4e633e79ada667a2e35156e5836338f1645208d"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "88e885a3a0f6cb962e5c151b21c1f2c39b9aeabeec7e93bf122ece0a5f1d9cf1",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "88e885a3a0f6cb962e5c151b21c1f2c39b9aeabeec7e93bf122ece0a5f1d9cf1"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "02af38927b0cb446c619cb049c88e13e5200375873da054fa4ce1a80899882f3",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "02af38927b0cb446c619cb049c88e13e5200375873da054fa4ce1a80899882f3"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "cancelToReleaseMs": 3
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663",
+              "cancelToReleaseMs": 2
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "2c5cf8e47a8e04679891821c27946a81ee0d0297625b7bb824f9dd32364f2c91"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "c17b280c465f8ee020290641b037ad5d0ed5ec3450b9fdd21fae1647aa8f4581"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663",
+              "cancelToReleaseMs": 4
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "44e35fdfd852e3dec012ed2080988a9fe292b8d05f014dcd3cad91c784204663"
+            },
+            {
+              "type": "initialization_cancelled",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c",
+              "cancelToReleaseMs": 5
+            },
+            {
+              "type": "work_superseded",
+              "resourceDigest": "bf8e73f851353144faadaea8ba72877ca48b137bb1be1a79ea177b023be2dc8c"
+            },
+            {
+              "type": "source_initialized",
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "registerMs": 0,
+              "initializeMs": 1239
+            },
+            {
+              "type": "prepared",
+              "outcome": "ready",
+              "generation": 24,
+              "playerId": 21,
+              "textureId": 20,
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "targetMs": 0,
+              "rate": 0.0,
+              "muted": true,
+              "level": "cold",
+              "evidence": "source_ready_not_output"
+            },
+            {
+              "type": "activation",
+              "timingMs": {
+                "queueWait": 5,
+                "sourceSetup": 1241,
+                "prepare": 46,
+                "handoff": 42,
+                "cleanup": 0,
+                "total": 1334
+              },
+              "path": "cold",
+              "outcome": "committed",
+              "generation": 25,
+              "playerId": 21,
+              "textureId": 20,
+              "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+              "targetMs": 0,
+              "ptsMs": 0.0,
+              "level": "cold",
+              "oldStopped": true,
+              "playingIntent": true,
+              "audioOwnerPlayerId": 21,
+              "evidence": "cold_texture_buffer_provided",
+              "capturedUptimeMs": 644132796.3437084,
+              "providedUptimeMs": 644132822.4701667
+            },
+            {
+              "type": "source_initialized",
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+              "registerMs": 0,
+              "initializeMs": 1218
+            },
+            {
+              "type": "prepared",
+              "outcome": "ready",
+              "generation": 27,
+              "playerId": 22,
+              "textureId": 21,
+              "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+              "targetMs": 0,
+              "ptsMs": 0.0,
+              "rate": 0.0,
+              "muted": true,
+              "level": "l3_decoded_texture"
+            }
+          ],
+          "pendingWorkCount": 0,
+          "maxPlayers": 3,
+          "droppedEvents": 0,
+          "native": {
+            "generation": 30,
+            "activePlayerId": 21,
+            "audioOwnerPlayerId": 21,
+            "playingIntent": true,
+            "foreground": true,
+            "allowL3": true,
+            "droppedEvents": 0,
+            "pendingPlayerId": null,
+            "preparingPlayerId": null,
+            "preparedPlayerId": 22,
+            "preparedTargetMs": 0,
+            "preparedReady": true,
+            "maxPlayers": 3,
+            "mayWarmDeep": true,
+            "mayPrefetchData": true,
+            "dataBuffer": {
+              "allowed": true,
+              "bufferedAheadMs": 2200.0,
+              "highMs": 1760.0,
+              "lowMs": 528.0
+            },
+            "preparedSlots": [
+              {
+                "playerId": 22,
+                "targetMs": 0,
+                "ready": true
+              }
+            ],
+            "players": [
+              {
+                "initListenerMs": 80.89024992659688,
+                "initMetadataMs": 6144.764416618273,
+                "initItemReadyMs": 6476.949291653,
+                "initOutputMs": 6477.070083259605,
+                "initCompleteMs": 6477.303208317608,
+                "playerId": 1,
+                "textureId": 0,
+                "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+                "rate": 0.0,
+                "muted": true,
+                "disposed": false,
+                "positionMs": 18,
+                "timeControlStatus": 0,
+                "bufferedAheadMs": 2181.916792,
+                "waitingToMinimizeStalls": false,
+                "bufferEmpty": false,
+                "bufferGateClosed": false,
+                "supplyEnabled": false
+              },
+              {
+                "initListenerMs": 1.4360416680574417,
+                "initMetadataMs": 1214.8968332912773,
+                "initItemReadyMs": 1237.7127083018422,
+                "initOutputMs": 1237.8639999078587,
+                "initCompleteMs": 1237.9498749505728,
+                "playerId": 21,
+                "textureId": 20,
+                "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+                "rate": 1.0,
+                "muted": false,
+                "disposed": false,
+                "positionMs": 0,
+                "timeControlStatus": 2,
+                "bufferedAheadMs": 2200.0,
+                "waitingToMinimizeStalls": false,
+                "bufferEmpty": false,
+                "bufferGateClosed": false,
+                "supplyEnabled": true
+              },
+              {
+                "initListenerMs": 0.7892916910350323,
+                "initMetadataMs": 1207.2710416978225,
+                "initItemReadyMs": 1217.1184583567083,
+                "initOutputMs": 1217.1965000452474,
+                "initCompleteMs": 1217.348291655071,
+                "playerId": 22,
+                "textureId": 21,
+                "resourceDigest": "e0f3441698f73e87a6ae02773f1ff636b1f107001ad69b9ce023f047b551936c",
+                "rate": 0.0,
+                "muted": true,
+                "disposed": false,
+                "positionMs": 0,
+                "timeControlStatus": 0,
+                "bufferedAheadMs": 2200.0,
+                "waitingToMinimizeStalls": false,
+                "bufferEmpty": false,
+                "bufferGateClosed": false,
+                "supplyEnabled": false
+              }
+            ],
+            "events": [
+              {
+                "type": "intent",
+                "generation": 1,
+                "nativeUptimeMs": 644121648.9112084
+              },
+              {
+                "type": "enrolled",
+                "generation": 1,
+                "playerId": 1,
+                "nativeUptimeMs": 644122005.3022918
+              },
+              {
+                "type": "initial_seek_skipped",
+                "generation": 2,
+                "playerId": 1,
+                "nativeUptimeMs": 644128452.5157918
+              },
+              {
+                "type": "cold_decoded_ready",
+                "generation": 2,
+                "playerId": 1,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644128494.5387083
+              },
+              {
+                "type": "take_started",
+                "generation": 3,
+                "playerId": 1,
+                "textureId": 0,
+                "level": "cold",
+                "nativeUptimeMs": 644128496.4321667
+              },
+              {
+                "type": "committed",
+                "outcome": "committed",
+                "generation": 3,
+                "playerId": 1,
+                "textureId": 0,
+                "resourceDigest": "7b7687b3dcebff4ec627440752624143e5616765ba52e9519a5d4f2489c0c081",
+                "targetMs": 0,
+                "ptsMs": 0.0,
+                "level": "cold",
+                "oldStopped": true,
+                "playingIntent": true,
+                "audioOwnerPlayerId": 1,
+                "evidence": "cold_texture_buffer_provided",
+                "capturedUptimeMs": 644128494.4997917,
+                "providedUptimeMs": 644128568.4945,
+                "nativeUptimeMs": 644128571.761
+              },
+              {
+                "type": "data_water_high",
+                "generation": 3,
+                "playerId": 1,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644128592.27675
+              },
+              {
+                "type": "supply_parked",
+                "generation": 4,
+                "playerId": 1,
+                "nativeUptimeMs": 644128659.1460418
+              },
+              {
+                "type": "intent",
+                "generation": 4,
+                "nativeUptimeMs": 644128659.2964166
+              },
+              {
+                "type": "data_water_low",
+                "generation": 4,
+                "playerId": 1,
+                "bufferedAheadMs": 2182.165125,
+                "nativeUptimeMs": 644128659.379125
+              },
+              {
+                "type": "enrolled",
+                "generation": 4,
+                "playerId": 2,
+                "nativeUptimeMs": 644128724.3269584
+              },
+              {
+                "type": "supply_parked",
+                "generation": 5,
+                "playerId": 2,
+                "nativeUptimeMs": 644128807.7797501
+              },
+              {
+                "type": "intent",
+                "generation": 5,
+                "nativeUptimeMs": 644128807.7904583
+              },
+              {
+                "type": "retired",
+                "generation": 5,
+                "playerId": 2,
+                "nativeUptimeMs": 644128808.5025418
+              },
+              {
+                "type": "enrolled",
+                "generation": 5,
+                "playerId": 3,
+                "nativeUptimeMs": 644128812.3101666
+              },
+              {
+                "type": "supply_parked",
+                "generation": 6,
+                "playerId": 3,
+                "nativeUptimeMs": 644128955.9061251
+              },
+              {
+                "type": "intent",
+                "generation": 6,
+                "nativeUptimeMs": 644128955.9142083
+              },
+              {
+                "type": "retired",
+                "generation": 6,
+                "playerId": 3,
+                "nativeUptimeMs": 644128956.3746251
+              },
+              {
+                "type": "enrolled",
+                "generation": 6,
+                "playerId": 4,
+                "nativeUptimeMs": 644128961.442
+              },
+              {
+                "type": "supply_parked",
+                "generation": 7,
+                "playerId": 4,
+                "nativeUptimeMs": 644129106.4495418
+              },
+              {
+                "type": "intent",
+                "generation": 7,
+                "nativeUptimeMs": 644129106.4626251
+              },
+              {
+                "type": "retired",
+                "generation": 7,
+                "playerId": 4,
+                "nativeUptimeMs": 644129107.3835418
+              },
+              {
+                "type": "enrolled",
+                "generation": 7,
+                "playerId": 5,
+                "nativeUptimeMs": 644129112.246
+              },
+              {
+                "type": "supply_parked",
+                "generation": 8,
+                "playerId": 5,
+                "nativeUptimeMs": 644129255.0763751
+              },
+              {
+                "type": "intent",
+                "generation": 8,
+                "nativeUptimeMs": 644129255.0837083
+              },
+              {
+                "type": "retired",
+                "generation": 8,
+                "playerId": 5,
+                "nativeUptimeMs": 644129255.8966666
+              },
+              {
+                "type": "enrolled",
+                "generation": 8,
+                "playerId": 6,
+                "nativeUptimeMs": 644129259.0585
+              },
+              {
+                "type": "supply_parked",
+                "generation": 9,
+                "playerId": 6,
+                "nativeUptimeMs": 644129405.2154584
+              },
+              {
+                "type": "intent",
+                "generation": 9,
+                "nativeUptimeMs": 644129405.2233334
+              },
+              {
+                "type": "retired",
+                "generation": 9,
+                "playerId": 6,
+                "nativeUptimeMs": 644129405.6731668
+              },
+              {
+                "type": "enrolled",
+                "generation": 9,
+                "playerId": 7,
+                "nativeUptimeMs": 644129408.6240001
+              },
+              {
+                "type": "supply_parked",
+                "generation": 10,
+                "playerId": 7,
+                "nativeUptimeMs": 644129554.806625
+              },
+              {
+                "type": "intent",
+                "generation": 10,
+                "nativeUptimeMs": 644129554.8232083
+              },
+              {
+                "type": "retired",
+                "generation": 10,
+                "playerId": 7,
+                "nativeUptimeMs": 644129555.5481668
+              },
+              {
+                "type": "enrolled",
+                "generation": 10,
+                "playerId": 8,
+                "nativeUptimeMs": 644129559.0069584
+              },
+              {
+                "type": "supply_parked",
+                "generation": 11,
+                "playerId": 8,
+                "nativeUptimeMs": 644129705.0343333
+              },
+              {
+                "type": "intent",
+                "generation": 11,
+                "nativeUptimeMs": 644129705.0427917
+              },
+              {
+                "type": "retired",
+                "generation": 11,
+                "playerId": 8,
+                "nativeUptimeMs": 644129705.503
+              },
+              {
+                "type": "enrolled",
+                "generation": 11,
+                "playerId": 9,
+                "nativeUptimeMs": 644129708.8093334
+              },
+              {
+                "type": "supply_parked",
+                "generation": 12,
+                "playerId": 9,
+                "nativeUptimeMs": 644129852.68625
+              },
+              {
+                "type": "intent",
+                "generation": 12,
+                "nativeUptimeMs": 644129852.6933334
+              },
+              {
+                "type": "retired",
+                "generation": 12,
+                "playerId": 9,
+                "nativeUptimeMs": 644129853.2597084
+              },
+              {
+                "type": "enrolled",
+                "generation": 12,
+                "playerId": 10,
+                "nativeUptimeMs": 644129856.0400833
+              },
+              {
+                "type": "supply_parked",
+                "generation": 13,
+                "playerId": 10,
+                "nativeUptimeMs": 644130004.59225
+              },
+              {
+                "type": "intent",
+                "generation": 13,
+                "nativeUptimeMs": 644130004.6075417
+              },
+              {
+                "type": "retired",
+                "generation": 13,
+                "playerId": 10,
+                "nativeUptimeMs": 644130005.2711667
+              },
+              {
+                "type": "enrolled",
+                "generation": 13,
+                "playerId": 11,
+                "nativeUptimeMs": 644130007.9991667
+              },
+              {
+                "type": "supply_parked",
+                "generation": 14,
+                "playerId": 11,
+                "nativeUptimeMs": 644130156.99175
+              },
+              {
+                "type": "intent",
+                "generation": 14,
+                "nativeUptimeMs": 644130157.0002501
+              },
+              {
+                "type": "retired",
+                "generation": 14,
+                "playerId": 11,
+                "nativeUptimeMs": 644130157.5984167
+              },
+              {
+                "type": "enrolled",
+                "generation": 14,
+                "playerId": 12,
+                "nativeUptimeMs": 644130161.0956666
+              },
+              {
+                "type": "supply_parked",
+                "generation": 15,
+                "playerId": 12,
+                "nativeUptimeMs": 644130306.6554167
+              },
+              {
+                "type": "intent",
+                "generation": 15,
+                "nativeUptimeMs": 644130306.6680001
+              },
+              {
+                "type": "retired",
+                "generation": 15,
+                "playerId": 12,
+                "nativeUptimeMs": 644130307.76
+              },
+              {
+                "type": "enrolled",
+                "generation": 15,
+                "playerId": 13,
+                "nativeUptimeMs": 644130313.2432917
+              },
+              {
+                "type": "supply_parked",
+                "generation": 16,
+                "playerId": 13,
+                "nativeUptimeMs": 644130454.8840417
+              },
+              {
+                "type": "intent",
+                "generation": 16,
+                "nativeUptimeMs": 644130454.895375
+              },
+              {
+                "type": "retired",
+                "generation": 16,
+                "playerId": 13,
+                "nativeUptimeMs": 644130455.6755416
+              },
+              {
+                "type": "enrolled",
+                "generation": 16,
+                "playerId": 14,
+                "nativeUptimeMs": 644130458.1007917
+              },
+              {
+                "type": "supply_parked",
+                "generation": 17,
+                "playerId": 14,
+                "nativeUptimeMs": 644130606.1336668
+              },
+              {
+                "type": "intent",
+                "generation": 17,
+                "nativeUptimeMs": 644130606.147
+              },
+              {
+                "type": "retired",
+                "generation": 17,
+                "playerId": 14,
+                "nativeUptimeMs": 644130607.1380833
+              },
+              {
+                "type": "enrolled",
+                "generation": 17,
+                "playerId": 15,
+                "nativeUptimeMs": 644130612.9255834
+              },
+              {
+                "type": "supply_parked",
+                "generation": 18,
+                "playerId": 15,
+                "nativeUptimeMs": 644130754.9885
+              },
+              {
+                "type": "intent",
+                "generation": 18,
+                "nativeUptimeMs": 644130755.0001667
+              },
+              {
+                "type": "retired",
+                "generation": 18,
+                "playerId": 15,
+                "nativeUptimeMs": 644130755.7092084
+              },
+              {
+                "type": "enrolled",
+                "generation": 18,
+                "playerId": 16,
+                "nativeUptimeMs": 644130758.4219999
+              },
+              {
+                "type": "supply_parked",
+                "generation": 19,
+                "playerId": 16,
+                "nativeUptimeMs": 644130908.1215417
+              },
+              {
+                "type": "intent",
+                "generation": 19,
+                "nativeUptimeMs": 644130908.1369584
+              },
+              {
+                "type": "retired",
+                "generation": 19,
+                "playerId": 16,
+                "nativeUptimeMs": 644130909.447875
+              },
+              {
+                "type": "enrolled",
+                "generation": 19,
+                "playerId": 17,
+                "nativeUptimeMs": 644130915.6465417
+              },
+              {
+                "type": "supply_parked",
+                "generation": 20,
+                "playerId": 17,
+                "nativeUptimeMs": 644131055.6552085
+              },
+              {
+                "type": "intent",
+                "generation": 20,
+                "nativeUptimeMs": 644131055.6669583
+              },
+              {
+                "type": "retired",
+                "generation": 20,
+                "playerId": 17,
+                "nativeUptimeMs": 644131056.620875
+              },
+              {
+                "type": "enrolled",
+                "generation": 20,
+                "playerId": 18,
+                "nativeUptimeMs": 644131060.6037084
+              },
+              {
+                "type": "supply_parked",
+                "generation": 21,
+                "playerId": 18,
+                "nativeUptimeMs": 644131205.5976666
+              },
+              {
+                "type": "intent",
+                "generation": 21,
+                "nativeUptimeMs": 644131205.60975
+              },
+              {
+                "type": "retired",
+                "generation": 21,
+                "playerId": 18,
+                "nativeUptimeMs": 644131206.5397917
+              },
+              {
+                "type": "enrolled",
+                "generation": 21,
+                "playerId": 19,
+                "nativeUptimeMs": 644131212.574
+              },
+              {
+                "type": "supply_parked",
+                "generation": 22,
+                "playerId": 19,
+                "nativeUptimeMs": 644131355.7831668
+              },
+              {
+                "type": "intent",
+                "generation": 22,
+                "nativeUptimeMs": 644131355.7952083
+              },
+              {
+                "type": "retired",
+                "generation": 22,
+                "playerId": 19,
+                "nativeUptimeMs": 644131356.676375
+              },
+              {
+                "type": "enrolled",
+                "generation": 22,
+                "playerId": 20,
+                "nativeUptimeMs": 644131361.4251667
+              },
+              {
+                "type": "supply_parked",
+                "generation": 23,
+                "playerId": 20,
+                "nativeUptimeMs": 644131505.81875
+              },
+              {
+                "type": "intent",
+                "generation": 23,
+                "nativeUptimeMs": 644131505.8311667
+              },
+              {
+                "type": "retired",
+                "generation": 23,
+                "playerId": 20,
+                "nativeUptimeMs": 644131506.7958751
+              },
+              {
+                "type": "enrolled",
+                "generation": 23,
+                "playerId": 21,
+                "nativeUptimeMs": 644131513.2077501
+              },
+              {
+                "type": "initial_seek_skipped",
+                "generation": 24,
+                "playerId": 21,
+                "nativeUptimeMs": 644132762.3865417
+              },
+              {
+                "type": "cold_decoded_ready",
+                "generation": 24,
+                "playerId": 21,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644132796.3664584
+              },
+              {
+                "type": "old_stopped",
+                "generation": 25,
+                "playerId": 1,
+                "nativeUptimeMs": 644132796.923
+              },
+              {
+                "type": "take_started",
+                "generation": 25,
+                "playerId": 21,
+                "textureId": 20,
+                "level": "cold",
+                "nativeUptimeMs": 644132796.92775
+              },
+              {
+                "type": "committed",
+                "outcome": "committed",
+                "generation": 25,
+                "playerId": 21,
+                "textureId": 20,
+                "resourceDigest": "8291239671bcfac9dc893971f4d9d73ad1ca450ba5306bffab359c4b34d6b71c",
+                "targetMs": 0,
+                "ptsMs": 0.0,
+                "level": "cold",
+                "oldStopped": true,
+                "playingIntent": true,
+                "audioOwnerPlayerId": 21,
+                "evidence": "cold_texture_buffer_provided",
+                "capturedUptimeMs": 644132796.3437084,
+                "providedUptimeMs": 644132822.4701667,
+                "nativeUptimeMs": 644132838.3999584
+              },
+              {
+                "type": "data_water_high",
+                "generation": 25,
+                "playerId": 21,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644132847.0215833
+              },
+              {
+                "type": "intent",
+                "generation": 26,
+                "nativeUptimeMs": 644132969.5827084
+              },
+              {
+                "type": "enrolled",
+                "generation": 26,
+                "playerId": 22,
+                "nativeUptimeMs": 644132971.9505
+              },
+              {
+                "type": "initial_seek_skipped",
+                "generation": 27,
+                "playerId": 22,
+                "nativeUptimeMs": 644134210.50675
+              },
+              {
+                "type": "supply_parked",
+                "generation": 27,
+                "playerId": 22,
+                "nativeUptimeMs": 644134247.0139167
+              },
+              {
+                "type": "prepared",
+                "generation": 27,
+                "playerId": 22,
+                "textureId": 21,
+                "targetMs": 0,
+                "ptsMs": 0.0,
+                "level": "l3_decoded_texture",
+                "nativeUptimeMs": 644134247.0197917
+              },
+              {
+                "type": "intent",
+                "generation": 28,
+                "nativeUptimeMs": 644134248.0438334
+              },
+              {
+                "type": "intent",
+                "generation": 29,
+                "nativeUptimeMs": 644134752.6268334
+              },
+              {
+                "type": "intent",
+                "generation": 30,
+                "nativeUptimeMs": 644134759.7304584
+              },
+              {
+                "type": "data_water_low",
+                "generation": 30,
+                "playerId": 21,
+                "bufferedAheadMs": 129.31147600000025,
+                "nativeUptimeMs": 644134968.289
+              },
+              {
+                "type": "data_water_high",
+                "generation": 30,
+                "playerId": 21,
+                "bufferedAheadMs": 2200.0,
+                "nativeUptimeMs": 644135143.9249585
+              }
+            ]
+          },
+          "visibleFrameAcceptance": "not_evaluated",
+          "physicalDeviceAcceptance": false,
+          "cacheScope": "memory_and_disk",
+          "dataHeads": [
+            {
+              "resourceDigest": "02af38927b0cb446c619cb049c88e13e5200375873da054fa4ce1a80899882f3",
+              "elapsedMs": 1321,
+              "prefetchHttpRequests": 1,
+              "prefetchUpstreamBytes": 262144,
+              "prefetchCachedBytes": 196608
+            }
+          ],
+          "selectedRecoveryAttempts": 0,
+          "dataPreload": {
+            "busy": true,
+            "maxHeadsPerWindow": 3,
+            "completed": [
+              "02af38927b0cb446c619cb049c88e13e5200375873da054fa4ce1a80899882f3"
+            ],
+            "failed": []
+          },
+          "feedData": {
+            "items": 15,
+            "index": 8,
+            "hasMore": false,
+            "refreshing": false,
+            "loadingMore": false,
+            "pageFailed": false
+          }
+        }
+      ],
+      "releasedBeforeReturn": true
+    }
+  ],
+  "preloadReadyWaitMs": 0,
+  "visibleFrameAcceptance": "not_evaluated",
+  "physicalDeviceAcceptance": false,
+  "performanceAcceptance": false
+}

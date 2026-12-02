@@ -1,0 +1,782 @@
+{
+  "schema": 1,
+  "date": "2026-11-30",
+  "outcome": "supply_attributed_and_selected_buffer_protection_retained",
+  "build": 2019,
+  "productionChanges": [
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonFeedCoordinator.swift",
+    "packages/brighton_native_avfoundation/lib/feed_session.dart"
+  ],
+  "sourceFiles": [
+    {
+      "path": "example/lib/android_feed_demo_page.dart",
+      "bytes": 838,
+      "sha256": "e6f48c2418a63bdb0dc26dbb7aed8f7c0738b19842ce69ceffe5130d2a3faf80"
+    },
+    {
+      "path": "example/lib/feed_demo_page.dart",
+      "bytes": 24649,
+      "sha256": "5a22589fd643859bdb2044d899b186d8c615da921ceb1f997344aca5605354f7"
+    },
+    {
+      "path": "example/lib/ios_feed_demo_page.dart",
+      "bytes": 815,
+      "sha256": "3763030d23668c07c3118603e4c06c653fa86c8cf113e6798d51c9ad56801e63"
+    },
+    {
+      "path": "example/lib/main.dart",
+      "bytes": 19349,
+      "sha256": "1d502ea0f9d643cb6b72c99ce4fe45310f211406dacf0071ba4c33aec121efb1"
+    },
+    {
+      "path": "example/lib/native_feed_demo_page.dart",
+      "bytes": 10192,
+      "sha256": "38fc0b90ff8c51b33403ccecb0b3e1e02caf294adec72012bb60d278ddc5b320"
+    },
+    {
+      "path": "example/lib/native_feed_pager.dart",
+      "bytes": 3419,
+      "sha256": "b9711996c2625e7e30d8fa75a3525ae17c70b72c1bd09ec5fe240bae2eed2325"
+    },
+    {
+      "path": "example/lib/native_feed_preload.dart",
+      "bytes": 97,
+      "sha256": "4daceb7a1896c7d45f9c2a77e977d28054c89e1d9770155c0edd51909655efd3"
+    },
+    {
+      "path": "lib/brighton_feed.dart",
+      "bytes": 198,
+      "sha256": "fb9942da24e85857151ef1687f7fa446cc7bbf546a93e1e012e90622fbf2c4d4"
+    },
+    {
+      "path": "lib/brighton_playback_engine.dart",
+      "bytes": 575,
+      "sha256": "3d7de908dda4a2c369d0ac0d33e528b840154069574216ed2181d86bfa6fa73e"
+    },
+    {
+      "path": "lib/brighton_video_player.dart",
+      "bytes": 442,
+      "sha256": "9cb5fc101b5c041757cefdc5090b30309c75618cb2c3ac66b5f5ea3057e61020"
+    },
+    {
+      "path": "lib/src/bootstrap.dart",
+      "bytes": 516,
+      "sha256": "b39ccc1bea75352248e391aeb3b0ab7d774fbd748115d7c15808ea4bb707dac2"
+    },
+    {
+      "path": "lib/src/cache_adapter.dart",
+      "bytes": 7272,
+      "sha256": "c5037bee933d7f9ab3e3e9ac4baa16caee7a91a62e44b37db854afe279554652"
+    },
+    {
+      "path": "lib/src/controller.dart",
+      "bytes": 37051,
+      "sha256": "f8ddffbddfe1f1fe5857cc053dcb297b75181dbf3988c5844be30928f1c0a864"
+    },
+    {
+      "path": "lib/src/diagnostics.dart",
+      "bytes": 816,
+      "sha256": "5fd698651968cf2020e295dc510c339c42c76458525eb2767fab7e49e0bc375b"
+    },
+    {
+      "path": "lib/src/engine/feed_data_preload.dart",
+      "bytes": 2951,
+      "sha256": "910657d30f76cd8c31dcfd831570118dc35c7f3fa5072182134317959b412ab4"
+    },
+    {
+      "path": "lib/src/engine/feed_prefetch.dart",
+      "bytes": 7103,
+      "sha256": "791c816d5cacd7ddbdeed7b0b19e18ea1cbd870c4ee19aeafec44e71d4ec443c"
+    },
+    {
+      "path": "lib/src/engine/feed_preload.dart",
+      "bytes": 2948,
+      "sha256": "6709ee69e7f03d53c25b34e61c1cca5522bfbc72e2d300caf9c0c601b32187cd"
+    },
+    {
+      "path": "lib/src/engine/feed_supply_failure.dart",
+      "bytes": 315,
+      "sha256": "e7c8c529b8ab1511b310d5794451e0745123ba450ca083778b339ac85e2f9810"
+    },
+    {
+      "path": "lib/src/engine/feed_telemetry.dart",
+      "bytes": 5190,
+      "sha256": "02820d24ed2ef3eeb62ea2a50ef986de664cfd8b16a01a993450590fd118bb26"
+    },
+    {
+      "path": "lib/src/engine/feed_work_queue.dart",
+      "bytes": 4380,
+      "sha256": "95e7a1980bafd4f8177419806cebcdb40f780b7a842da82893f5e85f27c43bfb"
+    },
+    {
+      "path": "lib/src/engine/progressive_proxy.dart",
+      "bytes": 11987,
+      "sha256": "9ea6cb12c31b5038f182c9e5ea3b15ea16ee7f538c5ecfa8144921172784ac48"
+    },
+    {
+      "path": "lib/src/engine/range_diagnostics.dart",
+      "bytes": 1255,
+      "sha256": "f47a79f52f1550caa74991b065d197d4ea783f96b57d5a063b64e804aa7a03e4"
+    },
+    {
+      "path": "lib/src/engine/range_loader.dart",
+      "bytes": 17798,
+      "sha256": "d913bd3bb3c06b043bb71fe784c3b2c78ec8445c3bd18c45ee623826506d52e7"
+    },
+    {
+      "path": "lib/src/engine/range_protocol.dart",
+      "bytes": 4128,
+      "sha256": "484566acefee98c11d4c26758357f4fe31d714a2559d20d204c6020f0509a636"
+    },
+    {
+      "path": "lib/src/engine/range_transport.dart",
+      "bytes": 4034,
+      "sha256": "0617d67e3b41e90cac05168aaa46be1717ef47118365e4064cdc53682cbb7cb9"
+    },
+    {
+      "path": "lib/src/engine/resource.dart",
+      "bytes": 5233,
+      "sha256": "43516ae362d8873877f7765d6d1d1465de6fa565fd81c068eeb1406195ea42a3"
+    },
+    {
+      "path": "lib/src/engine/span_cache.dart",
+      "bytes": 12475,
+      "sha256": "292ea6bd50ec997d89c7b9b803c5061c3c36eaebaac2289467254bfe0d1e0c07"
+    },
+    {
+      "path": "lib/src/feed/feed_controller.dart",
+      "bytes": 17729,
+      "sha256": "5a5442a9737b103f6c7be5ba91115cb377648450170e78959fa0f56326f87faf"
+    },
+    {
+      "path": "lib/src/feed/feed_loading_feedback.dart",
+      "bytes": 2649,
+      "sha256": "fa74c98822f7ea1b34071318e96806240128adec3fc38e41fa69de3ff2c2fd3e"
+    },
+    {
+      "path": "lib/src/feed/feed_playback.dart",
+      "bytes": 1931,
+      "sha256": "3909d41eebc239fe6f41ce2cfa45a7c2dbec688444107c784d293f49b227bcda"
+    },
+    {
+      "path": "lib/src/feed/feed_view.dart",
+      "bytes": 18593,
+      "sha256": "6837ad33fd408557bffea27b957c57dc7986d8d1843c1f1d1dcb59cbc656521d"
+    },
+    {
+      "path": "lib/src/feed_session.dart",
+      "bytes": 8299,
+      "sha256": "5155f8441974c93bd6170785099ee3b037f381cc83bd17e561d444ef30b9c288"
+    },
+    {
+      "path": "lib/src/frame_evidence.dart",
+      "bytes": 5601,
+      "sha256": "6cff4eecb526e972453cda2ff9de73ea2a2577377e3fbf8d400b406c19622297"
+    },
+    {
+      "path": "lib/src/range_cache_adapter.dart",
+      "bytes": 7521,
+      "sha256": "9c52bd5b65e5aaed83848896e023083f7bcca387f5e9c3378490b4926c51a815"
+    },
+    {
+      "path": "lib/src/widgets/cached_video_player.dart",
+      "bytes": 17117,
+      "sha256": "c323d2f3c58ef4c8f5c32012acc3c1b3c12a6bcccc96402fa7a35f8fc64edb2a"
+    },
+    {
+      "path": "lib/src/widgets/default_ui_delegate.dart",
+      "bytes": 7043,
+      "sha256": "41322fb56a11a5f3027f3327c8bf4930730273a79fce1f86a9a3d96512d9f1ad"
+    },
+    {
+      "path": "lib/src/widgets/ui_delegate.dart",
+      "bytes": 2053,
+      "sha256": "fa439542a49493295d16a649664ed68b0e6ccfaf85b41ea54762e26b54aab6df"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/BrightonCachePolicy.kt",
+      "bytes": 5328,
+      "sha256": "e5ec740bdc31b31b894ce731b27aac1b564ed01781f5256f9d3ce14e97c7e21b"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/BrightonFeedCoordinator.kt",
+      "bytes": 25045,
+      "sha256": "775abdbd44d93f96c3fc6eba27b60d248c4eaa033e9a8dcc98b6a2042c744715"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/BrightonFeedLoadControl.kt",
+      "bytes": 2339,
+      "sha256": "d5a6e19472cf8e48517a4a239f4068c29735adf9b09370b5a9846c18b1e195ae"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/BrightonFeedOutput.kt",
+      "bytes": 2154,
+      "sha256": "2e2bd95e60ef83a3e124b2462a584f8f65ea5bd7b5680d1f139bd3b7d7b9bbf2"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/BrightonFrameProbe.kt",
+      "bytes": 2830,
+      "sha256": "031357133487303eed4a23e7c19b891a8cae47daa64ba0612467eb2dd1247e84"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/BrightonSharedCache.kt",
+      "bytes": 15851,
+      "sha256": "50b99a88bec7affb484127c373561dff00ab8705f238ddacbd1dc342d116fc39"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/BrightonVideoPlayerPlugin.kt",
+      "bytes": 13087,
+      "sha256": "67e57b87da7ff0806e68d72cc28d951134c48191dd90c6d6794ac6309cb6d09d"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/ExoPlayerEventListener.kt",
+      "bytes": 6399,
+      "sha256": "9aedaee6baafdef6b691c9602ca40266a92a8dd8a1bf37e64cdb3f2733706f39"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/HttpVideoAsset.kt",
+      "bytes": 2873,
+      "sha256": "b7b5d6602db598fa9f5eb3fa255f433d3a0227c8bbc331764beccfcd07f9360f"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/LocalVideoAsset.kt",
+      "bytes": 664,
+      "sha256": "42b04a2e56646d2355097d887454fda8bf9ba8ed233ca67abfcfb24ff6a34632"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/Messages.kt",
+      "bytes": 55974,
+      "sha256": "a9bca219da3e053c7dae4c8788e0e82c5061ad3a237d301e9081d6052509d4c5"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/QueuingEventSink.kt",
+      "bytes": 1796,
+      "sha256": "17393d76a51314cb4a211e8b643d5c7e9e53967484d91025f0381ed1437d0473"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/RtspVideoAsset.kt",
+      "bytes": 839,
+      "sha256": "db57880ba6579f350c56bcfec032582ba8df960d03cb8b1055df3db36a6e4b6d"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/VideoAsset.kt",
+      "bytes": 2632,
+      "sha256": "1540e03f95f3bcf66637c899b6dd52a9e9445b1d9f102bb56c04920483f696cd"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/VideoPlayer.kt",
+      "bytes": 17587,
+      "sha256": "c731cbbfb4eb89ad4df73d549c8edf3c518dd0dfc15d4e2f9fa58612e97e1d82"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/VideoPlayerCallbacks.kt",
+      "bytes": 1049,
+      "sha256": "291e42baf70fbcb96444e81533733a5f0d68dc17eb3ff642c4a680d049b18101"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/VideoPlayerEventCallbacks.kt",
+      "bytes": 2738,
+      "sha256": "bb1b47b6316f65826e3f107bc67b90c7e8ad67a198b9ccea4b6008f7fee1a627"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/VideoPlayerOptions.kt",
+      "bytes": 668,
+      "sha256": "19bc1d7035b613f7949f533cc07c7c782de9f476b5e2e53746fbd0c8db132d49"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/platformview/PlatformVideoView.kt",
+      "bytes": 3828,
+      "sha256": "45dff6d12df2f9aff6d2f34d72a10971d829c95893a09baffbd3b8c0549ecb0b"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/platformview/PlatformVideoViewFactory.kt",
+      "bytes": 1935,
+      "sha256": "d7820381160cc52ed6ecdc309f520a0bcfeb62bed9c88f66b1a20f95f05a5d98"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/platformview/PlatformViewExoPlayerEventListener.kt",
+      "bytes": 2369,
+      "sha256": "6511f5fe44558b371253712e97c741364997b6e158c767396a10a92cb9bc954d"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/platformview/PlatformViewVideoPlayer.kt",
+      "bytes": 3304,
+      "sha256": "5e2edabe28dd238862d13fc669008413820b7de7b887d7c2754298e9e07a8b99"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/texture/TextureExoPlayerEventListener.kt",
+      "bytes": 3052,
+      "sha256": "656508bd7a811e981a1b45c5957d22424a40fe39bc71de678158a085c6c26362"
+    },
+    {
+      "path": "packages/brighton_native_android/android/src/main/kotlin/dev/brighton/videoplayer/texture/TextureVideoPlayer.kt",
+      "bytes": 7583,
+      "sha256": "c5a2e2af57ff0a1e209178659f907bfd6c42f2bf37221732cbeb723531f94c99"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/brighton_native_android.dart",
+      "bytes": 183,
+      "sha256": "afdf120ef61ec67cc06d3bb3713b22a6c349580170963c70917dea91498ba55e"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/feed_playback.dart",
+      "bytes": 8751,
+      "sha256": "d8449752daa78ac60a13553b46ae1a671b868e33965670d8c90207fba771cdae"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/feed_session.dart",
+      "bytes": 31264,
+      "sha256": "22fed7043eaec0981116bcefa90126133c72325b83b359a1b7ec4924864256f3"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/frame_source.dart",
+      "bytes": 4445,
+      "sha256": "5a719f1797ecf9c8f09102e44f3fdd0f1b40b6fc6ed5d0a59857dc7bc29e55bf"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/shared_cache.dart",
+      "bytes": 9201,
+      "sha256": "982044975e86878154d5aeb16e98da4acbd82f86d5db8c6d4e831874a06aab3e"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/src/android_video_player.dart",
+      "bytes": 21905,
+      "sha256": "fc7ff8e62d04a3422dc95bb44d5d07b4e71d13b42e45013427c8f9a3dd8f7eaa"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/src/messages.g.dart",
+      "bytes": 43802,
+      "sha256": "7e618678df1d18087771df9840d20d84950030dfd1d0f498dfa35c9b12072da2"
+    },
+    {
+      "path": "packages/brighton_native_android/lib/src/platform_view_player.dart",
+      "bytes": 1976,
+      "sha256": "e6f12344fdbdc115e89e2706d226b42d8e71d7824872ccbfa8e1cafff2b5794f"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/AVAssetTrackUtils.swift",
+      "bytes": 1954,
+      "sha256": "8448dcf2339294f635fffa34af8bdb5ef343904c2fcdcd3f1ae81aaf8bf77309"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/AVFactory.swift",
+      "bytes": 6669,
+      "sha256": "230cb0240e9185819975729c1d782745799c8c44e4276e5ee5bba0d3bef4672e"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/AssetProvider.swift",
+      "bytes": 737,
+      "sha256": "8866b4a44b8e948a2f1284257634f1735eb155efc139cca8ef1a93a4a64471c9"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonAssetLoader.swift",
+      "bytes": 8272,
+      "sha256": "551822fbd11837c8eaed98bc205a8a8a9949c991a4e8359be43cfd531b42f3db"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonFeedBufferPolicy.swift",
+      "bytes": 1122,
+      "sha256": "40e7d2025d70187e1c5f1377bdc9db359f1647e57aa9bdd4ab1fc863183427a1"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonFeedCoordinator.swift",
+      "bytes": 30109,
+      "sha256": "420736e2ecc8da1644b6b64c3cc51f4d7513dac5cd3000175928ebd971d647d8"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonFrameProbe.swift",
+      "bytes": 2266,
+      "sha256": "466bbede59727b488b0a0bcecbe5bfb55bce4358365c098106724fcc3a7fdd00"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonPreparedTexture.swift",
+      "bytes": 3584,
+      "sha256": "868c47890fa5aee2b37838b10a39504bb5b821a073f5a759208fbf78b799377b"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonPreroll.swift",
+      "bytes": 4398,
+      "sha256": "5a503a469a926a22b2ea4f599cc6dd05f2129aee6c31474605fe84e2a63b1ab3"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonRangeDiskCache.swift",
+      "bytes": 9416,
+      "sha256": "8aa16495c09b3db77de21981f8617e9bf2e33cc7d97f43911d8ed66c06554478"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonRangeManager.swift",
+      "bytes": 4670,
+      "sha256": "363a261bfdf5c03ca5b229105c8bccee33fe4adb1687ead24a7457ae8cd4ad2e"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonRangePolicy.swift",
+      "bytes": 9649,
+      "sha256": "7c0043fc613f72802e9163e55e5cf3a9e2d21e9c882edba8c86bcc03fd1df468"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonRangeStore.swift",
+      "bytes": 29748,
+      "sha256": "bc364f71497483b3da1ecf5c3471f29d775d161b9a4b4faf9a3e9b45e8ba4d7b"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/CoreAnimationDisplayLink.swift",
+      "bytes": 2309,
+      "sha256": "d463f5f139afab9c4f09ef7eba76c234d298ec517eb8a33855b57a3403f533c6"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/CoreVideoDisplayLink.swift",
+      "bytes": 3889,
+      "sha256": "ff2a0ac06e57cb36d97d4cc6a8a463932c9c643ce93536e312dd842d9e26671f"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/DisplayLink.swift",
+      "bytes": 623,
+      "sha256": "337642a27b622c2d0a37b79504e91f40fe6c33d347de089b266ebce12a47f267"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/EventBridge.swift",
+      "bytes": 4134,
+      "sha256": "5154e83b69ab34265df99e6f9dca202495a086c0e7e308689fab94976ec077f3"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/FrameUpdater.swift",
+      "bytes": 1895,
+      "sha256": "9167ad3dfe89faf8f5a46ac2bac8db31be799b29f881705231df97655ce87e17"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/Messages.g.swift",
+      "bytes": 48151,
+      "sha256": "bca3c9834ec1fda67fd299927337cdf60b94dda75fe287c92d731935653cf295"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/NativeVideoView.swift",
+      "bytes": 1908,
+      "sha256": "e82c0068ebc77d77f6cd686088d309e49e66d6c9d6e18922aef8c9c17c4b88e9"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/NativeVideoViewFactory.swift",
+      "bytes": 2209,
+      "sha256": "d622d4a544ab04addada3f28ecc69cf4dad0d14427043df8c5f46dd9b1c23319"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/TextureBasedVideoPlayer.swift",
+      "bytes": 12208,
+      "sha256": "398e9a67d945b70b4ca922bd3a73f3f3c9999b849d05e78c6840755ad9fc6207"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/VideoEventListener.swift",
+      "bytes": 1518,
+      "sha256": "b2932701cacb9fb16b142bee4d9e9db4bc7aa374034680e15fb0ae1d83997a1f"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/VideoPlayer.swift",
+      "bytes": 30188,
+      "sha256": "df29e54b9bd5e90d1fd653276f93b04b7fe1abfb4bc0548d4c3d8ccd9c21c660"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/VideoPlayerPlugin.swift",
+      "bytes": 18574,
+      "sha256": "be525119db900ed00b9c29fd22064241dbecb3627a66ceeb9226f3a75ef5c9f8"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/ViewProvider.swift",
+      "bytes": 1021,
+      "sha256": "5b8b4d3570914c58b74aafddd21249bb79b3a0a40d5eb8c8c2eaa1fef7700b89"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/lib/brighton_native_avfoundation.dart",
+      "bytes": 188,
+      "sha256": "d1f6b8ac1989d81c5839f83820ef8274b262d9317c794a4ac4e65fc5b8bc25d8"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/lib/feed_playback.dart",
+      "bytes": 10575,
+      "sha256": "2458f0bddee4d3f588ee203a09e84902b3f95afacb61531989a34546802435aa"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/lib/feed_session.dart",
+      "bytes": 28076,
+      "sha256": "fbde18e9f46b27c6b3e041f26903d0fb2e417af8120423117a2e2f8e44ae8123"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/lib/frame_source.dart",
+      "bytes": 4038,
+      "sha256": "76fd528ce91cd962cc1c71351cc0f8c3c28cc7b3ca91c98bb41e3f0212a5f393"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/lib/range_cache.dart",
+      "bytes": 17270,
+      "sha256": "24a715c6ac93d96576421edd0ba8ae106af67881ace062b471712fb4133aff5e"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/lib/src/avfoundation_video_player.dart",
+      "bytes": 15714,
+      "sha256": "464796c57e998bb2aec09e1dd2caa6a2460499ad7af2c69d5653284a61714841"
+    },
+    {
+      "path": "packages/brighton_native_avfoundation/lib/src/messages.g.dart",
+      "bytes": 40043,
+      "sha256": "fcafc2a9ff1d9eced2d2f4868e8b4d992380a220375d3c87bb28724336ff6b7b"
+    }
+  ],
+  "unchangedProductionFileCount": 100,
+  "demoOrientation": "portraitUp",
+  "verification": {
+    "passingSwipeCalls": 10,
+    "preliminaryFailingSwipeCalls": 1,
+    "gesturesInPassingRuns": 133,
+    "stopsInPassingRuns": 25,
+    "nativeRecoveryTests": 8,
+    "rootTests": 208,
+    "exampleTests": 117,
+    "pythonTests": 88,
+    "fullCheckScriptPassed": true
+  },
+  "evidenceFiles": [
+    {
+      "path": "docs/playback-engine-batch34-attribution.md",
+      "bytes": 7464,
+      "sha256": "d97172818091d81016e27a2b589db9fcbda2d852e149564a407711ff3e2af853"
+    },
+    {
+      "path": "docs/playback-engine-batch34-attribution-results.json",
+      "bytes": 432373,
+      "sha256": "13e6f9d44d55884fdba3445b1388284d9c42912b27dd0a05d267a48684a3c745"
+    },
+    {
+      "path": "docs/playback-engine-tasks.md",
+      "bytes": 47588,
+      "sha256": "2d065a2ced24549099927f23f58734ed54b41030012795c8d7e0346334f84c62"
+    }
+  ],
+  "verificationFiles": [
+    {
+      "path": "example/integration_test/ios_mixed_feed_swipe_test.dart",
+      "bytes": 14366,
+      "sha256": "a3f46351aa7c27b2c261cb89c71b736fd6864718bd7b040b7d97f078cfa130bc"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/collect.py",
+      "bytes": 4379,
+      "sha256": "4edf0aa64cfe42b815a44b12c2280aeb695d455b6cd5ea195e6b6b041b66befa"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/candidate.py",
+      "bytes": 721,
+      "sha256": "0b338013a098cd5a30829da41f717bd5fea534bdfb6e1f1af9060f5ce2bec265"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/check_media.py",
+      "bytes": 1735,
+      "sha256": "a8a785c501221c323b7b824a03b8b60c213e1fd1a4f0334ce57126b840c18782"
+    },
+    {
+      "path": "/private/tmp/brighton-batch33/slow-server.py",
+      "bytes": 9970,
+      "sha256": "e44d3869bc3f5973270c11b24fbc24e1718bd54a9f55b485fa8803709047278d"
+    }
+  ],
+  "artifactFiles": [
+    {
+      "path": "example/build/demo/brighton-housebell-ios-batch34-main-simulator.zip",
+      "bytes": 53626752,
+      "sha256": "081344cc4fa8e9510d8f6b57dd5567fe6dfc72869c5b8911323f20db51611cc1"
+    },
+    {
+      "path": "example/build/demo/batch29-demo.json",
+      "bytes": 10662,
+      "sha256": "749a334295cf90968c66e7fc8873f491be5145068ca374eea2725d5772043011"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/normal-portrait.png",
+      "bytes": 1077639,
+      "sha256": "0e5683917217f68b2c18c6170446fbc2c403ec610ceba73b69934ccc200954b6"
+    }
+  ],
+  "logs": [
+    {
+      "path": "/private/tmp/brighton-batch34/build.log",
+      "bytes": 249,
+      "sha256": "b5527cc740234e6787e27d64e894d5d51d417aca49c0d92b906625f6809078a4"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/finalslow.log",
+      "bytes": 22501,
+      "sha256": "de8159a48c89ec5e8dd0c6ad778eecc8dfacc3f7c3fc470f18fb06dc6eb7cd77"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/full-initial.log",
+      "bytes": 2844,
+      "sha256": "84ff2cf1985e64304dc4b2f28cffd7a75f511dbfcd0aa021541d7f74acff2c69"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/full.log",
+      "bytes": 70876,
+      "sha256": "af3babf2e94db7e71cb2893ebde6c52c9fa54667f71f75e8c078efdb53a4fe9d"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/guard1.log",
+      "bytes": 21626,
+      "sha256": "1143870e6db295e41a2b37991ecc75ada21e49181f27e5b62afe7e98df4f2259"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/guard2.log",
+      "bytes": 21626,
+      "sha256": "73a80a4070569a4a1741cd6eb4bab0e9d01a0b004d02ca0a6625dbb3f202e272"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/isolated1.log",
+      "bytes": 20748,
+      "sha256": "24fc20844152385413c50d06407dd44c179ea72b7413dd13e93577d6bdac9ba3"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/local.log",
+      "bytes": 39622,
+      "sha256": "5e2efed71c2c2c932484192ba65df5b05b36d03d098715b0e78af5ed707d5aee"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/localcold.log",
+      "bytes": 12669,
+      "sha256": "f244469ffc60ec31d210356c0c9f52394ce790fce76d661a01784793a19ae6f7"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/media-check.log",
+      "bytes": 562,
+      "sha256": "f693a9566c19df1e939285c15d24134b9e10acfc10dd651aff9366a664692d3b"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/native.log",
+      "bytes": 546668,
+      "sha256": "5fea03fd2699c0a30b02d9da2c57c4b228fdb16751a0295cdbacd8d4ba6a43b5"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/normal-server.log",
+      "bytes": 382362,
+      "sha256": "4d00961f63a8065d18ac9d54ad056b8fbab1d25bdfbd0bb0f302bda5415ab3e2"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/normal.log",
+      "bytes": 102602,
+      "sha256": "55876816ec36b61bde79bace8dfc960d47e673772d6218d6120541545065b38f"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/normalfinal.log",
+      "bytes": 118144,
+      "sha256": "e6017cd1c7c2c7e963a91ca3f9464fdeb962acf0ee6fd59314bd140dd0ecff2b"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/public1.log",
+      "bytes": 23620,
+      "sha256": "f3a346663ee8c845dd87ef0f0b3ab0da3abc4ca3ee781b5af6d33249c2445709"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/public2.log",
+      "bytes": 22433,
+      "sha256": "a4db314d5bc1fce12e6a46fd198630df93f5c6919376a4a2708974f2ceccdf99"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/server.log",
+      "bytes": 349181,
+      "sha256": "621676b8da0e7d905a3e65e812a3757a88f2b9d8287660cca01f94dc5c120500"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/slow1.log",
+      "bytes": 24912,
+      "sha256": "81708076768966614288a47dd0588f72106f9d1fbf9e217041951223b666c345"
+    }
+  ],
+  "configs": [
+    {
+      "path": "/private/tmp/brighton-batch34/decode-check.json",
+      "bytes": 117,
+      "sha256": "a915ebfc41c23b42cf47699721a853f451742ba5794536914f64f3d1042f8288"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/finalslow.json",
+      "bytes": 4562,
+      "sha256": "ca4e7f3b017003c6d155673ca501e9d986566ffd35898d02915008751d7b77cd"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/fixture.json",
+      "bytes": 3364,
+      "sha256": "5f6b139b8748f483bf7df8dc8c7db9da36b342b0f5de4b08f39b81d1ca4df926"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/guard1.json",
+      "bytes": 4472,
+      "sha256": "891bc53c0e3025b9fb5eb6339fef86b19e02f393edff2f4ffa2755df54557f40"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/guard2.json",
+      "bytes": 4472,
+      "sha256": "e4b94ef162e30df619af4dab13c82c81ed45f8ff6d80efdc92c980131facdb45"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/isolated1.json",
+      "bytes": 4594,
+      "sha256": "251d6e00d692062822f89dcb44a1220194757012414c4615422d058bbc8fc11d"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/local.json",
+      "bytes": 4202,
+      "sha256": "4bec942cd3d730a2ce445749924630a3b00a672eb58b1f733038ee4218966c50"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/localcold.json",
+      "bytes": 4388,
+      "sha256": "8a8455b266bec10c5ef974a8d19ae865c4a6f0e730fc3f30fa3a97a64284f4c7"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/media-layout.json",
+      "bytes": 1129,
+      "sha256": "c7185088cf4a8778b33b2768bc9033c3b592c6a4249e534c0d4dba60d99f8eea"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/media-probe.json",
+      "bytes": 3543,
+      "sha256": "fa06e6b86cb3dae2e4fa4dc63ec7c3ec02f2a3c41b82ae341bee673ce0d79712"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/native.json",
+      "bytes": 247,
+      "sha256": "c5b87a1692f30330f0a029fbeee179e2d351c87e649cf555aaeb37cd177ebf14"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/normal-fixture.json",
+      "bytes": 3364,
+      "sha256": "3f1f171e68007a1638c1fdcc8f4701981467e9b6e3f42b48770be2655b7c7c70"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/normal.json",
+      "bytes": 4426,
+      "sha256": "4b6ef96c957664968b3886789831b2088ad14eea8276b8581b1db75fc2394168"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/normalfinal.json",
+      "bytes": 4576,
+      "sha256": "5727f3771c8877e552cdb404e1b46f96c533fe450edd7d34fabf2d58fd2be3ec"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/public-range-probe.json",
+      "bytes": 643,
+      "sha256": "9b9ed3f7bfd0b344e596209d468b37306a81ddf2cc0acaebcdbfb3223aacdcb0"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/public1.json",
+      "bytes": 10292,
+      "sha256": "b988d4f38873dd745e4f2624447606b19243ddf6d748634782049e24f3b758e3"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/public2.json",
+      "bytes": 10292,
+      "sha256": "e9092ae950ea98a5c2fcf630bf6fbe11d301f5496b702c4f834f5ed04ac3018f"
+    },
+    {
+      "path": "/private/tmp/brighton-batch34/slow1.json",
+      "bytes": 4442,
+      "sha256": "bdc3d468cee162208570e47cef0ff4787cb86ef3272a1d873458823abdd3a0e2"
+    }
+  ],
+  "physicalDeviceAcceptance": false,
+  "visibleFrameAcceptance": "not_evaluated"
+}

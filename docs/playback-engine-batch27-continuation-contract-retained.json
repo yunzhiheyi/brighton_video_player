@@ -1,0 +1,180 @@
+{
+  "cacheOvertakeBytes": 64,
+  "cacheOvertakeMs": 411.0218333080411,
+  "cacheOvertakeSucceeded": true,
+  "continuationReadMs": 0.3420417197048664,
+  "continuationUrgentReadMs": 1.6146249836310744,
+  "farReadMs": 1.572208246216178,
+  "parkedContinuationBytes": 1048576,
+  "parkedContinuationStable": true,
+  "passed": true,
+  "scenario": "urgent_read_overtakes_background_remainders",
+  "startupStats": {
+    "backgroundYields": 0,
+    "cachedBytes": 5242880,
+    "cacheScope": "memory_and_disk",
+    "cancelledRequests": 0,
+    "diskCachedBytes": 2424832,
+    "diskReadBytes": 0,
+    "diskResidentBytes": 6048010,
+    "droppedRangeRecords": 0,
+    "lastHTTPStatus": 206,
+    "lastTransportError": 0,
+    "loadingRequests": 0,
+    "memoryCachedBytes": 5242880,
+    "peakTransportBufferedBytes": 4194304,
+    "playbackCachedBytes": 0,
+    "playbackHttpRequests": 2,
+    "playbackSharedBytes": 0,
+    "playbackUpstreamBytes": 5242880,
+    "prefetchCachedBytes": 0,
+    "prefetchHttpRequests": 0,
+    "prefetchUpstreamBytes": 0,
+    "providedBytes": 0,
+    "publishedCacheWakeups": 0,
+    "rangeMimeOverrides": 0,
+    "rangeRecords": [],
+    "resourceDigest": "6b3b4dec834987095161fe88454d3b0d524989ab3d2edcb6629e4bd499637789",
+    "startupWindowMaxBytes": 4194304,
+    "startupWindowUses": 1,
+    "totalBytes": 8388608,
+    "transportFirstByteWaitMs": 1,
+    "transportHeaderWaitMs": 1,
+    "transportQueueWaitMs": 0,
+    "transportRetries": 0
+  },
+  "stats": {
+    "backgroundYields": 0,
+    "cachedBytes": 1048576,
+    "cacheScope": "memory_and_disk",
+    "cancelledRequests": 0,
+    "diskCachedBytes": 524288,
+    "diskReadBytes": 0,
+    "diskResidentBytes": 788850,
+    "droppedRangeRecords": 0,
+    "lastHTTPStatus": 206,
+    "lastTransportError": 0,
+    "loadingRequests": 0,
+    "memoryCachedBytes": 1048576,
+    "peakTransportBufferedBytes": 1179648,
+    "playbackCachedBytes": 0,
+    "playbackHttpRequests": 1,
+    "playbackSharedBytes": 0,
+    "playbackUpstreamBytes": 1048576,
+    "prefetchCachedBytes": 0,
+    "prefetchHttpRequests": 0,
+    "prefetchUpstreamBytes": 0,
+    "providedBytes": 0,
+    "publishedCacheWakeups": 0,
+    "rangeMimeOverrides": 0,
+    "rangeRecords": [],
+    "resourceDigest": "115dc3606fbf8691fb69f2aefec86f2ecd302362a0502b3a9648bf2c4dc8290f",
+    "totalBytes": 8388608,
+    "transportFirstByteWaitMs": 0,
+    "transportHeaderWaitMs": 0,
+    "transportQueueWaitMs": 1,
+    "transportRetries": 0
+  },
+  "thirdReadMs": 3.3975832629948854,
+  "probeRequestBytes": [
+    262144
+  ],
+  "boundedProbe": true,
+  "startupRequestBytes": [
+    4194304,
+    1048576
+  ],
+  "ordinaryRequestBytes": [
+    1048576
+  ],
+  "parkedRequestBytes": [
+    1048576
+  ],
+  "startupRequestRanges": [
+    [
+      1048576,
+      4194304
+    ],
+    [
+      6291456,
+      1048576
+    ]
+  ],
+  "oneShotSelectedStartup": true,
+  "boundedStartupRequestBytes": [
+    1048576,
+    4194304
+  ],
+  "boundedStartupRequestRanges": [
+    [
+      1048576,
+      1048576
+    ],
+    [
+      3145728,
+      4194304
+    ]
+  ],
+  "continuationRecords": [
+    {
+      "case": "cold-not-ready",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 631388513.4605,
+      "completedMs": 631390800.527
+    },
+    {
+      "case": "continuation",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 631391019.715041,
+      "completedMs": 631393281.232291
+    },
+    {
+      "case": "continuation",
+      "start": 5242880,
+      "length": 1048576,
+      "requestedMs": 631391721.7763331,
+      "completedMs": 631392447.85225
+    },
+    {
+      "case": "preempt-continuation",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 631393482.419166,
+      "completedMs": 631395800.609083
+    },
+    {
+      "case": "preempt-continuation",
+      "start": 5242880,
+      "length": 1048576,
+      "requestedMs": 631394202.969083,
+      "cancelledMs": 631396248.138083
+    },
+    {
+      "case": "park-continuation",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 631395800.773,
+      "cancelledMs": 631396560.773541
+    },
+    {
+      "case": "park-continuation",
+      "start": 5242880,
+      "length": 1048576,
+      "requestedMs": 631396502.956833,
+      "cancelledMs": 631396738.943041
+    },
+    {
+      "case": "park-shared",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 631397625.9773331,
+      "completedMs": 631400908.1825
+    }
+  ],
+  "oneOptionalContinuationOverlaps": true,
+  "parkedOwnerDoesNotContinueSharedRead": true,
+  "firstFramePriorityGuard": true,
+  "urgentReadPreemptsContinuationFirst": true
+}

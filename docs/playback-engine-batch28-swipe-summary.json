@@ -1,0 +1,165 @@
+{
+  "checksPassed": true,
+  "targeted100msGroups": 10,
+  "gestures": 200,
+  "defaultHarnessPlannedGroups": 30,
+  "intentionallyNotRunGroups": 20,
+  "rows": [
+    {
+      "case": "r1-original",
+      "stopToReadyMs": 3866,
+      "nativeAdvanceMs": 529,
+      "gapMinMs": 112,
+      "gapMaxMs": 117,
+      "activationTimingMs": {
+        "queueWait": 2,
+        "sourceSetup": 1415,
+        "prepare": 2385,
+        "handoff": 50,
+        "cleanup": 0,
+        "total": 3852
+      }
+    },
+    {
+      "case": "r1-remux",
+      "stopToReadyMs": 7505,
+      "nativeAdvanceMs": 509,
+      "gapMinMs": 112,
+      "gapMaxMs": 119,
+      "activationTimingMs": {
+        "queueWait": 2,
+        "sourceSetup": 1241,
+        "prepare": 6201,
+        "handoff": 42,
+        "cleanup": 0,
+        "total": 7486
+      }
+    },
+    {
+      "case": "r1-h264-2m",
+      "stopToReadyMs": 1368,
+      "nativeAdvanceMs": 553,
+      "gapMinMs": 112,
+      "gapMaxMs": 118,
+      "activationTimingMs": {
+        "queueWait": 2,
+        "sourceSetup": 1244,
+        "prepare": 78,
+        "handoff": 38,
+        "cleanup": 0,
+        "total": 1362
+      }
+    },
+    {
+      "case": "r1-hevc-2m",
+      "stopToReadyMs": 1385,
+      "nativeAdvanceMs": 512,
+      "gapMinMs": 113,
+      "gapMaxMs": 117,
+      "activationTimingMs": {
+        "queueWait": 1,
+        "sourceSetup": 1241,
+        "prepare": 79,
+        "handoff": 56,
+        "cleanup": 0,
+        "total": 1377
+      }
+    },
+    {
+      "case": "r1-h264-3m",
+      "stopToReadyMs": 1367,
+      "nativeAdvanceMs": 549,
+      "gapMinMs": 113,
+      "gapMaxMs": 116,
+      "activationTimingMs": {
+        "queueWait": 2,
+        "sourceSetup": 1246,
+        "prepare": 63,
+        "handoff": 25,
+        "cleanup": 0,
+        "total": 1336
+      }
+    },
+    {
+      "case": "r2-original",
+      "stopToReadyMs": 2581,
+      "nativeAdvanceMs": 536,
+      "gapMinMs": 110,
+      "gapMaxMs": 117,
+      "activationTimingMs": {
+        "queueWait": 5,
+        "sourceSetup": 1241,
+        "prepare": 1246,
+        "handoff": 81,
+        "cleanup": 0,
+        "total": 2573
+      }
+    },
+    {
+      "case": "r2-remux",
+      "stopToReadyMs": 6314,
+      "nativeAdvanceMs": 555,
+      "gapMinMs": 111,
+      "gapMaxMs": 118,
+      "activationTimingMs": {
+        "queueWait": 4,
+        "sourceSetup": 1243,
+        "prepare": 4967,
+        "handoff": 83,
+        "cleanup": 1,
+        "total": 6298
+      }
+    },
+    {
+      "case": "r2-h264-2m",
+      "stopToReadyMs": 1350,
+      "nativeAdvanceMs": 538,
+      "gapMinMs": 112,
+      "gapMaxMs": 117,
+      "activationTimingMs": {
+        "queueWait": 5,
+        "sourceSetup": 1241,
+        "prepare": 46,
+        "handoff": 42,
+        "cleanup": 0,
+        "total": 1334
+      }
+    },
+    {
+      "case": "r2-hevc-2m",
+      "stopToReadyMs": 1401,
+      "nativeAdvanceMs": 527,
+      "gapMinMs": 112,
+      "gapMaxMs": 117,
+      "activationTimingMs": {
+        "queueWait": 1,
+        "sourceSetup": 1245,
+        "prepare": 81,
+        "handoff": 43,
+        "cleanup": 0,
+        "total": 1370
+      }
+    },
+    {
+      "case": "r2-h264-3m",
+      "stopToReadyMs": 1396,
+      "nativeAdvanceMs": 526,
+      "gapMinMs": 113,
+      "gapMaxMs": 117,
+      "activationTimingMs": {
+        "queueWait": 5,
+        "sourceSetup": 1246,
+        "prepare": 86,
+        "handoff": 52,
+        "cleanup": 0,
+        "total": 1389
+      }
+    }
+  ],
+  "freshIdentitiesPerRun": true,
+  "naturalInRunPreloadAllowed": true,
+  "mediaScope": "one 2.2s original clip and its four derivatives, 15 logical identities per run",
+  "fixedResponseHeaderDelayMs": 1200,
+  "physicalDeviceAcceptance": false,
+  "performanceAcceptance": false
+}

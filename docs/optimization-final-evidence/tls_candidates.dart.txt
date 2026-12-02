@@ -1,0 +1,29 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
+void worker((SendPort, int) args) async {
+  final client=HttpClient();
+  try { await client.headUrl(Uri.parse('https://127.0.0.1:${args.$2}/')); }
+  catch (_) {} finally { client.close(force:true); }
+}
+Future<void> main() async {
+  for(final mode in ['secureSocket','isolate']) {
+    final server=await ServerSocket.bind(InternetAddress.loopbackIPv4,0);
+    final hello=Completer<void>(), closed=Completer<void>();
+    Socket? peer;
+    server.listen((socket){peer=socket;socket.listen((b){if(!hello.isCompleted)hello.complete();},onDone:(){if(!closed.isCompleted)closed.complete();},onError:(Object _){if(!closed.isCompleted)closed.complete();});});
+    Socket? raw; Isolate? isolate;
+    final port=ReceivePort();
+    if(mode=='secureSocket') {
+      raw=await Socket.connect('127.0.0.1',server.port);
+      SecureSocket.secure(raw).ignore();
+    } else {isolate=await Isolate.spawn(worker,(port.sendPort,server.port));}
+    await hello.future.timeout(Duration(seconds:5));
+    if(mode=='secureSocket') { try{raw!.destroy();}catch(e){print('destroyError=${e.runtimeType}');} }
+    else {isolate!.kill(priority:Isolate.immediate);}
+    var success=true;
+    try {await closed.future.timeout(Duration(milliseconds:800));}on TimeoutException {success=false;}
+    print('$mode peerClosed=$success');
+    peer?.destroy();raw?.destroy();port.close();await server.close();
+  }
+}

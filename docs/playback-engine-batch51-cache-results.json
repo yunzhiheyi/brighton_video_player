@@ -1,0 +1,2888 @@
+{
+  "batch": 51,
+  "date": "2026-12-01",
+  "scope": "Single player only; Feed integration not run; core playback policies frozen",
+  "sourceBytes": 4370123,
+  "sourceSHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+  "cacheConfigUnderTest": {
+    "segmentBytes": 1000000,
+    "memoryMB": 4,
+    "storageMB": 16,
+    "concurrentDownloads": 2,
+    "demoDefaultSegmentBytes": 2000000
+  },
+  "controlledBefore": {
+    "log": "example/build/demo/batch51-evidence/android-cache-headslow-before.log",
+    "raw": {
+      "platform": "android",
+      "passed": false,
+      "states": [
+        {
+          "elapsedMs": 351,
+          "state": "UNKNOWN",
+          "error": null
+        },
+        {
+          "elapsedMs": 823,
+          "state": "CHECKING",
+          "error": null
+        },
+        {
+          "elapsedMs": 3829,
+          "state": "CACHE_ERROR",
+          "error": "TimeoutException after 0:00:03.000000: Future not completed"
+        }
+      ],
+      "initializeObservedMs": 892,
+      "playbackHasError": false,
+      "cacheState": "CACHE_ERROR",
+      "cacheError": "TimeoutException after 0:00:03.000000: Future not completed",
+      "positionMs": 2864,
+      "fixture": {
+        "mode": "headslow",
+        "heads": 1,
+        "gets": 1,
+        "activeHeads": 1
+      }
+    }
+  },
+  "controlledAfter": [
+    {
+      "log": "example/build/demo/batch51-evidence/android-cache-headslow-final.log",
+      "headDelta": 0,
+      "cacheStatusObservedMs": 61,
+      "raw": {
+        "platform": "android",
+        "passed": true,
+        "fixtureBefore": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 11,
+          "activeHeads": 0
+        },
+        "states": [
+          {
+            "elapsedMs": 319,
+            "state": "UNKNOWN",
+            "error": null
+          },
+          {
+            "elapsedMs": 908,
+            "state": "CHECKING",
+            "error": null
+          },
+          {
+            "elapsedMs": 969,
+            "state": "NOT_CACHED",
+            "error": null
+          }
+        ],
+        "initializeObservedMs": 965,
+        "playbackHasError": false,
+        "cacheState": "NOT_CACHED",
+        "cacheError": null,
+        "positionMs": 50,
+        "fixture": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 12,
+          "activeHeads": 0
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch51-evidence/ios-cache-headslow-isolated-final.log",
+      "headDelta": 0,
+      "cacheStatusObservedMs": 106,
+      "raw": {
+        "platform": "ios",
+        "passed": true,
+        "fixtureBefore": {
+          "mode": "headslow",
+          "heads": 2,
+          "gets": 5,
+          "activeHeads": 0
+        },
+        "states": [
+          {
+            "elapsedMs": 155,
+            "state": "UNKNOWN",
+            "error": null
+          },
+          {
+            "elapsedMs": 866,
+            "state": "CHECKING",
+            "error": null
+          },
+          {
+            "elapsedMs": 972,
+            "state": "NOT_CACHED",
+            "error": null
+          }
+        ],
+        "initializeObservedMs": 947,
+        "playbackHasError": false,
+        "cacheState": "NOT_CACHED",
+        "cacheError": null,
+        "positionMs": 6,
+        "fixture": {
+          "mode": "headslow",
+          "heads": 2,
+          "gets": 8,
+          "activeHeads": 0
+        }
+      }
+    }
+  ],
+  "cacheOperations": [
+    {
+      "log": "example/build/demo/batch51-evidence/android-cache-operations-range-final.log",
+      "raw": {
+        "platform": "android",
+        "scenario": "operations",
+        "passed": true,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 0,
+            "end": 4370123,
+            "sent": 4370123,
+            "headersMs": 0,
+            "completedMs": 912
+          },
+          {
+            "start": 0,
+            "end": 4370123,
+            "sent": 2785280,
+            "headersMs": 0,
+            "cancelledMs": 589
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 211
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 214
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 209
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 209
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 208
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 208
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 209
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 205
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 87
+          },
+          {
+            "start": 0,
+            "end": 4370123,
+            "sent": 2686976,
+            "headersMs": 0,
+            "cancelledMs": 597
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 212
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 209
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 205
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 209
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 81
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 212
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 212
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 207
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 200
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 79
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 211
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 216
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 204
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 216
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 84
+          }
+        ],
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "73046d7013d1e6de3aebbb77212525d8b54d1cacf13d835cf7125f826514b8ec",
+        "seekVideoRaster": "55b1ea0842479fc01d85976c3d058e0516d365433e32cb4b2d2a3b777011818e",
+        "EOFReplay": true,
+        "offlineControllerCacheState": "FULL_CACHED",
+        "oldNativeIDAvailableAfterClose": false,
+        "offlineHeadDelta": 0,
+        "offlineGetDelta": 0,
+        "removeCache": true,
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 11,
+          "gets": 28,
+          "activeHeads": 0
+        },
+        "cacheIndexAtClose": 0
+      }
+    },
+    {
+      "log": "example/build/demo/batch51-evidence/ios-cache-isolated-final.log",
+      "raw": {
+        "platform": "ios",
+        "scenario": "operations",
+        "passed": true,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 229
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 228
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 224
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 219
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 84
+          }
+        ],
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "3b03ed64973d2630909116df2ecc8b7dc8df16fcc2577f9e5677cfb84d887296",
+        "seekVideoRaster": "9efcbce3e5279ccf4a78a13f3c23690276e54a53e798072c7461609ef7cbf631",
+        "EOFReplay": true,
+        "offlineControllerCacheState": "FULL_CACHED",
+        "oldNativeIDAvailableAfterClose": false,
+        "offlineHeadDelta": 0,
+        "offlineGetDelta": 0,
+        "removeCache": true,
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 2,
+          "gets": 5,
+          "activeHeads": 0
+        },
+        "cacheIndexAtClose": 9
+      }
+    }
+  ],
+  "pauseRegression": {
+    "passed": 8,
+    "total": 8,
+    "normalizedImagePaths": true,
+    "cases": [
+      {
+        "platform": "android",
+        "route": "official_direct",
+        "scenario": "body_pause_ready",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796117996817565-1",
+        "phase": "body_pause_ready",
+        "registrationMs": 0,
+        "cachedBefore": null,
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 1,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 15,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 1026,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 1133,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 100
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 8055,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 1026
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 4531
+          },
+          {
+            "command": "play",
+            "elapsedMs": 7413
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 0,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 1032,
+        "initializeReturnedObservedMs": 1079,
+        "playbackProgressObservedMs": 1133,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "2d783c0b",
+          "brightFraction": 0.9588392857142857,
+          "positionMs": 174,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-2-1796117996907322-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 1218,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 557057,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 557057,
+              "headersMs": 1
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 165,
+            "positionMs": 1133,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "50fc4830",
+            "brightFraction": 0.9394642857142858
+          },
+          {
+            "ms": 1264,
+            "positionMs": 2218,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "c5fede1a",
+            "brightFraction": 0.9366071428571429
+          },
+          {
+            "ms": 2349,
+            "positionMs": 2295,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "e8fd9c4c",
+            "brightFraction": 0.9409821428571429
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": false,
+          "buffering": true,
+          "positionMs": 2295
+        },
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 4531
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 826,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 2295,
+          "advanceMs": 0
+        },
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "23f2e9f4",
+          "brightFraction": 0.9516964285714286,
+          "positionMs": 2900,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-2-1796117996907322-2.png"
+        },
+        "close": {
+          "closeObservedMs": 77,
+          "knownNativeIds": [
+            1
+          ],
+          "nativePositiveControlIds": [
+            1
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": null,
+          "rssBytes": 412811264
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 1,
+          "bytes": 1867782,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 1867782,
+              "headersMs": 1,
+              "cancelledMs": 7875
+            }
+          ]
+        },
+        "finalClose": {}
+      },
+      {
+        "platform": "android",
+        "route": "official_direct",
+        "scenario": "body_pause_gesture",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796117996817565-3",
+        "phase": "body_pause_gesture",
+        "registrationMs": 0,
+        "cachedBefore": null,
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 646,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 750,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 31
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 7817,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 646
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 4051
+          },
+          {
+            "command": "play",
+            "elapsedMs": 7225
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 0,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 647,
+        "initializeReturnedObservedMs": 664,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "playbackProgressObservedMs": 750,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "88ced03a",
+          "brightFraction": 0.9589285714285715,
+          "positionMs": 51,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-4-1796118005292641-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 770,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 491521,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 491521,
+              "headersMs": 0
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 151,
+            "positionMs": 938,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "c2d84fa7",
+            "brightFraction": 0.9436607142857143
+          },
+          {
+            "ms": 1338,
+            "positionMs": 2011,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "3ad687cc",
+            "brightFraction": 0.9325
+          },
+          {
+            "ms": 2448,
+            "positionMs": 2011,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "3ad687cc",
+            "brightFraction": 0.9325
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": false,
+          "buffering": true,
+          "positionMs": 2011
+        },
+        "pausedGestureUI": true,
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 4051
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 660,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 2011,
+          "advanceMs": 0
+        },
+        "resumedThroughUI": true,
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "1745e5ed",
+          "brightFraction": 0.9449107142857143,
+          "positionMs": 2595,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-4-1796118005292641-2.png"
+        },
+        "close": {
+          "closeObservedMs": 84,
+          "knownNativeIds": [
+            2
+          ],
+          "nativePositiveControlIds": [
+            2
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": null,
+          "rssBytes": 413859840
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 1,
+          "bytes": 1900550,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 1900550,
+              "headersMs": 0,
+              "cancelledMs": 8019
+            }
+          ]
+        },
+        "finalClose": {}
+      },
+      {
+        "platform": "android",
+        "route": "native_cache",
+        "scenario": "body_pause_ready",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796117996817565-5",
+        "phase": "body_pause_ready",
+        "registrationMs": 18,
+        "cachedBefore": {
+          "resourceDigest": "e73696d0e799b28e3025838a178de9a349aeaef04338877fdeb60f60c3356cba",
+          "totalBytes": 3874295,
+          "cachedBytes": 0,
+          "playbackUpstreamBytes": 0,
+          "prefetchUpstreamBytes": 0,
+          "playbackCachedBytes": 0,
+          "prefetchCachedBytes": 0
+        },
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 634,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 742,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 22
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 7601,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [
+          {
+            "ticket": 1,
+            "resourceDigest": "e73696d0e799b28e3025838a178de9a349aeaef04338877fdeb60f60c3356cba",
+            "sessionId": 3,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 33.333,
+            "nativeUptimeMs": 1676806.0,
+            "evidence": "video_frame_about_to_render",
+            "visibleFrameEvidence": "unavailable"
+          }
+        ],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 635
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 3980
+          },
+          {
+            "command": "play",
+            "elapsedMs": 6983
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 20000,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 639,
+        "initializeReturnedObservedMs": 665,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "playbackProgressObservedMs": 742,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "823480a",
+          "brightFraction": 0.9585714285714285,
+          "positionMs": 90,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-6-1796118013481285-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 806,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 524289,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 524289,
+              "headersMs": 0
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 177,
+            "positionMs": 978,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "d1319348",
+            "brightFraction": 0.9448214285714286
+          },
+          {
+            "ms": 1228,
+            "positionMs": 2031,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "65d14749",
+            "brightFraction": 0.9336607142857143
+          },
+          {
+            "ms": 2295,
+            "positionMs": 2149,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "7f9ddd16",
+            "brightFraction": 0.9348214285714286
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": false,
+          "buffering": true,
+          "positionMs": 2149
+        },
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 3980
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 929,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 2149,
+          "advanceMs": 0
+        },
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "9f583555",
+          "brightFraction": 0.9485714285714286,
+          "positionMs": 2738,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-6-1796118013481285-2.png"
+        },
+        "close": {
+          "closeObservedMs": 58,
+          "knownNativeIds": [
+            1
+          ],
+          "nativePositiveControlIds": [
+            1
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": {
+            "resourceDigest": "e73696d0e799b28e3025838a178de9a349aeaef04338877fdeb60f60c3356cba",
+            "totalBytes": 3874295,
+            "cachedBytes": 1703936,
+            "playbackUpstreamBytes": 1769478,
+            "prefetchUpstreamBytes": 0,
+            "playbackCachedBytes": 0,
+            "prefetchCachedBytes": 0
+          },
+          "rssBytes": 421703680
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 1,
+          "bytes": 1802246,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 1802246,
+              "headersMs": 0,
+              "cancelledMs": 7734
+            }
+          ]
+        },
+        "finalClose": {}
+      },
+      {
+        "platform": "android",
+        "route": "native_cache",
+        "scenario": "body_pause_gesture",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796117996817565-7",
+        "phase": "body_pause_gesture",
+        "registrationMs": 0,
+        "cachedBefore": {
+          "resourceDigest": "204b43a987dad41069319ed9931ca0332541e98bbd401f61e029bc4daf9c1577",
+          "totalBytes": 3874295,
+          "cachedBytes": 0,
+          "playbackUpstreamBytes": 0,
+          "prefetchUpstreamBytes": 0,
+          "playbackCachedBytes": 0,
+          "prefetchCachedBytes": 0
+        },
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 619,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 746,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 47
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 7909,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [
+          {
+            "ticket": 4,
+            "resourceDigest": "204b43a987dad41069319ed9931ca0332541e98bbd401f61e029bc4daf9c1577",
+            "sessionId": 4,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 33.333,
+            "nativeUptimeMs": 1684566.0,
+            "evidence": "video_frame_about_to_render",
+            "visibleFrameEvidence": "unavailable"
+          }
+        ],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 619
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 3907
+          },
+          {
+            "command": "play",
+            "elapsedMs": 7308
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 20000,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 621,
+        "initializeReturnedObservedMs": 638,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "playbackProgressObservedMs": 746,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "88ced03a",
+          "brightFraction": 0.9589285714285715,
+          "positionMs": 58,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-8-1796118021315699-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 755,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 524289,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 524289,
+              "headersMs": 0
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 166,
+            "positionMs": 923,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "c2d84fa7",
+            "brightFraction": 0.9436607142857143
+          },
+          {
+            "ms": 1366,
+            "positionMs": 2125,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "2d8385b8",
+            "brightFraction": 0.9321428571428572
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": false,
+          "buffering": true,
+          "positionMs": 2147
+        },
+        "pausedGestureUI": true,
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 3907
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 897,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 2147,
+          "advanceMs": 0
+        },
+        "resumedThroughUI": true,
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "9f583555",
+          "brightFraction": 0.9485714285714286,
+          "positionMs": 2725,
+          "imagePath": "example/build/demo/batch51-evidence/android-images/single48-s48-1796117996817565-8-1796118021315699-2.png"
+        },
+        "close": {
+          "closeObservedMs": 56,
+          "knownNativeIds": [
+            2
+          ],
+          "nativePositiveControlIds": [
+            2
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": {
+            "resourceDigest": "204b43a987dad41069319ed9931ca0332541e98bbd401f61e029bc4daf9c1577",
+            "totalBytes": 3874295,
+            "cachedBytes": 1835008,
+            "playbackUpstreamBytes": 1875974,
+            "prefetchUpstreamBytes": 0,
+            "playbackCachedBytes": 0,
+            "prefetchCachedBytes": 0
+          },
+          "rssBytes": 424427520
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 1,
+          "bytes": 1933318,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 1933318,
+              "headersMs": 0,
+              "cancelledMs": 8113
+            }
+          ]
+        },
+        "finalClose": {}
+      },
+      {
+        "platform": "ios",
+        "route": "official_direct",
+        "scenario": "body_pause_ready",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796118177436803-1",
+        "phase": "body_pause_ready",
+        "registrationMs": 0,
+        "cachedBefore": null,
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 10,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 360,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 1664,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 72
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 11859,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 360
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 5750
+          },
+          {
+            "command": "play",
+            "elapsedMs": 11114
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 0,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 361,
+        "initializeReturnedObservedMs": 414,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "16f61e97",
+          "brightFraction": 0.9404464285714286,
+          "positionMs": 0,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-2-1796118177529586-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 554,
+        "playbackProgressObservedMs": 1665,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 2,
+          "completed": 1,
+          "cancelled": 0,
+          "bytes": 753667,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 2,
+              "sent": 2,
+              "headersMs": 0,
+              "completedMs": 90
+            },
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 753665,
+              "headersMs": 0
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 182,
+            "positionMs": 972,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "116ddac5",
+            "brightFraction": 0.9291071428571429
+          },
+          {
+            "ms": 1332,
+            "positionMs": 2123,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "d1763037",
+            "brightFraction": 0.9161607142857143
+          },
+          {
+            "ms": 2471,
+            "positionMs": 3102,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "bf04f52a",
+            "brightFraction": 0.9449107142857143
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": true,
+          "buffering": true,
+          "positionMs": 3102
+        },
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 5750
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 3291,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 3102,
+          "advanceMs": 0
+        },
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "b4ffceeb",
+          "brightFraction": 0.9473214285714285,
+          "positionMs": 3829,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-2-1796118177529586-2.png"
+        },
+        "close": {
+          "closeObservedMs": 78,
+          "knownNativeIds": [
+            1
+          ],
+          "nativePositiveControlIds": [
+            1
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": null,
+          "rssBytes": 522551296
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 14,
+          "completed": 13,
+          "cancelled": 1,
+          "bytes": 3112970,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 2,
+              "sent": 2,
+              "headersMs": 0,
+              "completedMs": 90
+            },
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 2916360,
+              "headersMs": 0,
+              "cancelledMs": 11757
+            },
+            {
+              "start": 966656,
+              "end": 983040,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 82
+            },
+            {
+              "start": 983040,
+              "end": 999424,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 90
+            },
+            {
+              "start": 999424,
+              "end": 1015808,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 90
+            },
+            {
+              "start": 1015808,
+              "end": 1032192,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 89
+            },
+            {
+              "start": 1163264,
+              "end": 1179648,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 90
+            },
+            {
+              "start": 1179648,
+              "end": 1196032,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 86
+            },
+            {
+              "start": 1196032,
+              "end": 1212416,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 83
+            },
+            {
+              "start": 1212416,
+              "end": 1228800,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 83
+            },
+            {
+              "start": 1556480,
+              "end": 1572864,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 81
+            },
+            {
+              "start": 1572864,
+              "end": 1589248,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 89
+            },
+            {
+              "start": 1589248,
+              "end": 1605632,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 80
+            },
+            {
+              "start": 1605632,
+              "end": 1622016,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 90
+            }
+          ]
+        },
+        "finalClose": {}
+      },
+      {
+        "platform": "ios",
+        "route": "official_direct",
+        "scenario": "body_pause_gesture",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796118177436803-3",
+        "phase": "body_pause_gesture",
+        "registrationMs": 0,
+        "cachedBefore": null,
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 28,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 1237,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 57
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 11732,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 28
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 5447
+          },
+          {
+            "command": "play",
+            "elapsedMs": 11133
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 0,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 29,
+        "initializeReturnedObservedMs": 69,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "16f61e97",
+          "brightFraction": 0.9404464285714286,
+          "positionMs": 0,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-4-1796118189613358-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 299,
+        "playbackProgressObservedMs": 1237,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 8,
+          "completed": 6,
+          "cancelled": 1,
+          "bytes": 737283,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 3,
+          "events": [
+            {
+              "start": 0,
+              "end": 2,
+              "sent": 2,
+              "headersMs": 0,
+              "completedMs": 81
+            },
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 294912,
+              "headersMs": 0,
+              "cancelledMs": 779
+            },
+            {
+              "start": 294912,
+              "end": 311296,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 87
+            },
+            {
+              "start": 376832,
+              "end": 3874295,
+              "sent": 360449,
+              "headersMs": 0
+            },
+            {
+              "start": 311296,
+              "end": 327680,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 88
+            },
+            {
+              "start": 327680,
+              "end": 344064,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 82
+            },
+            {
+              "start": 344064,
+              "end": 360448,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 86
+            },
+            {
+              "start": 360448,
+              "end": 376832,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 89
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 201,
+            "positionMs": 904,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "ba985ac8",
+            "brightFraction": 0.9280357142857143
+          },
+          {
+            "ms": 1349,
+            "positionMs": 2062,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "a01265df",
+            "brightFraction": 0.918125
+          },
+          {
+            "ms": 2561,
+            "positionMs": 3017,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "9b1545ce",
+            "brightFraction": 0.945
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": true,
+          "buffering": true,
+          "positionMs": 3017
+        },
+        "pausedGestureUI": true,
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 5447
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 3156,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 3017,
+          "advanceMs": 0
+        },
+        "resumedThroughUI": true,
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "96f6d32a",
+          "brightFraction": 0.9425892857142857,
+          "positionMs": 3607,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-4-1796118189613358-2.png"
+        },
+        "close": {
+          "closeObservedMs": 64,
+          "knownNativeIds": [
+            2
+          ],
+          "nativePositiveControlIds": [
+            2
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": null,
+          "rssBytes": 542556160
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 12,
+          "completed": 10,
+          "cancelled": 2,
+          "bytes": 3129354,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 3,
+          "events": [
+            {
+              "start": 0,
+              "end": 2,
+              "sent": 2,
+              "headersMs": 0,
+              "completedMs": 81
+            },
+            {
+              "start": 0,
+              "end": 3874295,
+              "sent": 294912,
+              "headersMs": 0,
+              "cancelledMs": 779
+            },
+            {
+              "start": 294912,
+              "end": 311296,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 87
+            },
+            {
+              "start": 376832,
+              "end": 3874295,
+              "sent": 2686984,
+              "headersMs": 0,
+              "cancelledMs": 11081
+            },
+            {
+              "start": 311296,
+              "end": 327680,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 88
+            },
+            {
+              "start": 327680,
+              "end": 344064,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 82
+            },
+            {
+              "start": 344064,
+              "end": 360448,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 86
+            },
+            {
+              "start": 360448,
+              "end": 376832,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 89
+            },
+            {
+              "start": 1556480,
+              "end": 1572864,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 90
+            },
+            {
+              "start": 1572864,
+              "end": 1589248,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 89
+            },
+            {
+              "start": 1589248,
+              "end": 1605632,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 89
+            },
+            {
+              "start": 1605632,
+              "end": 1622016,
+              "sent": 16384,
+              "headersMs": 0,
+              "completedMs": 86
+            }
+          ]
+        },
+        "finalClose": {}
+      },
+      {
+        "platform": "ios",
+        "route": "native_cache",
+        "scenario": "body_pause_ready",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796118177436803-5",
+        "phase": "body_pause_ready",
+        "registrationMs": 25,
+        "cachedBefore": {
+          "resourceDigest": "7bb8fa6b77592d65041d7bd87d195786018a2538b4ce3840b26b92c3b7d8d4c7",
+          "totalBytes": 3874295,
+          "cachedBytes": 0,
+          "playbackUpstreamBytes": 0,
+          "prefetchUpstreamBytes": 0,
+          "playbackCachedBytes": 0,
+          "prefetchCachedBytes": 0,
+          "providedBytes": 0,
+          "playbackSharedBytes": 0,
+          "loadingRequests": 0,
+          "cancelledRequests": 0,
+          "droppedRangeRecords": 0,
+          "playbackHttpRequests": 0,
+          "prefetchHttpRequests": 0,
+          "rangeMimeOverrides": 0,
+          "transportRetries": 0,
+          "transportQueueWaitMs": 0,
+          "transportHeaderWaitMs": 0,
+          "transportFirstByteWaitMs": 0,
+          "lastHTTPStatus": 0,
+          "lastTransportError": 0,
+          "backgroundYields": 0,
+          "publishedCacheWakeups": 0,
+          "peakTransportBufferedBytes": 0,
+          "diskReadBytes": 0,
+          "diskCachedBytes": 0,
+          "memoryCachedBytes": 0,
+          "diskResidentBytes": 267827584,
+          "droppedTransportRecords": 0,
+          "rangeRecords": [],
+          "transportRecords": [],
+          "cacheScope": "memory_and_disk"
+        },
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 76,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 1180,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 10
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 10584,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [
+          {
+            "ticket": 1,
+            "resourceDigest": "7bb8fa6b77592d65041d7bd87d195786018a2538b4ce3840b26b92c3b7d8d4c7",
+            "sessionId": 3,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 0.0,
+            "nativeUptimeMs": 752026572.2467083,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        ],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 77
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 5020
+          },
+          {
+            "command": "play",
+            "elapsedMs": 9964
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 20000,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 77,
+        "initializeReturnedObservedMs": 118,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "16f61e97",
+          "brightFraction": 0.9404464285714286,
+          "positionMs": 0,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-6-1796118201550267-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 288,
+        "playbackProgressObservedMs": 1180,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 655361,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 1048576,
+              "sent": 655361,
+              "headersMs": 0
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 198,
+            "positionMs": 1007,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "666d718d",
+            "brightFraction": 0.9283035714285715
+          },
+          {
+            "ms": 1381,
+            "positionMs": 2192,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "94a908a5",
+            "brightFraction": 0.9240178571428571
+          },
+          {
+            "ms": 2581,
+            "positionMs": 2739,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "1dd6e21b",
+            "brightFraction": 0.9375
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": true,
+          "buffering": true,
+          "positionMs": 2739
+        },
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 5020
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 2866,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 2739,
+          "advanceMs": 0
+        },
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "e9ee4bcd",
+          "brightFraction": 0.94,
+          "positionMs": 3372,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-6-1796118201550267-2.png"
+        },
+        "close": {
+          "closeObservedMs": 58,
+          "knownNativeIds": [
+            1
+          ],
+          "nativePositiveControlIds": [
+            1
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": {
+            "resourceDigest": "7bb8fa6b77592d65041d7bd87d195786018a2538b4ce3840b26b92c3b7d8d4c7",
+            "totalBytes": 3874295,
+            "cachedBytes": 2621440,
+            "playbackUpstreamBytes": 2654208,
+            "prefetchUpstreamBytes": 0,
+            "playbackCachedBytes": 0,
+            "prefetchCachedBytes": 0,
+            "providedBytes": 2801666,
+            "playbackSharedBytes": 0,
+            "loadingRequests": 11,
+            "cancelledRequests": 0,
+            "droppedRangeRecords": 0,
+            "playbackHttpRequests": 3,
+            "prefetchHttpRequests": 0,
+            "rangeMimeOverrides": 0,
+            "transportRetries": 0,
+            "transportQueueWaitMs": 0,
+            "transportHeaderWaitMs": 89,
+            "transportFirstByteWaitMs": 89,
+            "lastHTTPStatus": 206,
+            "lastTransportError": 999,
+            "backgroundYields": 0,
+            "publishedCacheWakeups": 0,
+            "peakTransportBufferedBytes": 1048576,
+            "diskReadBytes": 0,
+            "diskCachedBytes": 2621440,
+            "memoryCachedBytes": 2621440,
+            "diskResidentBytes": 267827596,
+            "droppedTransportRecords": 0,
+            "rangeRecords": [
+              {
+                "startOffset": 0,
+                "endOffset": 2,
+                "respondedBytes": 2,
+                "status": "completed"
+              },
+              {
+                "startOffset": 311296,
+                "endOffset": 327680,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 376832,
+                "endOffset": 393216,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 458752,
+                "endOffset": 475136,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 638976,
+                "endOffset": 655360,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 966656,
+                "endOffset": 983040,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 1163264,
+                "endOffset": 1179648,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 1294336,
+                "endOffset": 1310720,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 1556480,
+                "endOffset": 1572864,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 1572864,
+                "endOffset": 1589248,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 0,
+                "endOffset": 3874295,
+                "respondedBytes": 2654208,
+                "status": "failed",
+                "failureReason": "loader_disposed"
+              }
+            ],
+            "transportRecords": [
+              {
+                "requestId": 1,
+                "attempt": 0,
+                "startOffset": 0,
+                "endOffset": 1048576,
+                "queuedUptimeMs": 752026374.7540417,
+                "startedUptimeMs": 752026374.7739583,
+                "headersUptimeMs": 752026379.1519167,
+                "firstBodyUptimeMs": 752026379.2608751,
+                "completedUptimeMs": 752032618.9110001,
+                "startedEpochMs": 1796118201819.128,
+                "responseEpochMs": 1796118201820.8308,
+                "bytesReceived": 1048576,
+                "statusCode": 206,
+                "errorCode": 0,
+                "purpose": "playback",
+                "playbackAtStart": true,
+                "transactions": [
+                  {
+                    "dnsMs": 0.0,
+                    "connectMs": 0.0,
+                    "requestToResponseMs": 0.5609989166259766,
+                    "responseBodyMs": 6229.043006896973,
+                    "requestUptimeMs": 752026378.4665527,
+                    "responseUptimeMs": 752026379.0273438,
+                    "fetchType": 1,
+                    "reusedConnection": false,
+                    "proxyConnection": false,
+                    "protocolName": "http/1.1"
+                  }
+                ]
+              },
+              {
+                "requestId": 2,
+                "attempt": 0,
+                "startOffset": 1048576,
+                "endOffset": 2097152,
+                "queuedUptimeMs": 752032648.6541251,
+                "startedUptimeMs": 752032648.6638334,
+                "headersUptimeMs": 752032691.3064167,
+                "firstBodyUptimeMs": 752032691.519875,
+                "completedUptimeMs": 752035391.9739166,
+                "startedEpochMs": 1796118208090.443,
+                "responseEpochMs": 1796118208133.018,
+                "bytesReceived": 1048576,
+                "statusCode": 206,
+                "errorCode": 0,
+                "purpose": "playback",
+                "playbackAtStart": true,
+                "transactions": [
+                  {
+                    "requestToResponseMs": 41.71097278594971,
+                    "responseBodyMs": 2700.111985206604,
+                    "requestUptimeMs": 752032649.2243652,
+                    "responseUptimeMs": 752032690.9355469,
+                    "fetchType": 1,
+                    "reusedConnection": true,
+                    "proxyConnection": false,
+                    "protocolName": "http/1.1"
+                  }
+                ]
+              },
+              {
+                "requestId": 3,
+                "attempt": 0,
+                "startOffset": 2097152,
+                "endOffset": 3145728,
+                "queuedUptimeMs": 752035432.2977084,
+                "startedUptimeMs": 752035432.3088751,
+                "headersUptimeMs": 752035475.353125,
+                "firstBodyUptimeMs": 752035475.5905834,
+                "completedUptimeMs": 752036910.4974167,
+                "startedEpochMs": 1796118210874.093,
+                "responseEpochMs": 1796118210917.0762,
+                "bytesReceived": 557056,
+                "statusCode": 206,
+                "errorCode": 999,
+                "purpose": "playback",
+                "playbackAtStart": true,
+                "transactions": [
+                  {
+                    "requestToResponseMs": 42.211055755615234,
+                    "requestUptimeMs": 752035432.8540039,
+                    "responseUptimeMs": 752035475.0651855,
+                    "fetchType": 1,
+                    "reusedConnection": true,
+                    "proxyConnection": false,
+                    "protocolName": "http/1.1"
+                  }
+                ]
+              }
+            ],
+            "cacheScope": "memory_and_disk"
+          },
+          "rssBytes": 541589504
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 3,
+          "completed": 2,
+          "cancelled": 1,
+          "bytes": 2654208,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 1048576,
+              "sent": 1048576,
+              "headersMs": 0,
+              "completedMs": 6311
+            },
+            {
+              "start": 1048576,
+              "end": 2097152,
+              "sent": 1048576,
+              "headersMs": 0,
+              "completedMs": 2784
+            },
+            {
+              "start": 2097152,
+              "end": 3145728,
+              "sent": 557056,
+              "headersMs": 0,
+              "cancelledMs": 1459
+            }
+          ]
+        },
+        "finalClose": {}
+      },
+      {
+        "platform": "ios",
+        "route": "native_cache",
+        "scenario": "body_pause_gesture",
+        "passed": true,
+        "singlePlayerOnly": true,
+        "feedSessionCreated": false,
+        "physicalDeviceAcceptance": false,
+        "visibleFrameEvidence": "video_only_flutter_raster_not_physical_display",
+        "CDNColdControlled": false,
+        "OSMediaCacheControlled": false,
+        "mediaSource": "original_byte_loopback",
+        "fixtureGroup": "single48-1796118177436803-7",
+        "phase": "body_pause_gesture",
+        "registrationMs": 0,
+        "cachedBefore": {
+          "resourceDigest": "aff8387db7fe183500bd7c4000217e72ccb61a662e392ddc1f68cf614e6498d8",
+          "totalBytes": 3874295,
+          "cachedBytes": 0,
+          "playbackUpstreamBytes": 0,
+          "prefetchUpstreamBytes": 0,
+          "playbackCachedBytes": 0,
+          "prefetchCachedBytes": 0,
+          "providedBytes": 0,
+          "playbackSharedBytes": 0,
+          "loadingRequests": 0,
+          "cancelledRequests": 0,
+          "droppedRangeRecords": 0,
+          "playbackHttpRequests": 0,
+          "prefetchHttpRequests": 0,
+          "rangeMimeOverrides": 0,
+          "transportRetries": 0,
+          "transportQueueWaitMs": 0,
+          "transportHeaderWaitMs": 0,
+          "transportFirstByteWaitMs": 0,
+          "lastHTTPStatus": 0,
+          "lastTransportError": 0,
+          "backgroundYields": 0,
+          "publishedCacheWakeups": 0,
+          "peakTransportBufferedBytes": 1048576,
+          "diskReadBytes": 0,
+          "diskCachedBytes": 0,
+          "memoryCachedBytes": 0,
+          "diskResidentBytes": 267827596,
+          "droppedTransportRecords": 0,
+          "rangeRecords": [],
+          "transportRecords": [],
+          "cacheScope": "memory_and_disk"
+        },
+        "events": [
+          {
+            "type": "initializationStarted",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": null,
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "routeSelected",
+            "elapsedMs": 0,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "nativeReady",
+            "elapsedMs": 23,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          },
+          {
+            "type": "playbackProgressObserved",
+            "elapsedMs": 1325,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": 38
+          },
+          {
+            "type": "disposed",
+            "elapsedMs": 11573,
+            "generation": 1,
+            "route": "direct",
+            "operationId": null,
+            "positionMs": null
+          }
+        ],
+        "frames": [
+          {
+            "ticket": 4,
+            "resourceDigest": "aff8387db7fe183500bd7c4000217e72ccb61a662e392ddc1f68cf614e6498d8",
+            "sessionId": 4,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 0.0,
+            "nativeUptimeMs": 752037222.5860417,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        ],
+        "commands": [
+          {
+            "command": "play",
+            "elapsedMs": 23
+          },
+          {
+            "command": "pause",
+            "elapsedMs": 5487
+          },
+          {
+            "command": "play",
+            "elapsedMs": 10874
+          }
+        ],
+        "viewType": "texture_view",
+        "viewSelection": "explicit",
+        "frameObservationWindowMs": 20000,
+        "selectedViewType": "textureView",
+        "initializeCompletedMs": 23,
+        "initializeReturnedObservedMs": 56,
+        "nativePositionPositiveControl": true,
+        "startupObservationBudgetMs": 30000,
+        "firstRaster": {
+          "phase": "first",
+          "hash": "16f61e97",
+          "brightFraction": 0.9404464285714286,
+          "positionMs": 0,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-8-1796118212426178-1.png"
+        },
+        "firstNonBlackVideoLayerObservedMs": 230,
+        "playbackProgressObservedMs": 1326,
+        "blocked": {
+          "mode": "body",
+          "active": 1,
+          "started": 1,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 688129,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 1048576,
+              "sent": 688129,
+              "headersMs": 0
+            }
+          ]
+        },
+        "blockedObservations": [
+          {
+            "ms": 202,
+            "positionMs": 925,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "e16f91b1",
+            "brightFraction": 0.9282142857142858
+          },
+          {
+            "ms": 1285,
+            "positionMs": 2008,
+            "buffering": false,
+            "phase": "blocked",
+            "hash": "e1118b5f",
+            "brightFraction": 0.9152678571428572
+          },
+          {
+            "ms": 2431,
+            "positionMs": 2844,
+            "buffering": true,
+            "phase": "blocked",
+            "hash": "43593b14",
+            "brightFraction": 0.94
+          }
+        ],
+        "clockStableMs": 900,
+        "errorDuringBodyHold": false,
+        "pauseBefore": {
+          "playing": true,
+          "buffering": true,
+          "positionMs": 2844
+        },
+        "pausedGestureUI": true,
+        "pauseCommands": [
+          {
+            "command": "pause",
+            "elapsedMs": 5487
+          }
+        ],
+        "recoveryMode": "automatic",
+        "readyAfterReleaseMs": 2829,
+        "afterPausedRecovery": {
+          "playing": false,
+          "buffering": false,
+          "positionMs": 2844,
+          "advanceMs": 0
+        },
+        "resumedThroughUI": true,
+        "recoveredRaster": {
+          "phase": "recovered",
+          "hash": "3abb42d2",
+          "brightFraction": 0.9394642857142858,
+          "positionMs": 3550,
+          "imagePath": "example/build/demo/batch51-evidence/ios-images/single48-s48-1796118177436803-8-1796118212426178-2.png"
+        },
+        "close": {
+          "closeObservedMs": 57,
+          "knownNativeIds": [
+            2
+          ],
+          "nativePositiveControlIds": [
+            2
+          ],
+          "oldNativeIdsRejected": 1,
+          "cacheAtClose": {
+            "resourceDigest": "aff8387db7fe183500bd7c4000217e72ccb61a662e392ddc1f68cf614e6498d8",
+            "totalBytes": 3874295,
+            "cachedBytes": 2883584,
+            "playbackUpstreamBytes": 2883584,
+            "prefetchUpstreamBytes": 0,
+            "playbackCachedBytes": 0,
+            "prefetchCachedBytes": 0,
+            "providedBytes": 3063810,
+            "playbackSharedBytes": 0,
+            "loadingRequests": 13,
+            "cancelledRequests": 1,
+            "droppedRangeRecords": 0,
+            "playbackHttpRequests": 3,
+            "prefetchHttpRequests": 0,
+            "rangeMimeOverrides": 0,
+            "transportRetries": 0,
+            "transportQueueWaitMs": 0,
+            "transportHeaderWaitMs": 120,
+            "transportFirstByteWaitMs": 120,
+            "lastHTTPStatus": 206,
+            "lastTransportError": 999,
+            "backgroundYields": 0,
+            "publishedCacheWakeups": 0,
+            "peakTransportBufferedBytes": 1048576,
+            "diskReadBytes": 0,
+            "diskCachedBytes": 2883584,
+            "memoryCachedBytes": 2883584,
+            "diskResidentBytes": 267827596,
+            "droppedTransportRecords": 0,
+            "rangeRecords": [
+              {
+                "startOffset": 0,
+                "endOffset": 2,
+                "respondedBytes": 2,
+                "status": "completed"
+              },
+              {
+                "startOffset": 311296,
+                "endOffset": 327680,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 327680,
+                "endOffset": 344064,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 0,
+                "endOffset": 3874295,
+                "respondedBytes": 360448,
+                "status": "cancelled"
+              },
+              {
+                "startOffset": 458752,
+                "endOffset": 475136,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 475136,
+                "endOffset": 491520,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 638976,
+                "endOffset": 655360,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 966656,
+                "endOffset": 983040,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 983040,
+                "endOffset": 999424,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 1163264,
+                "endOffset": 1179648,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 1294336,
+                "endOffset": 1310720,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 1556480,
+                "endOffset": 1572864,
+                "respondedBytes": 16384,
+                "status": "completed"
+              },
+              {
+                "startOffset": 344064,
+                "endOffset": 3874295,
+                "respondedBytes": 2539520,
+                "status": "failed",
+                "failureReason": "loader_disposed"
+              }
+            ],
+            "transportRecords": [
+              {
+                "requestId": 4,
+                "attempt": 0,
+                "startOffset": 0,
+                "endOffset": 1048576,
+                "queuedUptimeMs": 752037000.2564584,
+                "startedUptimeMs": 752037000.2673334,
+                "headersUptimeMs": 752037001.873375,
+                "firstBodyUptimeMs": 752037001.9400834,
+                "completedUptimeMs": 752043736.5952084,
+                "startedEpochMs": 1796118212442.031,
+                "responseEpochMs": 1796118212443.592,
+                "bytesReceived": 1048576,
+                "statusCode": 206,
+                "errorCode": 0,
+                "purpose": "playback",
+                "playbackAtStart": true,
+                "transactions": [
+                  {
+                    "dnsMs": 0.0,
+                    "connectMs": 0.0,
+                    "requestToResponseMs": 0.4360675811767578,
+                    "responseBodyMs": 6733.456015586853,
+                    "requestUptimeMs": 752037001.3327637,
+                    "responseUptimeMs": 752037001.769043,
+                    "fetchType": 1,
+                    "reusedConnection": false,
+                    "proxyConnection": false,
+                    "protocolName": "http/1.1"
+                  }
+                ]
+              },
+              {
+                "requestId": 5,
+                "attempt": 0,
+                "startOffset": 1048576,
+                "endOffset": 2097152,
+                "queuedUptimeMs": 752043775.4192083,
+                "startedUptimeMs": 752043775.4287084,
+                "headersUptimeMs": 752043817.69875,
+                "firstBodyUptimeMs": 752043817.984125,
+                "completedUptimeMs": 752046485.035125,
+                "startedEpochMs": 1796118219217.252,
+                "responseEpochMs": 1796118219259.455,
+                "bytesReceived": 1048576,
+                "statusCode": 206,
+                "errorCode": 0,
+                "purpose": "playback",
+                "playbackAtStart": true,
+                "transactions": [
+                  {
+                    "requestToResponseMs": 41.37301445007324,
+                    "responseBodyMs": 2667.4710512161255,
+                    "requestUptimeMs": 752043775.9868164,
+                    "responseUptimeMs": 752043817.3596191,
+                    "fetchType": 1,
+                    "reusedConnection": true,
+                    "proxyConnection": false,
+                    "protocolName": "http/1.1"
+                  }
+                ]
+              },
+              {
+                "requestId": 6,
+                "attempt": 0,
+                "startOffset": 2097152,
+                "endOffset": 3145728,
+                "queuedUptimeMs": 752046497.838,
+                "startedUptimeMs": 752046497.8434168,
+                "headersUptimeMs": 752046575.0603334,
+                "firstBodyUptimeMs": 752046575.1394167,
+                "completedUptimeMs": 752048571.7266251,
+                "startedEpochMs": 1796118221939.6382,
+                "responseEpochMs": 1796118222016.818,
+                "bytesReceived": 786432,
+                "statusCode": 206,
+                "errorCode": 999,
+                "purpose": "playback",
+                "playbackAtStart": true,
+                "transactions": [
+                  {
+                    "requestToResponseMs": 76.68495178222656,
+                    "requestUptimeMs": 752046498.2553711,
+                    "responseUptimeMs": 752046574.9401855,
+                    "fetchType": 1,
+                    "reusedConnection": true,
+                    "proxyConnection": false,
+                    "protocolName": "http/1.1"
+                  }
+                ]
+              }
+            ],
+            "cacheScope": "memory_and_disk"
+          },
+          "rssBytes": 554270720
+        },
+        "serverAfterClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 3,
+          "completed": 2,
+          "cancelled": 1,
+          "bytes": 2883584,
+          "heldHeaders": 0,
+          "heldBody": 1,
+          "maxActive": 1,
+          "events": [
+            {
+              "start": 0,
+              "end": 1048576,
+              "sent": 1048576,
+              "headersMs": 0,
+              "completedMs": 6815
+            },
+            {
+              "start": 1048576,
+              "end": 2097152,
+              "sent": 1048576,
+              "headersMs": 0,
+              "completedMs": 2757
+            },
+            {
+              "start": 2097152,
+              "end": 3145728,
+              "sent": 786432,
+              "headersMs": 0,
+              "cancelledMs": 2056
+            }
+          ]
+        },
+        "finalClose": {}
+      }
+    ]
+  },
+  "unit": {
+    "passed": 62,
+    "newCacheTests": 10,
+    "log": "example/build/demo/batch51-evidence/single-unit-final.log"
+  },
+  "analysis": {
+    "root": "passed",
+    "example": "passed"
+  },
+  "coreAudit": {
+    "total": 104,
+    "unchanged": 103,
+    "changed": [
+      "lib/src/cache_adapter.dart"
+    ]
+  },
+  "demos": [
+    {
+      "platform": "ios",
+      "build": 2029,
+      "artifact": "example/build/demo/brighton-housebell-single-ios-simulator-2029.zip",
+      "sha256": "18e7e94a1cb7763a2676f49bb542b7a7bb3e6d1ddbe17c9722048e89ba730970",
+      "bytes": 53568010,
+      "ordinaryMain": true,
+      "portraitScreenshot": "example/build/demo/batch51-evidence/ios-demo-2029-13s.png",
+      "observedCacheState": "NOT_CACHED",
+      "initialized": true,
+      "playing": true,
+      "interpretation": "13-second screenshot, not startup latency or five-video matrix"
+    },
+    {
+      "platform": "android",
+      "build": 2029,
+      "artifact": "example/build/demo/brighton-housebell-single-android-debug-2029.apk",
+      "sha256": "37cfd0409df17c8e6f20f6b835ae3d42ff57da8389c50e89b26f22d024d53101",
+      "bytes": 87332363,
+      "ordinaryMain": true,
+      "portraitScreenshot": "example/build/demo/batch51-evidence/android-demo-2029-13s.png",
+      "observedCacheState": "NOT_CACHED",
+      "initialized": true,
+      "playing": true,
+      "interpretation": "13-second screenshot, not startup latency or five-video matrix"
+    }
+  ],
+  "evidenceNotes": [
+    "Cache status observations are not native first-frame latency or public P95.",
+    "Original server range arrays are cumulative, not per-case CDN billable traffic.",
+    "Operations contain video-raster digests, not saved offline screenshots.",
+    "Simulator tests are not real-device acceptance."
+  ],
+  "retainedFailuresAndRejectedWork": [
+    {
+      "log": "android-cache-operations-initial-failure.log",
+      "classification": "rejected MiB candidate; decimal MB correction retained"
+    },
+    {
+      "log": "cache-unit-queue-observer-too-early.log",
+      "classification": "test observer read async queue too early; bounded wait corrected"
+    },
+    {
+      "log": "cache-unit-fixture-teardown-failure.log",
+      "classification": "fake-file test cleanup corrected"
+    },
+    {
+      "log": "ios-cache-nonrange-aborted.log",
+      "classification": "aborted no-Range legacy proxy probe; separate compatibility issue remains open"
+    },
+    {
+      "log": "android-emulator.log",
+      "classification": "host disk threshold prevented first boot; rebuildable cache cleanup only"
+    }
+  ],
+  "remainingOpen": [
+    "Historical public-source ~15-second stall and slow seek not located or closed by this fix.",
+    "Legacy iOS proxy generic GET without Range remains uncorrected; Range GET and native playback passed.",
+    "Real devices, Singapore complete-body path and long-term system-resource profiling still pending.",
+    "HLS and non-MP4 behavior unchanged; no new acceptance claimed."
+  ]
+}

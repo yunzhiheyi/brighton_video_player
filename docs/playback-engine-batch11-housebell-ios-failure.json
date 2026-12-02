@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "platform": "ios",
+  "sourcePage": "https://www.housebell.com/property/video",
+  "planned": 15,
+  "rows": [
+    {
+      "index": 0,
+      "resourceDigest": "9389ca4b6f0086dd5f9b54512348f29fbe94add688ede5d7f4dbdfd7f5ad6828",
+      "passed": false,
+      "failureType": "StateError",
+      "native": {
+        "generation": 3,
+        "activePlayerId": null,
+        "audioOwnerPlayerId": null,
+        "playingIntent": true,
+        "foreground": true,
+        "allowL3": true,
+        "droppedEvents": 0,
+        "pendingPlayerId": null,
+        "preparingPlayerId": null,
+        "preparedPlayerId": null,
+        "preparedTargetMs": null,
+        "preparedReady": false,
+        "players": [],
+        "events": [
+          {
+            "type": "intent",
+            "generation": 1,
+            "nativeUptimeMs": 558868439.3310833
+          },
+          {
+            "type": "enrolled",
+            "generation": 1,
+            "playerId": 2,
+            "nativeUptimeMs": 558868461.6007917
+          },
+          {
+            "type": "take_started",
+            "generation": 3,
+            "playerId": 2,
+            "textureId": 1,
+            "level": "cold",
+            "nativeUptimeMs": 558872091.83725
+          },
+          {
+            "type": "rolled_back",
+            "generation": 3,
+            "playerId": 2,
+            "positionMs": 0,
+            "coldSampleCount": 0,
+            "coldFirstPTS": null,
+            "timeControlStatus": 2,
+            "nativeUptimeMs": 558874093.2429584,
+            "reason": "output_not_consumed"
+          },
+          {
+            "type": "retired",
+            "generation": 3,
+            "playerId": 2,
+            "nativeUptimeMs": 558874094.7088751
+          }
+        ]
+      }
+    }
+  ],
+  "visibleFrameAcceptance": "not_evaluated",
+  "physicalDeviceAcceptance": false,
+  "performanceAcceptance": false,
+  "passed": 0,
+  "failed": 1,
+  "notRun": 14,
+  "swipedUpAndDown": false,
+  "textureMovesWithPage": false,
+  "portrait": true,
+  "releasedBeforeReturn": true
+}

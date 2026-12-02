@@ -1,0 +1,144 @@
+{
+  "date": "2026-11-29",
+  "selectedActivationCancelledByPrediction": {
+    "planned": 15,
+    "passed": 4,
+    "failed": 1,
+    "notRun": 10,
+    "nativeTail": [
+      {
+        "type": "intent",
+        "generation": 18,
+        "controlRevision": 0,
+        "nativeUptimeMs": 169105,
+        "playing": true
+      },
+      {
+        "type": "enrolled",
+        "generation": 18,
+        "controlRevision": 0,
+        "playerId": 8,
+        "nativeUptimeMs": 169135
+      },
+      {
+        "type": "intent",
+        "generation": 19,
+        "controlRevision": 0,
+        "nativeUptimeMs": 169272,
+        "playing": true
+      },
+      {
+        "type": "retired",
+        "generation": 19,
+        "controlRevision": 0,
+        "playerId": 8,
+        "nativeUptimeMs": 175078
+      },
+      {
+        "type": "intent",
+        "generation": 20,
+        "controlRevision": 0,
+        "nativeUptimeMs": 175181,
+        "playing": true
+      },
+      {
+        "type": "intent",
+        "generation": 21,
+        "controlRevision": 0,
+        "nativeUptimeMs": 175304,
+        "playing": true
+      },
+      {
+        "type": "enrolled",
+        "generation": 21,
+        "controlRevision": 0,
+        "playerId": 9,
+        "nativeUptimeMs": 175319
+      },
+      {
+        "type": "prepared",
+        "outcome": "ready",
+        "generation": 22,
+        "controlRevision": 0,
+        "playerId": 9,
+        "textureId": 7,
+        "resourceDigest": "917225b4d4551b37e2413b1989c33944c431f62192abdeda1298d380e9776915",
+        "targetMs": 0,
+        "playWhenReady": false,
+        "volume": 0.0,
+        "level": "l3_renderer_surface",
+        "nativeUptimeMs": 179975,
+        "surfaceGeneration": 1,
+        "outputEpoch": 1,
+        "surfaceAvailable": true,
+        "metadata": {
+          "evidence": "video_frame_about_to_render",
+          "ptsMs": 0.0,
+          "nativeUptimeMs": 179751,
+          "outputEpoch": 1,
+          "surfaceGeneration": 1
+        },
+        "renderer": {
+          "evidence": "rendered_first_frame",
+          "nativeUptimeMs": 179754,
+          "outputEpoch": 1,
+          "surfaceGeneration": 1
+        }
+      }
+    ],
+    "fix": "selection gates prediction, stale selection cannot unlock a newer selection"
+  },
+  "highBitrateProgressFailure": {
+    "planned": 15,
+    "passed": 8,
+    "failed": 1,
+    "notRun": 6,
+    "index": 8,
+    "nativeAdvanceMs": 37,
+    "nativePlayers": [
+      {
+        "playerId": 12,
+        "textureId": 10,
+        "resourceDigest": "c5d93d903b082dfde6b95fb296baee6b6e9afe59040be49546c231aadd8c4790",
+        "targetMs": 0,
+        "playWhenReady": true,
+        "isPlaying": false,
+        "playbackState": 2,
+        "bufferedPositionMs": 304,
+        "bufferedDurationMs": 86,
+        "volume": 1.0,
+        "disposed": false,
+        "positionMs": 217,
+        "surfaceGeneration": 1,
+        "outputEpoch": 1,
+        "surfaceAvailable": true,
+        "metadata": {
+          "evidence": "video_frame_about_to_render",
+          "ptsMs": 0.0,
+          "nativeUptimeMs": 136987,
+          "outputEpoch": 1,
+          "surfaceGeneration": 1
+        },
+        "renderer": {
+          "evidence": "rendered_first_frame",
+          "nativeUptimeMs": 136987,
+          "outputEpoch": 1,
+          "surfaceGeneration": 1
+        }
+      }
+    ],
+    "fix": "time minimum takes priority over soft byte target; 1s playback/rebuffer, 1.5s minimum buffer"
+  },
+  "disposedViewFailure": {
+    "scope": "Debug Android data fallback and budget reduction",
+    "failure": "VideoPlayerController used after dispose while release was awaiting completion",
+    "fix": "clear published displayed/active/standby references before awaiting disposal, preserve release barrier"
+  },
+  "buildEnvironmentFailure": {
+    "scope": "one Debug regression build",
+    "failure": "compressDebugAssets: No space left on device",
+    "action": "removed only regenerable build caches; preserved source, reports and delivery packages"
+  },
+  "iosRealSourceFailure": "playback-engine-batch11-housebell-ios-failure.json",
+  "scope": "early attempts and fixes; final success requires final raw reports and independent checks"
+}

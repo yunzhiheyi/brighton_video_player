@@ -1,0 +1,32 @@
+{
+  "rangeInitialRun": {
+    "passed": 8,
+    "failed": 1,
+    "reason": "missing IOS_RANGE_PREROLL=true demo entry flag; expected button absent",
+    "finalRunPassed": 9,
+    "productPlaybackFailure": false
+  },
+  "initialNewTransportCheck": {
+    "reason": "test incorrectly expected full requested payload in one incremental callback",
+    "correction": "accumulate all callback bytes and validate complete payload on completion",
+    "productChangedForFailure": false
+  },
+  "playbackAssertionsWeakened": false,
+  "logs": [
+    {
+      "path": "/private/tmp/brighton-batch26/range.log",
+      "bytes": 78345,
+      "sha256": "dae687d73a80ca7bf302c01708c1254d6de18421dc088fc9af16f10cf9ddeae8"
+    },
+    {
+      "path": "/private/tmp/brighton-batch26/startup-window-initial-failure.log",
+      "bytes": 1147,
+      "sha256": "8b5303ee073b9139a12cd713f9d11786c7c012f46a35e0be4d4255b80642e6c0"
+    },
+    {
+      "path": "/private/tmp/brighton-batch26/startup-contract-debug.log",
+      "bytes": 1080,
+      "sha256": "94421e219a27170d772da5c4380ecc412dec1ac1c16373450f242d31e604d3dd"
+    }
+  ]
+}

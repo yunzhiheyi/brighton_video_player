@@ -1,0 +1,28 @@
+{
+  "checksPassed": true,
+  "route": "android_native_feed",
+  "planned": 3,
+  "passed": 3,
+  "observations": [
+    {
+      "scenario": "prediction",
+      "latestSettledMs": 273,
+      "cancelToReleaseMs": 11
+    },
+    {
+      "scenario": "selection",
+      "latestSettledMs": 272,
+      "cancelToReleaseMs": 2
+    },
+    {
+      "scenario": "pause",
+      "latestSettledMs": 73,
+      "cancelToReleaseMs": 3
+    }
+  ],
+  "maxNativePlayers": 2,
+  "maxPendingWork": 1,
+  "timingScope": "controlled_loopback_origin_with_three_second_header_delay",
+  "physicalDeviceAcceptance": false,
+  "visibleFrameAcceptance": "not_evaluated"
+}

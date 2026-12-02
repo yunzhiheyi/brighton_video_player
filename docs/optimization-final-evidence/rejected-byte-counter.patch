@@ -1,0 +1,87 @@
+--- lib/src/engine/span_cache.dart
++++ lib/src/engine/span_cache.dart
+@@ -57,8 +57,19 @@
+   Future<void>? _ready;
+   Future<void> _writes = Future.value();
+   int _tick = 0;
+-  int get storedBytes =>
+-      _entries.values.fold(0, (sum, entry) => sum + entry.length);
++  int _storedBytes = 0;
++  int get storedBytes => _storedBytes;
++
++  void _putEntry(_Entry entry) {
++    final old = _entries[entry.fileName];
++    _entries[entry.fileName] = entry;
++    _storedBytes += entry.length - (old?.length ?? 0);
++  }
++
++  void _removeEntry(String fileName) {
++    final old = _entries.remove(fileName);
++    if (old != null) _storedBytes -= old.length;
++  }
+   int get entryCount => _entries.length;
+ 
+   Future<void> _init() => _ready ??= _loadIndex();
+@@ -68,7 +79,7 @@
+     final limit = maxSpanBytes;
+     final (entries, quarantined) = await _scanIndexInBackground(path, limit);
+     _quarantined.addAll(quarantined);
+-    _entries.addAll(entries);
++    for (final entry in entries.values) { _putEntry(entry); }
+     for (final entry in entries.values) {
+       _tick = max(_tick, entry.lastUse);
+     }
+@@ -145,7 +156,7 @@
+       } on MediaAccessExpired {
+         rethrow;
+       } catch (_) {
+-        _entries.remove(entry.fileName);
++        _removeEntry(entry.fileName);
+         await _delete(entry);
+       } finally {
+         _pins.remove(entry.fileName);
+@@ -221,7 +232,7 @@
+         await _delete(entry);
+         return;
+       }
+-      _entries[entry.fileName] = entry;
++      _putEntry(entry);
+       final superseded = _entries.values
+           .where(
+             (old) =>
+@@ -234,7 +245,7 @@
+           )
+           .toList();
+       for (final old in superseded) {
+-        _entries.remove(old.fileName);
++        _removeEntry(old.fileName);
+         await _delete(old);
+       }
+       await _prune();
+@@ -262,7 +273,7 @@
+     for (final entry
+         in _entries.values.where((e) => e.key == key.digest).toList()) {
+       if (_pins.contains(entry.fileName)) continue;
+-      _entries.remove(entry.fileName);
++      _removeEntry(entry.fileName);
+       await _delete(entry);
+     }
+   }
+@@ -273,7 +284,7 @@
+     await _writes;
+     for (final entry
+         in _entries.values.where((e) => e.key == key.digest).toList()) {
+-      _entries.remove(entry.fileName);
++      _removeEntry(entry.fileName);
+       await _delete(entry);
+     }
+   }
+@@ -286,7 +297,7 @@
+       if (storedBytes <= maxStorageBytes && _entries.length <= maxEntries) {
+         break;
+       }
+-      _entries.remove(entry.fileName);
++      _removeEntry(entry.fileName);
+       await _delete(entry);
+     }
+   }

@@ -1,0 +1,75 @@
+{
+  "scenario": "distant_byte_head",
+  "platform": "ios",
+  "upstreamHeaderDelayMs": 3000,
+  "bytesPerHead": 262144,
+  "passed": false,
+  "error": "Expected: <true>\n  Actual: <false>\n",
+  "diagnostics": {
+    "schema": 1,
+    "route": "ios_native_feed",
+    "events": [
+      {
+        "type": "prepared",
+        "outcome": "ready",
+        "generation": 2,
+        "playerId": 1,
+        "textureId": 0,
+        "resourceDigest": "7c7ce28fe74b401f29dec6394a1c0a5f1cecd0a63bfe3e7de6aa22c4fe63d61d",
+        "targetMs": 0,
+        "rate": 0.0,
+        "muted": true,
+        "level": "cold",
+        "evidence": "source_ready_not_output"
+      },
+      {
+        "type": "activation",
+        "timingMs": {
+          "queueWait": 1,
+          "sourceSetup": 1020,
+          "prepare": 30,
+          "handoff": 2014,
+          "cleanup": 18,
+          "total": 3083
+        },
+        "path": "cold",
+        "outcome": "rolled_back",
+        "generation": 3,
+        "activePlayerId": null,
+        "reason": "output_not_consumed"
+      }
+    ],
+    "pendingWorkCount": 0,
+    "maxPlayers": 3,
+    "droppedEvents": 0,
+    "native": {
+      "generation": 1,
+      "activePlayerId": null,
+      "audioOwnerPlayerId": null,
+      "playingIntent": true,
+      "foreground": true,
+      "allowL3": true,
+      "droppedEvents": 0,
+      "pendingPlayerId": null,
+      "preparingPlayerId": null,
+      "preparedPlayerId": null,
+      "preparedTargetMs": null,
+      "preparedReady": false,
+      "maxPlayers": 3,
+      "mayWarmDeep": true,
+      "preparedSlots": [],
+      "players": [],
+      "events": [
+        {
+          "type": "intent",
+          "generation": 1,
+          "nativeUptimeMs": 581622181.8433334
+        }
+      ]
+    },
+    "visibleFrameAcceptance": "not_evaluated",
+    "physicalDeviceAcceptance": false,
+    "cacheScope": "process_memory_only"
+  },
+  "closed": true
+}

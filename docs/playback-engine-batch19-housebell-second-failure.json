@@ -1,0 +1,202 @@
+{
+  "scenario": "tail_and_full_reverse",
+  "platform": "ios",
+  "passed": false,
+  "realHousebell": true,
+  "cacheCase": "batch19-housebell-b",
+  "pid": 4834,
+  "rows": [],
+  "requests": [
+    {
+      "refresh": true,
+      "cursor": null,
+      "tailCheck": false
+    }
+  ],
+  "error": "Expected: true\n  Actual: <false>\n",
+  "scroll": {
+    "page": 0.0,
+    "pixels": 0.0,
+    "max": 12236.0,
+    "scrolling": false
+  },
+  "failure": {
+    "schema": 1,
+    "route": "ios_native_feed",
+    "events": [
+      {
+        "type": "source_initialized",
+        "resourceDigest": "0a88f0b0e27d50b0605e1d8d789ae9bc8ab4389a2f65d7f61fd4520f9b7c1aba",
+        "registerMs": 11,
+        "initializeMs": 5600
+      },
+      {
+        "type": "prepared",
+        "outcome": "ready",
+        "generation": 2,
+        "playerId": 1,
+        "textureId": 0,
+        "resourceDigest": "0a88f0b0e27d50b0605e1d8d789ae9bc8ab4389a2f65d7f61fd4520f9b7c1aba",
+        "targetMs": 0,
+        "rate": 0.0,
+        "muted": true,
+        "level": "cold",
+        "evidence": "source_ready_not_output"
+      },
+      {
+        "type": "activation",
+        "timingMs": {
+          "queueWait": 1,
+          "sourceSetup": 5615,
+          "prepare": 703,
+          "handoff": 76,
+          "cleanup": 0,
+          "total": 6395
+        },
+        "path": "cold",
+        "outcome": "committed",
+        "generation": 3,
+        "playerId": 1,
+        "textureId": 0,
+        "resourceDigest": "0a88f0b0e27d50b0605e1d8d789ae9bc8ab4389a2f65d7f61fd4520f9b7c1aba",
+        "targetMs": 0,
+        "ptsMs": 0.0,
+        "level": "cold",
+        "oldStopped": true,
+        "playingIntent": true,
+        "audioOwnerPlayerId": 1,
+        "evidence": "cold_texture_buffer_provided",
+        "capturedUptimeMs": 590580780.4464583,
+        "providedUptimeMs": 590580850.6640418
+      }
+    ],
+    "pendingWorkCount": 0,
+    "maxPlayers": 3,
+    "droppedEvents": 0,
+    "native": {
+      "generation": 6,
+      "activePlayerId": 1,
+      "audioOwnerPlayerId": 1,
+      "playingIntent": true,
+      "foreground": true,
+      "allowL3": true,
+      "droppedEvents": 0,
+      "pendingPlayerId": null,
+      "preparingPlayerId": null,
+      "preparedPlayerId": null,
+      "preparedTargetMs": null,
+      "preparedReady": false,
+      "maxPlayers": 3,
+      "mayWarmDeep": true,
+      "mayPrefetchData": false,
+      "dataBuffer": {
+        "allowed": false,
+        "bufferedAheadMs": 1208.3333333333333,
+        "highMs": 5000.0,
+        "lowMs": 1500.0
+      },
+      "preparedSlots": [],
+      "players": [
+        {
+          "initListenerMs": 61.99991668108851,
+          "initMetadataMs": 4831.357916700654,
+          "initItemReadyMs": 5407.868250040337,
+          "initOutputMs": 5408.069833414629,
+          "initCompleteMs": 5408.36862497963,
+          "playerId": 1,
+          "textureId": 0,
+          "resourceDigest": "0a88f0b0e27d50b0605e1d8d789ae9bc8ab4389a2f65d7f61fd4520f9b7c1aba",
+          "rate": 1.0,
+          "muted": false,
+          "disposed": false,
+          "positionMs": 0,
+          "timeControlStatus": 2,
+          "bufferedAheadMs": 1208.3333333333333,
+          "waitingToMinimizeStalls": false,
+          "bufferEmpty": false
+        }
+      ],
+      "events": [
+        {
+          "type": "intent",
+          "generation": 1,
+          "nativeUptimeMs": 590574463.7220417
+        },
+        {
+          "type": "enrolled",
+          "generation": 1,
+          "playerId": 1,
+          "nativeUptimeMs": 590574724.4440417
+        },
+        {
+          "type": "cold_buffer_ready",
+          "generation": 2,
+          "playerId": 1,
+          "bufferedAheadMs": 708.3333333333334,
+          "nativeUptimeMs": 590580780.5224583
+        },
+        {
+          "type": "take_started",
+          "generation": 3,
+          "playerId": 1,
+          "textureId": 0,
+          "level": "cold",
+          "nativeUptimeMs": 590580786.9844166
+        },
+        {
+          "type": "committed",
+          "outcome": "committed",
+          "generation": 3,
+          "playerId": 1,
+          "textureId": 0,
+          "resourceDigest": "0a88f0b0e27d50b0605e1d8d789ae9bc8ab4389a2f65d7f61fd4520f9b7c1aba",
+          "targetMs": 0,
+          "ptsMs": 0.0,
+          "level": "cold",
+          "oldStopped": true,
+          "playingIntent": true,
+          "audioOwnerPlayerId": 1,
+          "evidence": "cold_texture_buffer_provided",
+          "capturedUptimeMs": 590580780.4464583,
+          "providedUptimeMs": 590580850.6640418,
+          "nativeUptimeMs": 590580855.6771251
+        },
+        {
+          "type": "intent",
+          "generation": 4,
+          "nativeUptimeMs": 590580986.8123751
+        },
+        {
+          "type": "intent",
+          "generation": 5,
+          "nativeUptimeMs": 590581492.1543751
+        },
+        {
+          "type": "intent",
+          "generation": 6,
+          "nativeUptimeMs": 590581998.9060833
+        }
+      ]
+    },
+    "visibleFrameAcceptance": "not_evaluated",
+    "physicalDeviceAcceptance": false,
+    "cacheScope": "memory_and_disk",
+    "dataHeads": [],
+    "selectedRecoveryAttempts": 0,
+    "dataPreload": {
+      "busy": false,
+      "maxHeadsPerWindow": 3,
+      "completed": [],
+      "failed": []
+    },
+    "feedData": {
+      "items": 15,
+      "index": 0,
+      "hasMore": false,
+      "refreshing": false,
+      "loadingMore": false,
+      "pageFailed": false
+    }
+  },
+  "closed": true
+}

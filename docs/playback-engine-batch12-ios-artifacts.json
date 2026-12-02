@@ -1,0 +1,296 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "scope": "ios_housebell_cold_start_followup",
+  "repositoryHead": "f7af6a7b918ef64d7d49fb80067413a234c8eea5",
+  "worktreeDirtyBeforeBatch": true,
+  "simulator": {
+    "device": "iPhone 18 Pro",
+    "runtime": "iOS 27.0",
+    "mode": "debug",
+    "portrait": true,
+    "minimumIOS": "15.0"
+  },
+  "defines": {
+    "IOS_NATIVE_FEED": true,
+    "DEMO_START_FEED": true
+  },
+  "sourceConfiguration": {
+    "path": "housebell-samples.local.json",
+    "sha256": "f258f7af5ad7e57c7292100b42126c5b0be9669769f7b212bc7ce771340111c2",
+    "originalUrlsETagsAndLengthsUnchanged": 15
+  },
+  "validation": {
+    "flutterUnitTests": 246,
+    "rootTests": 158,
+    "demoTests": 88,
+    "httpChecks": 16,
+    "pythonTests": 71,
+    "iosNativeFeedTests": 12,
+    "iosRangePrerollTests": 9,
+    "iosFrameRegressionTests": 2,
+    "routeNativeChecks": {
+      "direct": 10,
+      "rangeProxy": 10,
+      "legacyProxy": 10
+    },
+    "coldStartTests": 3,
+    "rotationSourceColdTests": 3,
+    "swiftRangePolicyGroups": 10,
+    "swiftPreparedTextureRotationGroups": 7,
+    "swiftFrameProbe": true,
+    "housebellSequences": [
+      {
+        "planned": 15,
+        "passed": 15,
+        "failed": 0,
+        "notRun": 0,
+        "retainedL3Takes": 11,
+        "report": "docs/playback-engine-batch12-housebell-ios.json"
+      },
+      {
+        "planned": 15,
+        "passed": 15,
+        "failed": 0,
+        "notRun": 0,
+        "retainedL3Takes": 11,
+        "report": "docs/playback-engine-batch12-housebell-ios-recorded.json"
+      }
+    ],
+    "simulatorBuild": true,
+    "unsignedDeviceProfileBuild": true,
+    "physicalDeviceAcceptance": false,
+    "performanceAcceptance": false,
+    "visibleFrameAcceptance": "not_evaluated",
+    "observedFirstColdActivationMs": 9810
+  },
+  "binaries": [
+    {
+      "path": "example/build/demo/brighton-player-housebell-ios-portrait-batch12-simulator.zip",
+      "bytes": 53300027,
+      "sha256": "309301413b30ac170e2e569d4b93128e2b348eb07756dc202fbbf9d9de595c31",
+      "mode": "debug",
+      "entrypoint": "lib/main.dart",
+      "platform": "ios_simulator",
+      "installed": true
+    },
+    {
+      "path": "example/build/demo/brighton-player-housebell-ios-portrait-batch12-profile-unsigned.zip",
+      "bytes": 10209209,
+      "sha256": "36b18f999717d5bb86554d121ffc9a030dc61311109568794537e5027fe54db9",
+      "mode": "profile",
+      "entrypoint": "lib/main.dart",
+      "platform": "ios_device",
+      "signed": false,
+      "deviceRun": false
+    }
+  ],
+  "images": [
+    {
+      "path": "example/build/demo/brighton-housebell-ios-batch12-main-portrait.png",
+      "bytes": 1171512,
+      "sha256": "08a73733b18085e6a4b1505ce193d03424375b42cc920906029e81537788813e",
+      "width": 1206,
+      "height": 2622,
+      "entrypoint": "lib/main.dart"
+    },
+    {
+      "path": "example/build/demo/brighton-housebell-ios-batch12-rotation-portrait.png",
+      "bytes": 1180476,
+      "sha256": "487794dc48b47b3a2c3e38d47dd51a51ede9b8c439a67dffe3bbe12a577633c1",
+      "width": 1206,
+      "height": 2622,
+      "entrypoint": "integration_test/housebell_swipe_test.dart",
+      "sourceIndex": 5
+    }
+  ],
+  "videos": [
+    {
+      "path": "example/build/demo/brighton-housebell-ios-batch12-portrait-swipes-original.mp4",
+      "bytes": 102312848,
+      "sha256": "e3aa3c0e437c68c94afb57e7d18ba2aab5c3edb0ec15e748e539c811154755cf",
+      "metadata": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1206,
+            "height": 2622
+          }
+        ],
+        "format": {
+          "duration": "56.223333"
+        }
+      },
+      "entrypoint": "integration_test/housebell_swipe_test.dart",
+      "capture": "simctl recordVideo",
+      "mode": "debug",
+      "manualRecording": false
+    },
+    {
+      "path": "example/build/demo/brighton-housebell-ios-batch12-portrait-swipes.mp4",
+      "bytes": 5701614,
+      "sha256": "ad431586aafc445ec5b92e4a2c1778a08bda7fba19d45a9dba1610488647e48c",
+      "metadata": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 720,
+            "height": 1566
+          }
+        ],
+        "format": {
+          "duration": "55.976346"
+        }
+      },
+      "entrypoint": "integration_test/housebell_swipe_test.dart",
+      "capture": "simctl recordVideo",
+      "mode": "debug",
+      "manualRecording": false
+    }
+  ],
+  "bundleTree": {
+    "path": "example/build/demo/ios-housebell-batch12/Runner.app",
+    "files": 73,
+    "sha256": "f271354d84f7ec973d001287fbbbe67954581cb6d61dede0ff82d850777d9b4c",
+    "algorithm": "sha256 of sorted relative path + NUL + file sha256 + LF"
+  },
+  "sourceHashes": {
+    "example/integration_test/housebell_swipe_test.dart": "26d4db8aa60c5832a1be6464db475bf526dfe95d6c65de4ed83a65349a960269",
+    "example/integration_test/ios_cold_start_test.dart": "0d2a8f232278573ecf7e3a025230b33e4f9515503eb4c72a6b739bac7756f788",
+    "example/integration_test/ios_native_feed_test.dart": "5ac99e9f15bef65ecd511d3dbcb063c5be7b90194855e736faa066e570b93cd3",
+    "example/integration_test/ios_range_preroll_test.dart": "411177bafff7b9e4d65ef42c4a954579e3ea384f5be6e5c269fb266c453495bb",
+    "example/lib/ios_feed_demo_page.dart": "0ea47ce674993e28d799c41fdd417b1339fda727032f08ff038ea0c42efd93f7",
+    "example/lib/main.dart": "cfda2a37032c1f819c40de97f2d5c1aa22bc2315e73f784a9ec28d848a23edd3",
+    "example/lib/native_feed_pager.dart": "c5fa3eb661cc572e85b787c1a6f067092eac4ebe537484b3988013279037758a",
+    "example/lib/native_feed_preload.dart": "e63f44e7bcd03e2e14f58ab38518c6f988d7f52c3162255a38856c8b89e631e8",
+    "example/test/ios_feed_session_test.dart": "cc0198f81f9d53cfe979ca5f8ca810bbe194dbbe6bc313130163c8b536429f36",
+    "example/test/ios_range_cache_test.dart": "ba8bc1af39779de013368ac77888350ee48721c2051b50709017d09c8cbf9b68",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/AVAssetTrackUtils.swift": "8448dcf2339294f635fffa34af8bdb5ef343904c2fcdcd3f1ae81aaf8bf77309",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/AVFactory.swift": "230cb0240e9185819975729c1d782745799c8c44e4276e5ee5bba0d3bef4672e",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/AssetProvider.swift": "8866b4a44b8e948a2f1284257634f1735eb155efc139cca8ef1a93a4a64471c9",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonAssetLoader.swift": "d1b995b0f5a7cb6494e1c1f7d73737319fb4a2f51219d7c2e20eb6444e2d2bd6",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonFeedCoordinator.swift": "73b4836b550b2a60211acf7fd5a2ee2f831e2f896a7965c7c7fea459dfdf1055",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonFrameProbe.swift": "466bbede59727b488b0a0bcecbe5bfb55bce4358365c098106724fcc3a7fdd00",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonPreparedTexture.swift": "abdbfe82069d222013b1b076b5f87ad9acbdc0b065463e2dad7b638ad1accfe6",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonPreroll.swift": "f28a25e57832d0527e429b0cb72202a233219c8c204f13c15c4315b64343bf99",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonRangeManager.swift": "c87eb1c863a010d85ab7366a6efa1b15bfb34aa5c553c51759ccd155e7ae901b",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonRangePolicy.swift": "4f38e1f3057252d3f24d99271b9476e7355e5df8b9778d5f98043ca827387db0",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/BrightonRangeStore.swift": "d66938c5bca1b83d366399cc0cd4756411246b33b545bee7cc81c9ad80436c5a",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/CoreAnimationDisplayLink.swift": "d463f5f139afab9c4f09ef7eba76c234d298ec517eb8a33855b57a3403f533c6",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/CoreVideoDisplayLink.swift": "ff2a0ac06e57cb36d97d4cc6a8a463932c9c643ce93536e312dd842d9e26671f",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/DisplayLink.swift": "337642a27b622c2d0a37b79504e91f40fe6c33d347de089b266ebce12a47f267",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/EventBridge.swift": "5154e83b69ab34265df99e6f9dca202495a086c0e7e308689fab94976ec077f3",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/FrameUpdater.swift": "9167ad3dfe89faf8f5a46ac2bac8db31be799b29f881705231df97655ce87e17",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/Messages.g.swift": "bca3c9834ec1fda67fd299927337cdf60b94dda75fe287c92d731935653cf295",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/NativeVideoView.swift": "e82c0068ebc77d77f6cd686088d309e49e66d6c9d6e18922aef8c9c17c4b88e9",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/NativeVideoViewFactory.swift": "d622d4a544ab04addada3f28ecc69cf4dad0d14427043df8c5f46dd9b1c23319",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/TextureBasedVideoPlayer.swift": "6965f309fd5eca44d8d82d7e01aa8346a06cee4036f33c10a662eea87f33fd9a",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/VideoEventListener.swift": "b2932701cacb9fb16b142bee4d9e9db4bc7aa374034680e15fb0ae1d83997a1f",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/VideoPlayer.swift": "bade34e904c1c6370dce0d0b7833140b840f44b80d581e5c483646e111278ab8",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/VideoPlayerPlugin.swift": "302679d950105f90e60b47b9d2ed4aab2b0d9ba6740906652d048153cc7b1404",
+    "packages/brighton_native_avfoundation/darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/ViewProvider.swift": "5b8b4d3570914c58b74aafddd21249bb79b3a0a40d5eb8c8c2eaa1fef7700b89",
+    "packages/brighton_native_avfoundation/lib/brighton_native_avfoundation.dart": "d1f6b8ac1989d81c5839f83820ef8274b262d9317c794a4ac4e65fc5b8bc25d8",
+    "packages/brighton_native_avfoundation/lib/feed_session.dart": "558deb647f0b4814d90ab48b12d2515ccb5569c9061a0fee22b8f18699ad2662",
+    "packages/brighton_native_avfoundation/lib/frame_source.dart": "76fd528ce91cd962cc1c71351cc0f8c3c28cc7b3ca91c98bb41e3f0212a5f393",
+    "packages/brighton_native_avfoundation/lib/range_cache.dart": "91181e01dec34e63214a617c98abe5b12c217e10ced95eae9d1aa868284879b8",
+    "packages/brighton_native_avfoundation/lib/src/avfoundation_video_player.dart": "464796c57e998bb2aec09e1dd2caa6a2460499ad7af2c69d5653284a61714841",
+    "packages/brighton_native_avfoundation/lib/src/messages.g.dart": "8c4e093cb8fa3f1414bb3cab232df700627430b157ed9501436a0924864e1441",
+    "packages/brighton_native_avfoundation/pigeons/messages.dart": "357f06003232a9d99b36ad70f08dfdadee0fef17ed3ce3e338ba781d7d707782",
+    "packages/brighton_native_avfoundation/pubspec.yaml": "99f3d531ff2f62ad194d18b782489a9c24b9e7aee98dd017a202d95993ee83c7",
+    "tool/check_ios_range_policy.swift": "1baede7b4e5ea610ce5560508a6960a35051248246982b42cee5c802a6238b14",
+    "tool/check_prepared_texture.swift": "ddde6e01146ba36cf4ea462c6521b53c43f6de810495fff5111689e4458d0d59",
+    "tool/serve_playback_fixtures.py": "c2b6bb6139d0a097f5605778d0cc35d6b0f6d45eef77d823b6b6227e1d2acddb",
+    "tool/summarize_housebell_swipe_report.py": "ef7635a9a556b969fe6af19dfdfeeed9d28cf11ee5d077f6054706bb7da6f9c0",
+    "tool/summarize_ios_feed_report.py": "eb69137f478b792a34da27d00ebbb8ff54bd08c2ec00d1fe49df84e12a30de4f",
+    "tool/summarize_ios_range_report.py": "28d0345cb5fab3267504b5a5429799fa47a3ef7e496f71d80ddae9dd5a39343d"
+  },
+  "reports": [
+    {
+      "path": "docs/playback-engine-batch12-housebell-ios-initial-failure.json",
+      "bytes": 54256,
+      "sha256": "4446163607b487f97ff3d05e94409e60b3b55b45d20fac802638643bdf2b4cce"
+    },
+    {
+      "path": "docs/playback-engine-batch12-housebell-ios-recorded-summary.json",
+      "bytes": 1985,
+      "sha256": "c1f544c02378d6166fbc851e682b95d6abbba14f84026de49076e15b2dfb7b74"
+    },
+    {
+      "path": "docs/playback-engine-batch12-housebell-ios-recorded.json",
+      "bytes": 287347,
+      "sha256": "5954297acce58f04275d46e9edf7392af910708081e437c0f95a01b89745731c"
+    },
+    {
+      "path": "docs/playback-engine-batch12-housebell-ios-summary.json",
+      "bytes": 1983,
+      "sha256": "7cef75564d9a516b14329c6a11cdc7c18c03dc57caab8023c7ac5a1d0a921432"
+    },
+    {
+      "path": "docs/playback-engine-batch12-housebell-ios.json",
+      "bytes": 291359,
+      "sha256": "6a43f66961eb00c5f32e9ff9bee44a84b68b824f3963eb07aaec80757d067292"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-cold-before-fix.json",
+      "bytes": 18090,
+      "sha256": "6dc7b012bf98d6c90f05824430ae3f22b088b05d1616c389b09c33d1c1786e40"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-cold-start-validation.md",
+      "bytes": 8607,
+      "sha256": "90cd00360d6ca41fd016f3955edfd49fa620ece8d1f2454ad2f0a7ee63312b78"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-cold-start.json",
+      "bytes": 63358,
+      "sha256": "63f002d69c861543463f2ee749497ec186b20ab158824ad114a0f7f7e54f3dad"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-feed-regression-summary.json",
+      "bytes": 567,
+      "sha256": "44125eddde84d3c9006efd82bca4e017e79818175ef89214cbb8a7e1a2279556"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-feed-regression.json",
+      "bytes": 269513,
+      "sha256": "f8a895c2693e30f9b638e46000b660cb3df80da087c79411c6d9ae0b87cf8c46"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-frame-regression-summary.json",
+      "bytes": 2777,
+      "sha256": "8b8dd057e97450b5255cb69c263b95884bd0dbcb5fe7a17b17138fc1f98dd589"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-frame-regression.json",
+      "bytes": 65596,
+      "sha256": "86941940c786e49f57e357b72e6cea8129b04a4d17712d4ff17e9af549ef5b84"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-range-regression-summary.json",
+      "bytes": 532,
+      "sha256": "01b0095de641e1924ae1d01fdf87abeeebf391122f0bd2512d6e779640151203"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-range-regression.json",
+      "bytes": 16102,
+      "sha256": "dcf8acfb8e7d95dc0511cea38f45245e21e1924212118ed2044882647fb17e75"
+    },
+    {
+      "path": "docs/playback-engine-batch12-ios-rotation-regression.json",
+      "bytes": 35877,
+      "sha256": "2df3adc9579410280e6729d2471f9c92ccbc58db827159658e6b3c0a2f748846"
+    }
+  ],
+  "remaining": [
+    "first public-network cold-start latency",
+    "weak-network and repeated fast gestures",
+    "long-running looping and resource pressure",
+    "physical devices and acoustic audio",
+    "OS-visible target frames",
+    "business A/B and release performance gates"
+  ]
+}

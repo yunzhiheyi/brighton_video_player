@@ -1,0 +1,875 @@
+{
+  "batch": 56,
+  "date": "2026-12-01",
+  "scope": "Single-player completion command ordering, outward error redaction, immutable Feed metadata snapshots; no swipe performance test or CDN latency claims",
+  "before": {
+    "eofUnitCases": 8,
+    "eofUnitFailed": 6,
+    "eofCloseControlsPassed": 2,
+    "newRedactionAndSnapshotCasesFailed": 4,
+    "iosControlledReplayFailed": 1,
+    "oldReplayOracleFalsePass": true
+  },
+  "after": {
+    "rootTestsPassed": 264,
+    "exampleTestsPassed": 128,
+    "newUnitCases": 20,
+    "eofRegressionCasesPassed": 10,
+    "iosIntegrationPassed": 3,
+    "iosIntegrationFailed": 0,
+    "rootAnalysis": "passed",
+    "exampleAnalysis": "passed"
+  },
+  "integration": [
+    {
+      "log": "example/build/demo/batch56-evidence/ios-eof-gated-before.log",
+      "result": {
+        "platform": "ios",
+        "scenario": "operations",
+        "passed": false,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 193
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 195
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 73
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 192
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 188
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 76
+          }
+        ],
+        "offlineStatsBefore": {
+          "mode": "offline",
+          "heads": 4,
+          "gets": 10,
+          "activeHeads": 0
+        },
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "3b03ed64973d2630909116df2ecc8b7dc8df16fcc2577f9e5677cfb84d887296",
+        "seekVideoRaster": "aa6dfc00a9a4e4f50edd71ae164a39788d022c72dfbb17bd944d4f29c50dce21",
+        "beforeReplay": {
+          "positionMs": 15891,
+          "durationMs": 15967,
+          "playing": false,
+          "buffering": false,
+          "completed": true,
+          "requestedPlaying": true
+        },
+        "replayFailureState": {
+          "nativePositionMs": 15967,
+          "playing": false,
+          "buffering": false,
+          "completed": true,
+          "requestedPlaying": true,
+          "playbackError": "Unknown video error"
+        },
+        "failedRanges": [],
+        "nativeCommands": [
+          {
+            "command": "pause",
+            "ms": 3682
+          },
+          {
+            "command": "seekTo",
+            "ms": 3728,
+            "args": [
+              11975
+            ]
+          },
+          {
+            "command": "pause",
+            "ms": 3823
+          },
+          {
+            "command": "play",
+            "ms": 3839
+          },
+          {
+            "command": "pause",
+            "ms": 7918,
+            "ackHoldMs": 300
+          },
+          {
+            "command": "seekTo",
+            "ms": 7923,
+            "args": [
+              0
+            ]
+          },
+          {
+            "command": "play",
+            "ms": 7965
+          },
+          {
+            "command": "play",
+            "ms": 7966
+          },
+          {
+            "command": "seekTo",
+            "ms": 8221,
+            "args": [
+              15967
+            ]
+          },
+          {
+            "command": "pause",
+            "ms": 8260
+          },
+          {
+            "command": "seekTo",
+            "ms": 8260,
+            "args": [
+              15967
+            ]
+          }
+        ],
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 4,
+          "gets": 10,
+          "activeHeads": 0
+        },
+        "cacheIndexAtClose": 6
+      }
+    },
+    {
+      "log": "example/build/demo/batch56-evidence/ios-eof-gated-after.log",
+      "result": {
+        "platform": "ios",
+        "scenario": "operations",
+        "passed": true,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 193
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 195
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 73
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 192
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 188
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 76
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 1,
+            "completedMs": 194
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 195
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 194
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 74
+          }
+        ],
+        "offlineStatsBefore": {
+          "mode": "offline",
+          "heads": 6,
+          "gets": 15,
+          "activeHeads": 0
+        },
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "3b03ed64973d2630909116df2ecc8b7dc8df16fcc2577f9e5677cfb84d887296",
+        "seekVideoRaster": "aa6dfc00a9a4e4f50edd71ae164a39788d022c72dfbb17bd944d4f29c50dce21",
+        "beforeReplay": {
+          "positionMs": 15884,
+          "durationMs": 15967,
+          "playing": false,
+          "buffering": false,
+          "completed": true,
+          "requestedPlaying": true
+        },
+        "replayVideoRaster": "bc3705b7f58c296394cfff1e6e65bb5cbd977e5dac3793b2ebaa38b5a7943fd2",
+        "replayLaterRaster": "577141a3eca390d321c6491ecb63d2c80f35d4648c8ed50ead20df3af65f7904",
+        "EOFReplay": true,
+        "offlineControllerCacheState": "FULL_CACHED",
+        "oldNativeIDAvailableAfterClose": false,
+        "offlineHeadDelta": 0,
+        "offlineGetDelta": 0,
+        "removeCache": true,
+        "failedRanges": [],
+        "nativeCommands": [
+          {
+            "command": "pause",
+            "ms": 3710
+          },
+          {
+            "command": "seekTo",
+            "ms": 3756,
+            "args": [
+              11975
+            ]
+          },
+          {
+            "command": "pause",
+            "ms": 3852
+          },
+          {
+            "command": "play",
+            "ms": 3867
+          },
+          {
+            "command": "pause",
+            "ms": 7953,
+            "ackHoldMs": 300
+          },
+          {
+            "command": "seekTo",
+            "ms": 8255,
+            "args": [
+              15967
+            ]
+          },
+          {
+            "command": "seekTo",
+            "ms": 8349,
+            "args": [
+              0
+            ]
+          },
+          {
+            "command": "play",
+            "ms": 8357
+          },
+          {
+            "command": "play",
+            "ms": 8358
+          }
+        ],
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 6,
+          "gets": 15,
+          "activeHeads": 0
+        },
+        "cacheIndexAtClose": 0
+      }
+    },
+    {
+      "log": "example/build/demo/batch56-evidence/ios-eof-nominal-after.log",
+      "result": {
+        "platform": "ios",
+        "scenario": "operations",
+        "passed": true,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 193
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 195
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 73
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 192
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 188
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 76
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 1,
+            "completedMs": 194
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 195
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 194
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 74
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 196
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 196
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 192
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 187
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 73
+          }
+        ],
+        "offlineStatsBefore": {
+          "mode": "offline",
+          "heads": 8,
+          "gets": 20,
+          "activeHeads": 0
+        },
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "3b03ed64973d2630909116df2ecc8b7dc8df16fcc2577f9e5677cfb84d887296",
+        "seekVideoRaster": "9efcbce3e5279ccf4a78a13f3c23690276e54a53e798072c7461609ef7cbf631",
+        "beforeReplay": {
+          "positionMs": 15883,
+          "durationMs": 15967,
+          "playing": false,
+          "buffering": false,
+          "completed": true,
+          "requestedPlaying": true
+        },
+        "replayVideoRaster": "bc3705b7f58c296394cfff1e6e65bb5cbd977e5dac3793b2ebaa38b5a7943fd2",
+        "replayLaterRaster": "54cfc59f35ae6210fedec88d021670e5b68e3186d6787915def81402aa7468c3",
+        "EOFReplay": true,
+        "offlineControllerCacheState": "FULL_CACHED",
+        "oldNativeIDAvailableAfterClose": false,
+        "offlineHeadDelta": 0,
+        "offlineGetDelta": 0,
+        "removeCache": true,
+        "failedRanges": [],
+        "nativeCommands": [],
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 8,
+          "gets": 20,
+          "activeHeads": 0
+        },
+        "cacheIndexAtClose": 0
+      }
+    },
+    {
+      "log": "example/build/demo/batch56-evidence/ios-eof-gated600-after.log",
+      "result": {
+        "platform": "ios",
+        "scenario": "operations",
+        "passed": true,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 193
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 195
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 73
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 192
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 188
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 76
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 1,
+            "completedMs": 194
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 195
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 194
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 191
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 74
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 196
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 196
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 192
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 187
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 73
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 1,
+            "completedMs": 190
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 187
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 190
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 188
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 75
+          }
+        ],
+        "offlineStatsBefore": {
+          "mode": "offline",
+          "heads": 10,
+          "gets": 25,
+          "activeHeads": 0
+        },
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "3b03ed64973d2630909116df2ecc8b7dc8df16fcc2577f9e5677cfb84d887296",
+        "seekVideoRaster": "aa6dfc00a9a4e4f50edd71ae164a39788d022c72dfbb17bd944d4f29c50dce21",
+        "beforeReplay": {
+          "positionMs": 15887,
+          "durationMs": 15967,
+          "playing": false,
+          "buffering": false,
+          "completed": true,
+          "requestedPlaying": true
+        },
+        "replayVideoRaster": "bc3705b7f58c296394cfff1e6e65bb5cbd977e5dac3793b2ebaa38b5a7943fd2",
+        "replayLaterRaster": "54cfc59f35ae6210fedec88d021670e5b68e3186d6787915def81402aa7468c3",
+        "EOFReplay": true,
+        "offlineControllerCacheState": "FULL_CACHED",
+        "oldNativeIDAvailableAfterClose": false,
+        "offlineHeadDelta": 0,
+        "offlineGetDelta": 0,
+        "removeCache": true,
+        "failedRanges": [],
+        "nativeCommands": [
+          {
+            "command": "pause",
+            "ms": 3554
+          },
+          {
+            "command": "seekTo",
+            "ms": 3600,
+            "args": [
+              11975
+            ]
+          },
+          {
+            "command": "pause",
+            "ms": 3701
+          },
+          {
+            "command": "play",
+            "ms": 3711
+          },
+          {
+            "command": "pause",
+            "ms": 7799,
+            "ackHoldMs": 600
+          },
+          {
+            "command": "seekTo",
+            "ms": 8403,
+            "args": [
+              15967
+            ]
+          },
+          {
+            "command": "seekTo",
+            "ms": 8483,
+            "args": [
+              0
+            ]
+          },
+          {
+            "command": "play",
+            "ms": 8497
+          },
+          {
+            "command": "play",
+            "ms": 8498
+          }
+        ],
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 10,
+          "gets": 25,
+          "activeHeads": 0
+        },
+        "cacheIndexAtClose": 0
+      }
+    }
+  ],
+  "android": "Not run: existing AVD startup failed, 7372.80 MB userdata required; connected physical device was not used",
+  "limitations": [
+    "iOS Simulator only; no real-device acceptance",
+    "Custom playerFactory instances retain their supplied controller command semantics",
+    "An injected completion-ack delay verifies ordering, not naturally occurring pause latency",
+    "No millisecond startup gain or CDN improvement claimed"
+  ],
+  "demoBuild": 2034
+}

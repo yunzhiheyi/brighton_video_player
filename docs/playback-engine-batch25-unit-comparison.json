@@ -1,0 +1,35 @@
+{
+  "scenario": "interrupted_retry_resume_controls",
+  "baseline": {
+    "planned": 3,
+    "passed": 2,
+    "failed": 1
+  },
+  "candidate": {
+    "planned": 3,
+    "passed": 3,
+    "failed": 0
+  },
+  "cases": [
+    {
+      "failureItem": "a",
+      "baselinePassed": false,
+      "candidatePassed": true,
+      "expectedSelections": 3
+    },
+    {
+      "failureItem": "b",
+      "baselinePassed": true,
+      "candidatePassed": true,
+      "expectedSelections": 2
+    },
+    {
+      "failureItem": "none",
+      "baselinePassed": true,
+      "candidatePassed": true,
+      "expectedSelections": 2
+    }
+  ],
+  "baselineLogSha256": "ba7f80587d18cf3900c50ba80d2d8cdebbdcf3da19736a8815149c8e5f49b419",
+  "candidateLogSha256": "c986cd2c4bda2c62d05c09ae364192c9f2d50b0b1fc88afe9699df2b581c82c1"
+}

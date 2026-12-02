@@ -1,0 +1,530 @@
+{
+  "schema": 1,
+  "route": "ios_resource_loader_preroll",
+  "visibleFrameAcceptance": "not_evaluated",
+  "physicalDeviceAcceptance": false,
+  "coldStreaming": {
+    "stats": {
+      "resourceDigest": "325f67e55c4214bb1118bf93c3ad7503870cd16587c8bf08d2784519e7940713",
+      "totalBytes": 726833,
+      "cachedBytes": 0,
+      "playbackUpstreamBytes": 24576,
+      "prefetchUpstreamBytes": 0,
+      "playbackCachedBytes": 0,
+      "prefetchCachedBytes": 0,
+      "providedBytes": 24578,
+      "playbackSharedBytes": 0,
+      "loadingRequests": 2,
+      "cancelledRequests": 0,
+      "droppedRangeRecords": 0,
+      "playbackHttpRequests": 1,
+      "prefetchHttpRequests": 0,
+      "rangeMimeOverrides": 0,
+      "rangeRecords": [
+        {
+          "startOffset": 0,
+          "endOffset": 2,
+          "respondedBytes": 2,
+          "status": "completed"
+        }
+      ],
+      "cacheScope": "process_memory_only"
+    },
+    "firstTexturePtsMs": 0.0,
+    "firstOutputFrame": {
+      "ticket": 1,
+      "resourceDigest": "325f67e55c4214bb1118bf93c3ad7503870cd16587c8bf08d2784519e7940713",
+      "sessionId": 1,
+      "generation": 1,
+      "operationId": 0,
+      "surfaceGeneration": 1,
+      "ptsMs": 0.0,
+      "nativeUptimeMs": 563546961.8256667,
+      "evidence": "texture_buffer_provided",
+      "visibleFrameEvidence": "unavailable"
+    },
+    "fullObjectNotRequired": true
+  },
+  "gatewayMime": {
+    "unverifiedRejected": true,
+    "crossScopeRejected": true,
+    "corruptPrefixRejectedWithoutCache": true,
+    "accepted": {
+      "resourceDigest": "46cc6bca93973c747cb8cba5a7f82cf7860602b58d27f27b3f517b5418e784ba",
+      "totalBytes": 726833,
+      "cachedBytes": 131072,
+      "playbackUpstreamBytes": 0,
+      "prefetchUpstreamBytes": 131072,
+      "playbackCachedBytes": 0,
+      "prefetchCachedBytes": 0,
+      "providedBytes": 0,
+      "playbackSharedBytes": 0,
+      "loadingRequests": 0,
+      "cancelledRequests": 0,
+      "droppedRangeRecords": 0,
+      "playbackHttpRequests": 0,
+      "prefetchHttpRequests": 2,
+      "rangeMimeOverrides": 1,
+      "rangeRecords": [],
+      "cacheScope": "process_memory_only"
+    }
+  },
+  "prewarmAndRenewedUrl": [
+    {
+      "sampleIndex": 0,
+      "prefetch": {
+        "resourceDigest": "2f5c7e5b28d4f909b276f2cb880e480497dd4b66cfc07cc96160086347b114c2",
+        "totalBytes": 726833,
+        "cachedBytes": 726833,
+        "playbackUpstreamBytes": 0,
+        "prefetchUpstreamBytes": 726833,
+        "playbackCachedBytes": 0,
+        "prefetchCachedBytes": 0,
+        "providedBytes": 0,
+        "playbackSharedBytes": 0,
+        "loadingRequests": 0,
+        "cancelledRequests": 0,
+        "droppedRangeRecords": 0,
+        "playbackHttpRequests": 0,
+        "prefetchHttpRequests": 12,
+        "rangeMimeOverrides": 0,
+        "rangeRecords": [],
+        "cacheScope": "process_memory_only"
+      },
+      "playback": {
+        "resourceDigest": "2f5c7e5b28d4f909b276f2cb880e480497dd4b66cfc07cc96160086347b114c2",
+        "totalBytes": 726833,
+        "cachedBytes": 726833,
+        "playbackUpstreamBytes": 0,
+        "prefetchUpstreamBytes": 0,
+        "playbackCachedBytes": 857907,
+        "prefetchCachedBytes": 0,
+        "providedBytes": 792371,
+        "playbackSharedBytes": 0,
+        "loadingRequests": 3,
+        "cancelledRequests": 1,
+        "droppedRangeRecords": 0,
+        "playbackHttpRequests": 0,
+        "prefetchHttpRequests": 0,
+        "rangeMimeOverrides": 0,
+        "rangeRecords": [
+          {
+            "startOffset": 0,
+            "endOffset": 2,
+            "respondedBytes": 2,
+            "status": "completed"
+          },
+          {
+            "startOffset": 0,
+            "endOffset": 726833,
+            "respondedBytes": 196608,
+            "status": "cancelled"
+          },
+          {
+            "startOffset": 131072,
+            "endOffset": 726833,
+            "respondedBytes": 595761,
+            "status": "completed"
+          }
+        ],
+        "cacheScope": "process_memory_only"
+      },
+      "originRequestsAfterPrefetch": 12,
+      "originRequestsAfterPlayback": 12,
+      "nativeSeekPositionsMs": [
+        2000,
+        6000
+      ],
+      "ptsObservations": 2,
+      "seekFrames": [
+        {
+          "ticket": 5,
+          "resourceDigest": "2f5c7e5b28d4f909b276f2cb880e480497dd4b66cfc07cc96160086347b114c2",
+          "sessionId": 2,
+          "generation": 1,
+          "operationId": 1,
+          "surfaceGeneration": 1,
+          "ptsMs": 2000.0,
+          "targetMs": 2000.0,
+          "nativeUptimeMs": 563548035.8137916,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 7,
+          "resourceDigest": "2f5c7e5b28d4f909b276f2cb880e480497dd4b66cfc07cc96160086347b114c2",
+          "sessionId": 2,
+          "generation": 1,
+          "operationId": 2,
+          "surfaceGeneration": 1,
+          "ptsMs": 6000.0,
+          "targetMs": 6000.0,
+          "nativeUptimeMs": 563548151.6878333,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        }
+      ],
+      "completedFromCache": true,
+      "wrongFrameBindingRejected": true,
+      "preparations": [
+        {
+          "outcome": "ready",
+          "ticket": 1,
+          "revision": 15,
+          "playerId": 2,
+          "resourceDigest": "2f5c7e5b28d4f909b276f2cb880e480497dd4b66cfc07cc96160086347b114c2",
+          "targetMs": 2000,
+          "positionMs": 2000.0,
+          "rate": 0.0,
+          "evidence": "preroll_prepared_not_output"
+        },
+        {
+          "outcome": "ready",
+          "ticket": 2,
+          "revision": 19,
+          "playerId": 2,
+          "resourceDigest": "2f5c7e5b28d4f909b276f2cb880e480497dd4b66cfc07cc96160086347b114c2",
+          "targetMs": 6000,
+          "positionMs": 6000.0,
+          "rate": 0.0,
+          "evidence": "preroll_prepared_not_output"
+        }
+      ],
+      "retainedByEvidence": {
+        "texture_buffer_provided": 3,
+        "video_frame_about_to_render": 0,
+        "rendered_first_frame": 0
+      }
+    },
+    {
+      "sampleIndex": 1,
+      "prefetch": {
+        "resourceDigest": "e8a9171b661f816de97c146820a2309c6e7f5523213f31ed8b6edea69d14f9f3",
+        "totalBytes": 726833,
+        "cachedBytes": 726833,
+        "playbackUpstreamBytes": 0,
+        "prefetchUpstreamBytes": 726833,
+        "playbackCachedBytes": 0,
+        "prefetchCachedBytes": 0,
+        "providedBytes": 0,
+        "playbackSharedBytes": 0,
+        "loadingRequests": 0,
+        "cancelledRequests": 0,
+        "droppedRangeRecords": 0,
+        "playbackHttpRequests": 0,
+        "prefetchHttpRequests": 12,
+        "rangeMimeOverrides": 0,
+        "rangeRecords": [],
+        "cacheScope": "process_memory_only"
+      },
+      "playback": {
+        "resourceDigest": "e8a9171b661f816de97c146820a2309c6e7f5523213f31ed8b6edea69d14f9f3",
+        "totalBytes": 726833,
+        "cachedBytes": 726833,
+        "playbackUpstreamBytes": 0,
+        "prefetchUpstreamBytes": 0,
+        "playbackCachedBytes": 857907,
+        "prefetchCachedBytes": 0,
+        "providedBytes": 792371,
+        "playbackSharedBytes": 0,
+        "loadingRequests": 4,
+        "cancelledRequests": 1,
+        "droppedRangeRecords": 0,
+        "playbackHttpRequests": 0,
+        "prefetchHttpRequests": 0,
+        "rangeMimeOverrides": 0,
+        "rangeRecords": [
+          {
+            "startOffset": 0,
+            "endOffset": 2,
+            "respondedBytes": 2,
+            "status": "completed"
+          },
+          {
+            "startOffset": 0,
+            "endOffset": 726833,
+            "respondedBytes": 131072,
+            "status": "cancelled"
+          },
+          {
+            "startOffset": 720896,
+            "endOffset": 726833,
+            "respondedBytes": 5937,
+            "status": "completed"
+          },
+          {
+            "startOffset": 65536,
+            "endOffset": 720896,
+            "respondedBytes": 655360,
+            "status": "completed"
+          }
+        ],
+        "cacheScope": "process_memory_only"
+      },
+      "originRequestsAfterPrefetch": 12,
+      "originRequestsAfterPlayback": 12,
+      "nativeSeekPositionsMs": [
+        2000,
+        6000
+      ],
+      "ptsObservations": 2,
+      "seekFrames": [
+        {
+          "ticket": 11,
+          "resourceDigest": "e8a9171b661f816de97c146820a2309c6e7f5523213f31ed8b6edea69d14f9f3",
+          "sessionId": 3,
+          "generation": 1,
+          "operationId": 1,
+          "surfaceGeneration": 1,
+          "ptsMs": 2000.0,
+          "targetMs": 2000.0,
+          "nativeUptimeMs": 563551601.1660833,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 13,
+          "resourceDigest": "e8a9171b661f816de97c146820a2309c6e7f5523213f31ed8b6edea69d14f9f3",
+          "sessionId": 3,
+          "generation": 1,
+          "operationId": 2,
+          "surfaceGeneration": 1,
+          "ptsMs": 6000.0,
+          "targetMs": 6000.0,
+          "nativeUptimeMs": 563551717.7739583,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        }
+      ],
+      "completedFromCache": true,
+      "wrongFrameBindingRejected": true,
+      "preparations": [
+        {
+          "outcome": "ready",
+          "ticket": 3,
+          "revision": 16,
+          "playerId": 3,
+          "resourceDigest": "e8a9171b661f816de97c146820a2309c6e7f5523213f31ed8b6edea69d14f9f3",
+          "targetMs": 2000,
+          "positionMs": 2000.0,
+          "rate": 0.0,
+          "evidence": "preroll_prepared_not_output"
+        },
+        {
+          "outcome": "ready",
+          "ticket": 4,
+          "revision": 20,
+          "playerId": 3,
+          "resourceDigest": "e8a9171b661f816de97c146820a2309c6e7f5523213f31ed8b6edea69d14f9f3",
+          "targetMs": 6000,
+          "positionMs": 6000.0,
+          "rate": 0.0,
+          "evidence": "preroll_prepared_not_output"
+        }
+      ],
+      "retainedByEvidence": {
+        "texture_buffer_provided": 3,
+        "video_frame_about_to_render": 0,
+        "rendered_first_frame": 0
+      }
+    }
+  ],
+  "cancelIsolation": {
+    "originMediaRequests": 1,
+    "cancelledTaskRejected": true,
+    "siblingCompleted": true,
+    "siblingStats": {
+      "resourceDigest": "db6ce5b4c54040ea92b43d9bfecf547fba380033fa1cfa7a22466013b38469a2",
+      "totalBytes": 726833,
+      "cachedBytes": 65536,
+      "playbackUpstreamBytes": 0,
+      "prefetchUpstreamBytes": 0,
+      "playbackCachedBytes": 0,
+      "prefetchCachedBytes": 0,
+      "providedBytes": 0,
+      "playbackSharedBytes": 0,
+      "loadingRequests": 0,
+      "cancelledRequests": 0,
+      "droppedRangeRecords": 0,
+      "playbackHttpRequests": 0,
+      "prefetchHttpRequests": 0,
+      "rangeMimeOverrides": 0,
+      "rangeRecords": [],
+      "cacheScope": "process_memory_only"
+    }
+  },
+  "invalidResponses": [
+    {
+      "fault": "wrong_etag",
+      "stats": {
+        "resourceDigest": "a882fc7e05188805fad02b12665fc1f3eb335654bba322130a2a281f02304700",
+        "totalBytes": 726833,
+        "cachedBytes": 0,
+        "playbackUpstreamBytes": 0,
+        "prefetchUpstreamBytes": 0,
+        "playbackCachedBytes": 0,
+        "prefetchCachedBytes": 0,
+        "providedBytes": 0,
+        "playbackSharedBytes": 0,
+        "loadingRequests": 0,
+        "cancelledRequests": 0,
+        "droppedRangeRecords": 0,
+        "playbackHttpRequests": 0,
+        "prefetchHttpRequests": 1,
+        "rangeMimeOverrides": 0,
+        "rangeRecords": [],
+        "cacheScope": "process_memory_only"
+      },
+      "rejected": true
+    },
+    {
+      "fault": "wrong_range",
+      "stats": {
+        "resourceDigest": "be32f4cd6f34b03ca5cac2c0f9ff920c2e85daa056697c310779571889330a07",
+        "totalBytes": 726833,
+        "cachedBytes": 0,
+        "playbackUpstreamBytes": 0,
+        "prefetchUpstreamBytes": 0,
+        "playbackCachedBytes": 0,
+        "prefetchCachedBytes": 0,
+        "providedBytes": 0,
+        "playbackSharedBytes": 0,
+        "loadingRequests": 0,
+        "cancelledRequests": 0,
+        "droppedRangeRecords": 0,
+        "playbackHttpRequests": 0,
+        "prefetchHttpRequests": 1,
+        "rangeMimeOverrides": 0,
+        "rangeRecords": [],
+        "cacheScope": "process_memory_only"
+      },
+      "rejected": true
+    }
+  ],
+  "scopeVersionAndExpiry": {
+    "otherScopeStats": {
+      "resourceDigest": "c6b86dc177f547febb33677f3261dff8c512bf8d4ec8a8cd8096c87ed3c4ca26",
+      "totalBytes": 726833,
+      "cachedBytes": 0,
+      "playbackUpstreamBytes": 0,
+      "prefetchUpstreamBytes": 0,
+      "playbackCachedBytes": 0,
+      "prefetchCachedBytes": 0,
+      "providedBytes": 0,
+      "playbackSharedBytes": 0,
+      "loadingRequests": 0,
+      "cancelledRequests": 0,
+      "droppedRangeRecords": 0,
+      "playbackHttpRequests": 0,
+      "prefetchHttpRequests": 0,
+      "rangeMimeOverrides": 0,
+      "rangeRecords": [],
+      "cacheScope": "process_memory_only"
+    },
+    "otherVersionStats": {
+      "resourceDigest": "2f5c7e5b28d4f909b276f2cb880e480497dd4b66cfc07cc96160086347b114c2",
+      "totalBytes": 726833,
+      "cachedBytes": 0,
+      "playbackUpstreamBytes": 0,
+      "prefetchUpstreamBytes": 0,
+      "playbackCachedBytes": 0,
+      "prefetchCachedBytes": 0,
+      "providedBytes": 0,
+      "playbackSharedBytes": 0,
+      "loadingRequests": 0,
+      "cancelledRequests": 0,
+      "droppedRangeRecords": 0,
+      "playbackHttpRequests": 0,
+      "prefetchHttpRequests": 1,
+      "rangeMimeOverrides": 0,
+      "rangeRecords": [],
+      "cacheScope": "process_memory_only"
+    },
+    "otherScopeCold": true,
+    "otherVersionCold": true,
+    "wrongVersionRejected": true,
+    "nativeExpiredLeaseRejected": true
+  },
+  "prerollInvalidation": {
+    "oldOutcome": "cancelled",
+    "seekInvalidated": true,
+    "oldCancelPreservedNew": true,
+    "cancelInvalidated": true,
+    "playInvalidated": true,
+    "disposeInvalidated": true
+  },
+  "coldRapidSeek": {
+    "positionMs": 2000,
+    "targetFrame": {
+      "ticket": 25,
+      "resourceDigest": "9226cbd11957a4bb52b0c1e93f6b3baecac3fcde5e55417fefae67e7cd692e0d",
+      "sessionId": 5,
+      "generation": 1,
+      "operationId": 2,
+      "surfaceGeneration": 1,
+      "ptsMs": 2000.0,
+      "targetMs": 2000.0,
+      "nativeUptimeMs": 563568286.572,
+      "evidence": "texture_buffer_provided",
+      "visibleFrameEvidence": "unavailable"
+    },
+    "stats": {
+      "resourceDigest": "9226cbd11957a4bb52b0c1e93f6b3baecac3fcde5e55417fefae67e7cd692e0d",
+      "totalBytes": 726833,
+      "cachedBytes": 0,
+      "playbackUpstreamBytes": 372736,
+      "prefetchUpstreamBytes": 0,
+      "playbackCachedBytes": 0,
+      "prefetchCachedBytes": 0,
+      "providedBytes": 229378,
+      "playbackSharedBytes": 0,
+      "loadingRequests": 5,
+      "cancelledRequests": 2,
+      "droppedRangeRecords": 0,
+      "playbackHttpRequests": 1,
+      "prefetchHttpRequests": 0,
+      "rangeMimeOverrides": 0,
+      "rangeRecords": [
+        {
+          "startOffset": 0,
+          "endOffset": 2,
+          "respondedBytes": 2,
+          "status": "completed"
+        },
+        {
+          "startOffset": 0,
+          "endOffset": 726833,
+          "respondedBytes": 20480,
+          "status": "cancelled"
+        },
+        {
+          "startOffset": 163840,
+          "endOffset": 180224,
+          "respondedBytes": 16384,
+          "status": "completed"
+        },
+        {
+          "startOffset": 524288,
+          "endOffset": 726833,
+          "respondedBytes": 0,
+          "status": "cancelled"
+        },
+        {
+          "startOffset": 180224,
+          "endOffset": 726833,
+          "respondedBytes": 192512,
+          "status": "failed",
+          "failureReason": "loader_disposed"
+        }
+      ],
+      "cacheScope": "process_memory_only"
+    },
+    "finalTargetOnly": true
+  },
+  "portraitDemo": {
+    "nativeSeekPositionMs": 6000,
+    "portrait": true,
+    "releaseBeforeReturn": true,
+    "doubleBackHandled": true
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "outcome": "candidate_reverted_no_production_change",
+  "productionBuildNumber": 2011,
+  "normalEntrypoint": "example/lib/main.dart",
+  "demoOrientation": "portraitUp",
+  "allProductionSourcesMatchPriorManifest": true,
+  "productionSourceCount": 102,
+  "priorProductionManifest": "docs/playback-engine-batch21-artifacts.json",
+  "keptChanges": [
+    "example/integration_test/ios_high_rate_supply_test.dart",
+    "tool/create_high_rate_fixture.sh",
+    "tool/serve_playback_fixtures.py"
+  ],
+  "candidate": {
+    "strategy": "one second of average representation bytes, aligned 64KiB, clamped 1–4MiB after duration known",
+    "reverted": true,
+    "controlledPlaybackHttpRequests": [
+      12,
+      5
+    ],
+    "controlledReadyMs": [
+      4711,
+      2449
+    ],
+    "publicBaseline": {
+      "passed": false,
+      "midClipFrameMissing": true
+    },
+    "publicCandidate": {
+      "passed": 1,
+      "failed": 1,
+      "stableBenefitEstablished": false
+    },
+    "reason": "Controlled request reduction did not improve observed playback continuity; the original public source still reproduced missing mid-clip texture frames."
+  },
+  "verificationAfterRevert": {
+    "rootTests": 204,
+    "exampleTests": 113,
+    "pythonTests": 88,
+    "analysis": "no issues",
+    "httpChecks": "passed",
+    "swiftRangePolicyGroups": 11,
+    "swiftDiskFramePriorityTextureChecks": "passed",
+    "newSinglePlayerIntegrationTest": "passed, actual texture receipts around 1s and 2s",
+    "sourceHashesRestored": true,
+    "installedMainDemoVerified": true
+  },
+  "performanceAcceptance": false,
+  "physicalDeviceAcceptance": false,
+  "publicPlaybackIssueResolved": false,
+  "currentLimits": {
+    "playbackWindowBytes": 1048576,
+    "rangeTransportConcurrency": 2,
+    "maxNativePlayers": 3,
+    "rangeMemoryLimitBytes": 33554432,
+    "diskLimitBytes": 268435456
+  },
+  "restoredDemo": {
+    "path": "example/build/demo/brighton-housebell-ios-batch22-restored2011-portrait.png",
+    "sha256": "4ff8c3b7805dd0a1596757d67060d2e5a06853aeff592e040cbc16ef921181f8",
+    "width": 1206,
+    "height": 2622
+  },
+  "verificationFiles": [
+    {
+      "path": "example/integration_test/ios_high_rate_supply_test.dart",
+      "sha256": "d3c8ac798ee7f197844370603458033059f97c11dff920c0229ca83b5daf510f"
+    },
+    {
+      "path": "tool/create_high_rate_fixture.sh",
+      "sha256": "2f433ebf6f29a7d56c57e02dcd37c103b6a22dde44363dff11e89aa8e38c8895"
+    },
+    {
+      "path": "tool/serve_playback_fixtures.py",
+      "sha256": "abe108df111b784453c2ea5870570eca3cf02b6295f2ead2439b4a9f1ddbf748"
+    }
+  ],
+  "evidenceFiles": [
+    {
+      "path": "docs/playback-engine-batch22-high-before.json",
+      "sha256": "e6449e892d4ade9c2049e1f0ba6fc458f7eebe1204a7bccd607a3a766ca50b15"
+    },
+    {
+      "path": "docs/playback-engine-batch22-high-rate-fixture.json",
+      "sha256": "a5707908145139f494f66accaae59848866718828d5cf5e5a90dca0f63814430"
+    },
+    {
+      "path": "docs/playback-engine-batch22-high-verified.json",
+      "sha256": "91abe6992e756cea016b49f9cb15c0f95a5042d6905cee568c60cef6a07f27aa"
+    },
+    {
+      "path": "docs/playback-engine-batch22-high-window-expectation-failure.json",
+      "sha256": "19527dc7b656edb82c73f5cd0eefff2ced2b1164b9b138c88e3c8789e312bb52"
+    },
+    {
+      "path": "docs/playback-engine-batch22-real-after.json",
+      "sha256": "db8020edf30ea99dfd75483df5b0c867b8f934f0424bef1ff8d0c15b5b790ce7"
+    },
+    {
+      "path": "docs/playback-engine-batch22-real-before.json",
+      "sha256": "030f87a93c4b0c8ed92294dbbdcdbae0fe9a06f8332ce968bae26ff91cccf163"
+    },
+    {
+      "path": "docs/playback-engine-batch22-real-repeat-failure.json",
+      "sha256": "b02bb966496077940744970fdfe15c79fa1c5e7a1b5490243a392f96638bfecf"
+    },
+    {
+      "path": "docs/playback-engine-batch22-restored-regression.json",
+      "sha256": "eece0976e5934c59cb93a77bc26a461961543fa4817b2a28719f7a9a7f7bf43f"
+    },
+    {
+      "path": "docs/playback-engine-batch22-source8-layout.json",
+      "sha256": "7f4a738897190fb0d396d32e9291d92328ef26b9987c68869379af4f0975fe16"
+    }
+  ]
+}

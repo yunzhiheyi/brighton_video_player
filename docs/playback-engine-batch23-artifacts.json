@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "date": "2026-11-29",
+  "outcome": "cause_narrowed_candidate_reverted_no_production_change",
+  "productionBuildNumber": 2011,
+  "entrypoint": "example/lib/main.dart",
+  "demoOrientation": "portraitUp",
+  "priorProductionManifest": "docs/playback-engine-batch21-artifacts.json",
+  "allProductionSourcesMatchPriorManifest": true,
+  "productionSourceCount": 102,
+  "finding": "The complete early audio can advance the clock while late video bytes are unavailable. Feed disables automatic waiting; existing buffer recovery only handles rate zero, missing video starvation while rate remains one.",
+  "candidate": {
+    "strategy": "Enable automatic waiting only for granted active playback; leave paused preparation under explicit control",
+    "retained": false,
+    "controlledNearEndFrameAfterClockMs": {
+      "restoredBaseline": 5068,
+      "candidate": 216
+    },
+    "controlledPlayObservationMs": {
+      "restoredBaseline": 7575,
+      "candidate": 9406
+    },
+    "publicCandidate": {
+      "passed": false,
+      "playObservationMs": 20062,
+      "clockPositionMs": 0,
+      "waitingToMinimizeStalls": true
+    },
+    "reasonForRevert": "Public source did not enter normal playback within the unchanged 20-second observation window; improved controlled synchronization did not establish acceptable overall playback."
+  },
+  "keptChanges": [
+    "example/integration_test/ios_frame_supply_diagnosis_test.dart",
+    "tool/serve_playback_fixtures.py"
+  ],
+  "verificationAfterRevert": {
+    "rootTests": 204,
+    "exampleTests": 113,
+    "pythonTests": 88,
+    "httpChecksPassed": 16,
+    "analysis": "no issues",
+    "swiftRangePolicyGroups": 11,
+    "swiftDiskFramePriorityPreparedTextureChecks": "passed",
+    "strictOriginalLocalSupply": "passed, videoAfterClockEndMs=0",
+    "strictOriginalDelayedSupply": "failed as expected, videoAfterClockEndMs=5068; unresolved regression",
+    "productionHashesRestored": true,
+    "installedMainDemoVerified": true
+  },
+  "publicPlaybackIssueResolved": false,
+  "physicalDeviceAcceptance": false,
+  "performanceAcceptance": false,
+  "restoredDemo": {
+    "path": "example/build/demo/brighton-housebell-ios-batch23-restored2011-portrait.png",
+    "sha256": "e3ab2fd8f60b27183dfcacc1ff8e01f5dfded9ce7a3b11f6ff3686c0ade50b95",
+    "width": 1206,
+    "height": 2622
+  },
+  "verificationFiles": [
+    {
+      "path": "example/integration_test/ios_frame_supply_diagnosis_test.dart",
+      "sha256": "96c92258f2ee4561f25b1aed3b9087280146bf29a1d29f78b929d6adb91e95a9"
+    },
+    {
+      "path": "tool/serve_playback_fixtures.py",
+      "sha256": "9fc34e83b7acc6e47b1d23242aa39ad1f38cf82da93fb0f97094c4506cf8af1e"
+    }
+  ],
+  "evidenceFiles": [
+    {
+      "path": "docs/playback-engine-batch23-diagnose-delayed-before.json",
+      "sha256": "4a2ec184868c65778de5ded69204213d47b1e357730898dcca54de6582fcf712"
+    },
+    {
+      "path": "docs/playback-engine-batch23-diagnose-local-before.json",
+      "sha256": "7443435fdd420d9b295cb4d83c983a331822abfa8110ea071a1d1b2191ca76b8"
+    },
+    {
+      "path": "docs/playback-engine-batch23-diagnose-local-restored-strict.json",
+      "sha256": "070245722325f5f60f59840177a2ad04474f13d3ef477fe327f5bf8f3e4878e7"
+    },
+    {
+      "path": "docs/playback-engine-batch23-diagnose-public-auto-wait.json",
+      "sha256": "cbb866309f45b5c209c66877bb9ef8e38dbe613230599d2b45a8ecfcbbe3b5fa"
+    },
+    {
+      "path": "docs/playback-engine-batch23-diagnose-public-before.json",
+      "sha256": "123afa0e710a751f160fea6bc714d72177a7074539a5fafb09512cf54e682991"
+    },
+    {
+      "path": "docs/playback-engine-batch23-diagnose-starved-auto-wait.json",
+      "sha256": "570c62d3649591b93bad530fbdae02cc43d12fc8824d71a1d74d4605d8781d26"
+    },
+    {
+      "path": "docs/playback-engine-batch23-diagnose-starved-before.json",
+      "sha256": "85c286fb985acba46f154e2301619834cf193f574b2496036bec7867c50e4854"
+    },
+    {
+      "path": "docs/playback-engine-batch23-diagnose-starved-restored-strict.json",
+      "sha256": "3587e9b9eb1e281f501414b685208a27bdbf145578df04cf9968870b5d4a6d65"
+    },
+    {
+      "path": "docs/playback-engine-batch23-preliminary-delayed-before.json",
+      "sha256": "bb6b02d5dc3aec7f124d731a5a898d862390a0f31176c5b16d335fa447983905"
+    },
+    {
+      "path": "docs/playback-engine-batch23-preliminary-local-before.json",
+      "sha256": "b1481bb48ef67f3e7e8e5fcf1508502e338a52029bd9f2ba9c6ff16253b37aa9"
+    },
+    {
+      "path": "docs/playback-engine-batch23-source8-verified.json",
+      "sha256": "2670a995606c163e44772481e4352344eec7fff27ce051502746b5bce82bab6f"
+    }
+  ],
+  "rawCheckLogSha256": "c86323cd349218ffaf32bd4b1251d71af8bf5096629070bd487e0bab1abb36a2"
+}

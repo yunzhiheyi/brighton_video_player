@@ -1,0 +1,23 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:convert';
+import '/tmp/brighton-final-opt-baseline/lib/src/engine/span_cache.dart' as old;
+import '/tmp/brighton-final-opt-baseline/lib/src/engine/resource.dart' as oldr;
+import '/tmp/brighton-final-opt-baseline/lib/src/engine/range_protocol.dart' as oldp;
+import '/Users/hejun/Desktop/workspace/brighton_video_player/brighton_video_player/lib/src/engine/span_cache.dart' as next;
+import '/Users/hejun/Desktop/workspace/brighton_video_player/brighton_video_player/lib/src/engine/resource.dart' as nextr;
+int sink=0;
+Future<void> main() async {
+ final root=await Directory.systemTemp.createTemp('brighton-bench-storage-');
+ try {
+ final cache=old.FileSpanCache(root);
+ final source=oldr.MediaSource(key:oldr.ResourceKey(tenant:'bench',permissionScope:'user',contentId:'v',assetVersion:'1'),uri:Uri.parse('https://cdn.example/v'),expectedETag:'"v1"');
+ for(var i=0;i<128;i++) {await cache.commit(source,oldp.RangeResponseInfo(range:oldr.ByteRange(i,i+1),totalLength:128,rangeIgnored:false,etag:'"v1"',mimeType:'video/mp4'),Uint8List.fromList([i]));}
+ final updated=next.FileSpanCache(root);
+ await updated.read(nextr.MediaSource(key:nextr.ResourceKey(tenant:'bench',permissionScope:'user',contentId:'v',assetVersion:'1'),uri:source.uri,expectedETag:'"v1"'),nextr.ByteRange(0,1));
+ final times=<String,List<int>>{'before':[],'after':[]};
+ for(var run=0;run<7;run++){for(final name in times.keys){final watch=Stopwatch()..start();for(var i=0;i<10000;i++){sink+=name=='before'?cache.storedBytes:updated.storedBytes;}times[name]!.add(watch.elapsedMicroseconds);}}
+ for(final v in times.values){v.sort();}
+ print(jsonEncode({'storedBytesReads':10000,'spans':128,'beforeMedianUs':times['before']![3],'afterMedianUs':times['after']![3],'sink':sink,'scope':'host getter microbenchmark; excludes media IO'}));
+ } finally {await root.delete(recursive:true);}
+}

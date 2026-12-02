@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-29",
+  "suite": "ios_frame_regression_test.dart",
+  "initialRunOutcome": "failed",
+  "plannedTests": 2,
+  "passedTests": 1,
+  "failedTests": 1,
+  "failureCategory": "unhandled_async_cleanup_cancellation",
+  "exceptionType": "RangeRequestCancelled",
+  "reportedAfterTestCompleted": true,
+  "stackFunctions": ["RangeReadLease.cancel", "ProgressiveRead.cancel", "Mp4LoopbackProxy._serve.cancel", "response.done callback"],
+  "correction": "The progressive generator owns its explicit cancellation before teardown can outlive the downstream error handler; unrelated loader cancellation still fails the consumer. Finally uses the disconnect/cancel path before releasing reads.",
+  "finalRunEvidence": "playback-engine-batch10-ios-frame-regression-summary.json"
+}

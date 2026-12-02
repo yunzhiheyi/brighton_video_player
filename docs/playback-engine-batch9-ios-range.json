@@ -1,0 +1,309 @@
+{
+  "schema": 1,
+  "current": {
+    "schema": 1,
+    "evidence": "controller_ready_not_visible_frame",
+    "activations": {
+      "requested": 3,
+      "ready": 3,
+      "cancelled": 0,
+      "failed": 0,
+      "timedOut": 0,
+      "pending": 0,
+      "deactivatedAfterReady": 3,
+      "readyRateAllRequests": 1.0
+    },
+    "controllerReadyLatencyMs": {
+      "scope": "rolling_ready_samples",
+      "sampleCount": 3,
+      "maxSamples": 256,
+      "p50": 7721.168,
+      "p95": 7883.088,
+      "max": 7883.088
+    },
+    "retainedRecords": [
+      {
+        "activationId": 1,
+        "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+        "outcome": "ready",
+        "elapsedMs": 7883.088,
+        "routeAtReady": "direct"
+      },
+      {
+        "activationId": 2,
+        "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+        "outcome": "ready",
+        "elapsedMs": 7721.168,
+        "routeAtReady": "direct"
+      },
+      {
+        "activationId": 3,
+        "resourceDigest": "e64ebe9dcfe45b8d4fa3b0a099509bb36faf1c6df273faedbb95349b5f2396d1",
+        "outcome": "ready",
+        "elapsedMs": 7422.646,
+        "routeAtReady": "direct"
+      }
+    ],
+    "prefetch": {
+      "activations": 3,
+      "completed": 0,
+      "cancelled": 3,
+      "failed": 0,
+      "observedBodyBytes": 98203,
+      "consumedCacheBytes": 0,
+      "networkCostScope": "initiating_prefetch_lease",
+      "cacheConsumptionScope": "shared_loader_reads_matching_current_resource_and_tracked_receipt",
+      "consumptionTrackingTruncated": false,
+      "maxTrackedResources": 32,
+      "maxTrackedRangesPerResource": 128,
+      "evidence": "dart_body_and_cache_reads_not_socket_or_frame_coverage"
+    },
+    "visibleFrameEvidence": "unavailable",
+    "cacheState": "not_reset_by_report",
+    "run": 2,
+    "requestedRoute": "rangeProxy",
+    "sampleCount": 11,
+    "backend": "video_player",
+    "cacheTreatment": "existing_cache_retained",
+    "releaseStatus": "not_requested",
+    "deviceChecks": {
+      "schema": 1,
+      "state": "finished",
+      "sampleCount": 11,
+      "planned": 55,
+      "passed": 8,
+      "failed": 0,
+      "timedOut": 1,
+      "cancelled": 0,
+      "skipped": 0,
+      "notRun": 46,
+      "allChecksPassed": false,
+      "runOutcome": "timedOut",
+      "cancelReason": "operation_timeout",
+      "releaseStatus": "released",
+      "currentSample": 1,
+      "currentCase": null,
+      "positionEvidence": "native_position_query",
+      "timingEvidence": "check_duration_including_polling_not_first_frame_latency",
+      "visibleFrameEvidence": "unavailable",
+      "seekEvidence": "queried_position_only_not_target_frame",
+      "cacheTreatment": "existing_cache_retained_not_a_cold_start",
+      "seekToleranceMs": 200.0,
+      "minimumProgressMs": 120.0,
+      "records": [
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+          "case": "open",
+          "outcome": "passed",
+          "elapsedMs": 9854.81,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 216.0
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+          "case": "replay",
+          "outcome": "passed",
+          "elapsedMs": 355.886,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 220.0
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+          "case": "seek25",
+          "outcome": "passed",
+          "elapsedMs": 2402.049,
+          "routeAtResult": "direct",
+          "requestedPositionMs": 149114.5,
+          "queriedPositionMs": 149114.0,
+          "positionErrorMs": -0.5
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+          "case": "seek75",
+          "outcome": "passed",
+          "elapsedMs": 2001.003,
+          "routeAtResult": "direct",
+          "requestedPositionMs": 447343.5,
+          "queriedPositionMs": 447343.0,
+          "positionErrorMs": -0.5
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+          "case": "reopen",
+          "outcome": "passed",
+          "elapsedMs": 9805.98,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 147.0
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "e64ebe9dcfe45b8d4fa3b0a099509bb36faf1c6df273faedbb95349b5f2396d1",
+          "case": "open",
+          "outcome": "passed",
+          "elapsedMs": 9907.15,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 221.0
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "e64ebe9dcfe45b8d4fa3b0a099509bb36faf1c6df273faedbb95349b5f2396d1",
+          "case": "replay",
+          "outcome": "passed",
+          "elapsedMs": 274.425,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 122.0
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "e64ebe9dcfe45b8d4fa3b0a099509bb36faf1c6df273faedbb95349b5f2396d1",
+          "case": "seek25",
+          "outcome": "passed",
+          "elapsedMs": 2535.01,
+          "routeAtResult": "direct",
+          "requestedPositionMs": 163447.75,
+          "queriedPositionMs": 163447.0,
+          "positionErrorMs": -0.75
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "e64ebe9dcfe45b8d4fa3b0a099509bb36faf1c6df273faedbb95349b5f2396d1",
+          "case": "seek75",
+          "outcome": "timedOut",
+          "elapsedMs": 12004.291,
+          "routeAtResult": "direct",
+          "reason": "operation_timeout"
+        }
+      ]
+    },
+    "rangeDiagnostics": {
+      "scope": "shared_loader_events_observed_during_feed_page_lifetime",
+      "eventCounts": {
+        "queued": 20,
+        "cacheHit": 7,
+        "requestStarted": 13,
+        "headersReceived": 11,
+        "upstreamFirstByte": 11,
+        "upstreamBytes": 843,
+        "consumerFirstByteQueued": 18,
+        "completed": 1,
+        "cancelled": 12,
+        "failed": 0,
+        "cacheReadFailed": 0,
+        "cacheWriteFailed": 0
+      },
+      "failureCounts": {
+        "cancelled": 12,
+        "timeout": 0,
+        "accessExpired": 0,
+        "requestExpired": 0,
+        "representationChanged": 0,
+        "rangeNotSupported": 0,
+        "rangeNotSatisfiable": 0,
+        "protocol": 0,
+        "transport": 0
+      },
+      "evidence": "dart_loader_not_native_frames_or_socket_cost"
+    },
+    "activePlayer": null
+  },
+  "previousRuns": [
+    {
+      "schema": 1,
+      "evidence": "controller_ready_not_visible_frame",
+      "activations": {
+        "requested": 1,
+        "ready": 0,
+        "cancelled": 1,
+        "failed": 0,
+        "timedOut": 0,
+        "pending": 0,
+        "deactivatedAfterReady": 0,
+        "readyRateAllRequests": 0.0
+      },
+      "controllerReadyLatencyMs": {
+        "scope": "rolling_ready_samples",
+        "sampleCount": 0,
+        "maxSamples": 256,
+        "p50": null,
+        "p95": null,
+        "max": null
+      },
+      "retainedRecords": [
+        {
+          "activationId": 1,
+          "resourceDigest": "bc0b5ef4c700b559e3e7afb8e69cf383194378d7ce95ac9e7bb8cf70a43c11e6",
+          "outcome": "cancelled",
+          "elapsedMs": 6740.875,
+          "cancellationReason": "disposed"
+        }
+      ],
+      "prefetch": {
+        "activations": 1,
+        "completed": 0,
+        "cancelled": 1,
+        "failed": 0,
+        "observedBodyBytes": 170627,
+        "consumedCacheBytes": 0,
+        "networkCostScope": "initiating_prefetch_lease",
+        "cacheConsumptionScope": "shared_loader_reads_matching_current_resource_and_tracked_receipt",
+        "consumptionTrackingTruncated": false,
+        "maxTrackedResources": 32,
+        "maxTrackedRangesPerResource": 128,
+        "evidence": "dart_body_and_cache_reads_not_socket_or_frame_coverage"
+      },
+      "visibleFrameEvidence": "unavailable",
+      "cacheState": "not_reset_by_report",
+      "run": 1,
+      "requestedRoute": "rangeProxy",
+      "sampleCount": 11,
+      "backend": "video_player",
+      "cacheTreatment": "existing_cache_retained",
+      "releaseStatus": "released",
+      "deviceChecks": null,
+      "rangeDiagnostics": {
+        "scope": "shared_loader_events_observed_during_feed_page_lifetime",
+        "eventCounts": {
+          "queued": 5,
+          "cacheHit": 2,
+          "requestStarted": 3,
+          "headersReceived": 3,
+          "upstreamFirstByte": 3,
+          "upstreamBytes": 265,
+          "consumerFirstByteQueued": 5,
+          "completed": 0,
+          "cancelled": 3,
+          "failed": 0,
+          "cacheReadFailed": 0,
+          "cacheWriteFailed": 0
+        },
+        "failureCounts": {
+          "cancelled": 3,
+          "timeout": 0,
+          "accessExpired": 0,
+          "requestExpired": 0,
+          "representationChanged": 0,
+          "rangeNotSupported": 0,
+          "rangeNotSatisfiable": 0,
+          "protocol": 0,
+          "transport": 0
+        },
+        "evidence": "dart_loader_not_native_frames_or_socket_cost"
+      },
+      "activePlayer": null
+    }
+  ],
+  "historyRetention": {
+    "maxPreviousRuns": 5,
+    "discardedRuns": 0
+  }
+}

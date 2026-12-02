@@ -1,0 +1,1197 @@
+{
+  "batch": 58,
+  "date": "2026-12-01",
+  "scope": "Explicit MP4 preparation HEAD transport cancellation and per-request client release; playback policy frozen",
+  "productionChangedFiles": [
+    "lib/src/cache_adapter.dart"
+  ],
+  "before": [
+    {
+      "log": "example/build/demo/batch58-evidence/ios-head-before.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "cancel_precache_head",
+        "passed": false,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 1,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 0
+        },
+        "cancelToPreparationDoneMs": 0,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 1,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 0
+        },
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 1,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 0
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/ios-head-before.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "cancel_download_head",
+        "passed": false,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 2,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 1
+        },
+        "cancelToPreparationDoneMs": 0,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 2,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 1
+        },
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 2,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 1
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-head-before.log",
+      "row": {
+        "platform": "android",
+        "scenario": "cancel_precache_head",
+        "passed": false,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 1,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 0
+        },
+        "cancelToPreparationDoneMs": 0,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 1,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 0
+        },
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 1,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 0
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-head-before.log",
+      "row": {
+        "platform": "android",
+        "scenario": "cancel_download_head",
+        "passed": false,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 2,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 1
+        },
+        "cancelToPreparationDoneMs": 0,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 2,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 1
+        },
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 2,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 0,
+          "completedHeads": 1
+        }
+      }
+    }
+  ],
+  "after": [
+    {
+      "log": "example/build/demo/batch58-evidence/ios-head-after.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "cancel_precache_head",
+        "passed": true,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 3,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 1,
+          "completedHeads": 1
+        },
+        "cancelToPreparationDoneMs": 3,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 3,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 2,
+          "completedHeads": 1
+        },
+        "cancelToHeadClosedObservedMs": 4,
+        "headAtClosedObservation": {
+          "mode": "headslow",
+          "heads": 3,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 2,
+          "completedHeads": 1
+        },
+        "lateTasks": [],
+        "getDeltaAfterCancellation": 0,
+        "headDelta": 1,
+        "lateMetadata": false,
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 4,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 2,
+          "completedHeads": 2
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/ios-head-after.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "cancel_download_head",
+        "passed": true,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 2,
+          "completedHeads": 2
+        },
+        "cancelToPreparationDoneMs": 0,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 2
+        },
+        "cancelToHeadClosedObservedMs": 1,
+        "headAtClosedObservation": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 2
+        },
+        "lateTasks": [],
+        "getDeltaAfterCancellation": 0,
+        "headDelta": 1,
+        "lateMetadata": false,
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 6,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 3
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/ios-boundary.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "cancel_queued",
+        "passed": true,
+        "tasksAtReturn": [
+          {
+            "id": "2",
+            "start": 0,
+            "end": 999999,
+            "status": "IDLE",
+            "hasCancelToken": false
+          },
+          {
+            "id": "3",
+            "start": 1000000,
+            "end": 1999999,
+            "status": "IDLE",
+            "hasCancelToken": false
+          }
+        ],
+        "lateTasks": [],
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 0,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 0,
+          "heldHeaders": 0,
+          "heldBody": 0,
+          "maxActive": 0,
+          "events": []
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/ios-boundary.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "cancel_headers",
+        "passed": true,
+        "blocked": {
+          "mode": "headers",
+          "active": 2,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0
+            }
+          ]
+        },
+        "tasksBeforeCancel": [
+          {
+            "id": "18",
+            "start": 0,
+            "end": 999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "19",
+            "start": 1000000,
+            "end": 1999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "20",
+            "start": 2000000,
+            "end": 2999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "21",
+            "start": 3000000,
+            "end": 3999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "22",
+            "start": 4000000,
+            "end": 4370122,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          }
+        ],
+        "cancelToObservationMs": 32,
+        "afterCancelBeforeRelease": {
+          "mode": "headers",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 25
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 25
+            }
+          ]
+        },
+        "lateTasks": [],
+        "afterRelease": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 25
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 25
+            }
+          ]
+        },
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 25
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 25
+            }
+          ]
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/ios-boundary.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "remove_headers",
+        "passed": true,
+        "blocked": {
+          "mode": "headers",
+          "active": 2,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0
+            }
+          ]
+        },
+        "tasksBeforeCancel": [
+          {
+            "id": "37",
+            "start": 0,
+            "end": 999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "38",
+            "start": 1000000,
+            "end": 1999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "39",
+            "start": 2000000,
+            "end": 2999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "40",
+            "start": 3000000,
+            "end": 3999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "41",
+            "start": 4000000,
+            "end": 4370122,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          }
+        ],
+        "cancelToObservationMs": 33,
+        "afterCancelBeforeRelease": {
+          "mode": "headers",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 22
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 24
+            }
+          ]
+        },
+        "lateTasks": [],
+        "afterRelease": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 22
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 24
+            }
+          ]
+        },
+        "metadataAfterRemove": false,
+        "cachedAfterRemove": false,
+        "hintAfterRemove": false,
+        "controllerCacheState": "NOT_CACHED",
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 22
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 24
+            }
+          ]
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/ios-offline.log",
+      "row": {
+        "platform": "ios",
+        "scenario": "operations",
+        "passed": true,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 1,
+            "completedMs": 191
+          },
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 190
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0,
+            "completedMs": 71
+          }
+        ],
+        "offlineStatsBefore": {
+          "mode": "offline",
+          "heads": 14,
+          "gets": 9,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 11
+        },
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "b3d4cc7c116cdc695b2d7ac838a5eebc42aefc6c472427c9ea7c03009b04f8c8",
+        "seekVideoRaster": "aa6dfc00a9a4e4f50edd71ae164a39788d022c72dfbb17bd944d4f29c50dce21",
+        "beforeReplay": {
+          "positionMs": 15967,
+          "durationMs": 15967,
+          "playing": false,
+          "buffering": false,
+          "completed": true,
+          "requestedPlaying": true
+        },
+        "replayVideoRaster": "a6c65293e0b62f2469e576d4444a6a34676ef19c304281e8fb3d074c183618bf",
+        "replayLaterRaster": "4644f18cb06cf8e64470746407fe74c7be332782dd36c1f45a7e40a2f1263ee3",
+        "EOFReplay": true,
+        "offlineControllerCacheState": "FULL_CACHED",
+        "oldNativeIDAvailableAfterClose": false,
+        "offlineHeadDelta": 0,
+        "offlineGetDelta": 0,
+        "removeCache": true,
+        "failedRanges": [],
+        "nativeCommands": [],
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 14,
+          "gets": 9,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 11
+        },
+        "cacheIndexAtClose": 0
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-head-after.log",
+      "row": {
+        "platform": "android",
+        "scenario": "cancel_precache_head",
+        "passed": true,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 3,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 1,
+          "completedHeads": 1
+        },
+        "cancelToPreparationDoneMs": 6,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 3,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 2,
+          "completedHeads": 1
+        },
+        "cancelToHeadClosedObservedMs": 10,
+        "headAtClosedObservation": {
+          "mode": "headslow",
+          "heads": 3,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 2,
+          "completedHeads": 1
+        },
+        "lateTasks": [],
+        "getDeltaAfterCancellation": 0,
+        "headDelta": 1,
+        "lateMetadata": false,
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 4,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 2,
+          "completedHeads": 2
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-head-after.log",
+      "row": {
+        "platform": "android",
+        "scenario": "cancel_download_head",
+        "passed": true,
+        "blockedHead": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 0,
+          "activeHeads": 1,
+          "cancelledHeads": 2,
+          "completedHeads": 2
+        },
+        "cancelToPreparationDoneMs": 0,
+        "headAtPreparationDone": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 2
+        },
+        "cancelToHeadClosedObservedMs": 2,
+        "headAtClosedObservation": {
+          "mode": "headslow",
+          "heads": 5,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 2
+        },
+        "lateTasks": [],
+        "getDeltaAfterCancellation": 0,
+        "headDelta": 1,
+        "lateMetadata": false,
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "heads": 6,
+          "gets": 0,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 3
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-boundary.log",
+      "row": {
+        "platform": "android",
+        "scenario": "cancel_queued",
+        "passed": true,
+        "tasksAtReturn": [
+          {
+            "id": "2",
+            "start": 0,
+            "end": 999999,
+            "status": "IDLE",
+            "hasCancelToken": false
+          },
+          {
+            "id": "3",
+            "start": 1000000,
+            "end": 1999999,
+            "status": "IDLE",
+            "hasCancelToken": false
+          }
+        ],
+        "lateTasks": [],
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 0,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 0,
+          "heldHeaders": 0,
+          "heldBody": 0,
+          "maxActive": 0,
+          "events": []
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-boundary.log",
+      "row": {
+        "platform": "android",
+        "scenario": "cancel_headers",
+        "passed": true,
+        "blocked": {
+          "mode": "headers",
+          "active": 2,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0
+            }
+          ]
+        },
+        "tasksBeforeCancel": [
+          {
+            "id": "18",
+            "start": 0,
+            "end": 999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "19",
+            "start": 1000000,
+            "end": 1999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "20",
+            "start": 2000000,
+            "end": 2999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "21",
+            "start": 3000000,
+            "end": 3999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "22",
+            "start": 4000000,
+            "end": 4370122,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          }
+        ],
+        "cancelToObservationMs": 45,
+        "afterCancelBeforeRelease": {
+          "mode": "headers",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 50
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 48
+            }
+          ]
+        },
+        "lateTasks": [],
+        "afterRelease": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 50
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 48
+            }
+          ]
+        },
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 50
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 48
+            }
+          ]
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-boundary.log",
+      "row": {
+        "platform": "android",
+        "scenario": "remove_headers",
+        "passed": true,
+        "blocked": {
+          "mode": "headers",
+          "active": 2,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 0,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0
+            }
+          ]
+        },
+        "tasksBeforeCancel": [
+          {
+            "id": "37",
+            "start": 0,
+            "end": 999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "38",
+            "start": 1000000,
+            "end": 1999999,
+            "status": "DOWNLOADING",
+            "hasCancelToken": true
+          },
+          {
+            "id": "39",
+            "start": 2000000,
+            "end": 2999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "40",
+            "start": 3000000,
+            "end": 3999999,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          },
+          {
+            "id": "41",
+            "start": 4000000,
+            "end": 4370122,
+            "status": "PAUSED",
+            "hasCancelToken": false
+          }
+        ],
+        "cancelToObservationMs": 47,
+        "afterCancelBeforeRelease": {
+          "mode": "headers",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 73
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 73
+            }
+          ]
+        },
+        "lateTasks": [],
+        "afterRelease": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 73
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 73
+            }
+          ]
+        },
+        "metadataAfterRemove": false,
+        "cachedAfterRemove": false,
+        "hintAfterRemove": false,
+        "controllerCacheState": "NOT_CACHED",
+        "restartQueuedTasks": 2,
+        "fixtureAtClose": {
+          "mode": "good",
+          "active": 0,
+          "started": 2,
+          "completed": 0,
+          "cancelled": 2,
+          "bytes": 0,
+          "heldHeaders": 2,
+          "heldBody": 0,
+          "maxActive": 2,
+          "events": [
+            {
+              "start": 0,
+              "end": 1000000,
+              "sent": 0,
+              "cancelledMs": 73
+            },
+            {
+              "start": 1000000,
+              "end": 2000000,
+              "sent": 0,
+              "cancelledMs": 73
+            }
+          ]
+        }
+      }
+    },
+    {
+      "log": "example/build/demo/batch58-evidence/android-offline.log",
+      "row": {
+        "platform": "android",
+        "scenario": "operations",
+        "passed": true,
+        "emptyCacheHeadDelta": 0,
+        "prefixCached": true,
+        "fullBeforeBackgroundDownload": false,
+        "fullCached": true,
+        "originRanges": [
+          {
+            "start": 0,
+            "end": 1000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 186
+          },
+          {
+            "start": 1000000,
+            "end": 2000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 196
+          },
+          {
+            "start": 2000000,
+            "end": 3000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 185
+          },
+          {
+            "start": 3000000,
+            "end": 4000000,
+            "sent": 1000000,
+            "headersMs": 0,
+            "completedMs": 193
+          },
+          {
+            "start": 4000000,
+            "end": 4370123,
+            "sent": 370123,
+            "headersMs": 0
+          }
+        ],
+        "offlineStatsBefore": {
+          "mode": "offline",
+          "heads": 14,
+          "gets": 9,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 11
+        },
+        "offlineProxySHA256": "5ef9c6015a83b692677bfecf4cab8622317278a8374ccb5e86098926d3cf7d35",
+        "nativePositiveControl": true,
+        "firstVideoRaster": "73046d7013d1e6de3aebbb77212525d8b54d1cacf13d835cf7125f826514b8ec",
+        "seekVideoRaster": "55b1ea0842479fc01d85976c3d058e0516d365433e32cb4b2d2a3b777011818e",
+        "beforeReplay": {
+          "positionMs": 15967,
+          "durationMs": 15967,
+          "playing": false,
+          "buffering": true,
+          "completed": true,
+          "requestedPlaying": true
+        },
+        "replayVideoRaster": "8e0b577b688d0c37b6e23ec81419d5b7b8089b3c0529c39a0d6a7cf9bebda219",
+        "replayLaterRaster": "2e19e36f5e37f6052af9e370ff6778d340a4020c6ddda5406fba2ca07144da48",
+        "EOFReplay": true,
+        "offlineControllerCacheState": "FULL_CACHED",
+        "oldNativeIDAvailableAfterClose": false,
+        "offlineHeadDelta": 0,
+        "offlineGetDelta": 0,
+        "removeCache": true,
+        "failedRanges": [],
+        "nativeCommands": [],
+        "downloadTasksAtClose": [],
+        "fixtureAtClose": {
+          "mode": "offline",
+          "heads": 14,
+          "gets": 9,
+          "activeHeads": 0,
+          "cancelledHeads": 3,
+          "completedHeads": 11
+        },
+        "cacheIndexAtClose": 0
+      }
+    }
+  ],
+  "validation": {
+    "beforeIntegrationFailed": 4,
+    "afterIntegrationPassed": 12,
+    "newUnitCases": 5,
+    "newUnitBeforeFailed": 4,
+    "newUnitBeforeControlPassed": 1,
+    "rootTestsPassed": 269,
+    "exampleTestsPassed": 128,
+    "pythonTestsPassed": 109,
+    "rootAnalysis": "passed",
+    "exampleAnalysis": "passed"
+  },
+  "limits": [
+    "Loopback original bytes in simulators; closure timings are not startup timings",
+    "No real device, full public-video matrix, long-duration resource or Singapore-egress acceptance",
+    "Non-MP4 SDK preparation and generic no-Range compatibility are unchanged",
+    "HEAD after request arrival only; DNS, connection establishment and TLS cancellation untested"
+  ],
+  "demoBuild": 2035,
+  "freeBytesAfter": 5370187776
+}

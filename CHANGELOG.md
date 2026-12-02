@@ -1,6 +1,61 @@
 # Changelog
 
+- Add reusable vertical Feed view/controller with Flutter overlays, directional scrubbing, refresh and cursor pagination; native three-slot adapters share selection cancellation and bounded supply recovery. See `docs/flutter-feed-integration.md`.
+
 ## Unreleased
+
+- Restore bounded hash-only full-cache routing hints at startup, with a hint-only bootstrap that does not open the proxy. Persist status changes asynchronously and suppress results invalidated by cache removal.
+- Memoize immutable resource identities and request fingerprints; retain the existing span-cache byte accounting after measuring insufficient practical benefit from a mutable counter candidate.
+- Add opt-in rejection of headers on cleartext `MediaSource` URLs and explicit media/redirect hostname allowlists in the internal sample collector. Declare the platform interface used by tests as a dev dependency.
+
+- Add host-provided Feed strings (including accessibility loading text) and error UI builders with existing retry actions. Add configurable error copy and an error builder to `ModernUIDelegate`, preserving Chinese defaults and existing calls.
+
+- Give Android Feed selections the same shared 16-second budget as iOS after first entry, including bounded recovery. Revoke native work before releasing expired candidates, reconcile commits whose replies arrive late, and reject stale preparation results.
+
+- Move span-cache cold index traversal, metadata decoding and orphan cleanup to a background isolate. Keep span validation, quarantine markers and atomic commits.
+- Raise the Android shared disk-cache default to 128 MiB, add configuration before first use, and prefetch contiguous cache holes with one bounded CacheWriter while publishing 64 KiB fragments.
+- Add shared `BoxFit` video layout and invalid-dimension protection to both native Feed adapters. Preserve the host orientation policy by default; supply `restoreOrientations` explicitly to enable player-managed fullscreen rotation or `autoRotate`.
+
+- Abort the default MP4 preparation HEAD on explicit cancellation and release its per-request client on success, failure and Content-Range returns; preserve SDK request settings and existing playback/download policies.
+
+- Wait for the default official player's pending EOF pause/seek chain before applying a user rewind, while preserving newer seek, pause and close operations. Redact outward controller errors and reuse immutable Feed metadata snapshots between updates. Playback and buffering policies remain unchanged.
+
+- Isolate cache-status work across explicit cancellation: allow a new refresh to run independently, and prevent errors from superseded automatic background work from replacing current state. Preserve current errors and playback policies.
+
+- Wake the existing cache scheduler after explicit cancellation releases an occupied download slot; preserve quiet deferred queues when the cancelled URL was inactive. No playback, priority or concurrency policy changes.
+
+- Abort existing cache-download request tokens on explicit URL cancellation, so stalled Range GET response headers do not keep connections alive after cancel/remove. Preserve SDK queue cancellation and playback policies.
+
+- Cancel pending default MP4 precache preparation before a late HEAD can enqueue new work; preserve explicit restart, unrelated URLs and real errors. Already issued SDK HEAD requests finish independently; playback policies remain unchanged.
+
+- Inspect default MP4 cache status locally without remote HEAD requests; validate completed range sizes and clamp new precache tails to match playback cache keys. Preserve real I/O errors and existing download budgets.
+
+- Submit play/pause intent even when buffering makes actual playback stop; expose `isPlayRequested` for Flutter controls, fix double-tap pause during buffering and retain explicit resume and EOF replay. Network/cache/buffer policies are unchanged.
+
+- Restore the official Texture default for single-player output on Android after reproducing PlatformView black video with an unwrapped official player; preserve explicit `viewType` overrides. No buffering or preload policy changes.
+
+- Add negotiated three-slot native Feed pooling with independent neighbour preparation, finite validated range resume and selected-source recovery; preserve complete cache fragments after cancellation and park Android cold output until Flutter attachment.
+
+- Coalesce native Feed selections on both platforms, cancel superseded initialization/preparation/prefetch waits, and retain release and control-command barriers; return iOS native handles before asynchronous metadata setup.
+
+- Fix iOS Housebell cold-start range validation and bounded streaming, preroll selected sources before the texture gate, preserve texture rotation without unnecessary native composition, and recover buffering only under the current Feed play grant.
+
+- Add opt-in Android native Feed with retained ExoPlayer/Surface preparation, separate metadata/renderer/binding evidence, native focus/control-revision handoff and rollback, authorization-expiry stop and portrait demo.
+
+- Add opt-in iOS native Feed decoded-player/texture reuse, generation-fenced audio handoff and rollback, data-only reprepare fallback, and portrait demo integration. Explicit progressive-read cancellation now stays within its generator cleanup boundary.
+
+- Add an opt-in iOS MP4 resource loader with incremental shared ranges, bounded memory cache, independently cancelled subscribers and revision-fenced preroll; preserve portrait and the official default backend.
+- Guard deferred native item initialization after disposal and normalize expected proxy/transport cancellation cleanup.
+
+- Add a separate opt-in Android MP4 native shared cache with authorized version-bound leases, bounded prefetch, actual playback reuse counters, cancellation isolation and a portrait demo.
+- Add an opt-in Android Media3 backend with separate pre-render PTS and no-PTS first-render signals, bounded observation, cancellation isolation and a three-route emulator matrix; keep prepared-source takeover and physical-device acceptance pending.
+- Add an opt-in, namespace-isolated iOS Texture backend with fresh-buffer PTS evidence and session/seek/output-generation filtering; keep visible-frame and full native backend acceptance pending.
+- Keep the demo in portrait, including fullscreen and restoration, and contain video without cropping.
+- Collect optional per-check output frames separately from native position success; bound frame observation and validate exported identities/target timestamps.
+
+- Wait for native release before replacing single-demo samples/routes; prevent handoff after failed, timed-out or abandoned release.
+- Add fixed-category range failure diagnostics, bounded aggregate report counters, report validation and repeatable local MP4 fixtures.
+- Install/run the iOS Simulator demo and pass 30 local native-position checks across three routes; public-network runs still time out or fall back.
 
 - Add cancellable in-app playback checks with native position queries, bounded plans and explicit frame-evidence limits; await activation teardown before reporting release.
 - Migrate the iOS example to UIScene and build Android/iOS Profile artifacts for demo 0.1.1; device playback remains unverified.
@@ -43,3 +98,5 @@
 ## 1.0.0
 
 - Initial release.
+
+- Demo: real Housebell portrait page swipes, selection-before-preload scheduling, looped current playback and disposal-safe view publication. Android Feed fixes previous-output completion invalidation and high-bitrate buffering; real-source Profile/target-frame evidence is recorded in batch 11.

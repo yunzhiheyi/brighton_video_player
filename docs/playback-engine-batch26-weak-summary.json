@@ -1,0 +1,130 @@
+{
+  "comparisons": {
+    "weak-before": {
+      "checksPassed": true,
+      "planned": 3,
+      "passed": 1,
+      "failed": 0,
+      "notRun": 2,
+      "gestures": 20,
+      "maxObservedPlayers": 2,
+      "maxPendingWork": 0,
+      "observations": [
+        {
+          "gestureGapMs": 100,
+          "completedGestures": 20,
+          "finalIndex": 8,
+          "stopToReadyObservationMs": 3783,
+          "nativeAdvanceMs": 563,
+          "actualGapMinMs": 112,
+          "actualGapMaxMs": 118,
+          "activationTimingMs": {
+            "queueWait": 5,
+            "sourceSetup": 1243,
+            "prepare": 2484,
+            "handoff": 23,
+            "cleanup": 0,
+            "total": 3755
+          }
+        }
+      ]
+    },
+    "weak-after": {
+      "checksPassed": true,
+      "planned": 3,
+      "passed": 1,
+      "failed": 0,
+      "notRun": 2,
+      "gestures": 20,
+      "maxObservedPlayers": 3,
+      "maxPendingWork": 0,
+      "observations": [
+        {
+          "gestureGapMs": 100,
+          "completedGestures": 20,
+          "finalIndex": 8,
+          "stopToReadyObservationMs": 2580,
+          "nativeAdvanceMs": 529,
+          "actualGapMinMs": 111,
+          "actualGapMaxMs": 118,
+          "activationTimingMs": {
+            "queueWait": 4,
+            "sourceSetup": 1241,
+            "prepare": 1249,
+            "handoff": 62,
+            "cleanup": 0,
+            "total": 2556
+          }
+        }
+      ]
+    },
+    "weak-verified": {
+      "checksPassed": true,
+      "planned": 3,
+      "passed": 3,
+      "failed": 0,
+      "notRun": 0,
+      "gestures": 60,
+      "maxObservedPlayers": 3,
+      "maxPendingWork": 0,
+      "observations": [
+        {
+          "gestureGapMs": 100,
+          "completedGestures": 20,
+          "finalIndex": 8,
+          "stopToReadyObservationMs": 2564,
+          "nativeAdvanceMs": 540,
+          "actualGapMinMs": 113,
+          "actualGapMaxMs": 119,
+          "activationTimingMs": {
+            "queueWait": 5,
+            "sourceSetup": 1239,
+            "prepare": 1271,
+            "handoff": 22,
+            "cleanup": 0,
+            "total": 2537
+          }
+        },
+        {
+          "gestureGapMs": 200,
+          "completedGestures": 20,
+          "finalIndex": 8,
+          "stopToReadyObservationMs": 327,
+          "nativeAdvanceMs": 532,
+          "actualGapMinMs": 210,
+          "actualGapMaxMs": 222,
+          "activationTimingMs": {
+            "queueWait": 6,
+            "sourceSetup": 1,
+            "prepare": 108,
+            "handoff": 21,
+            "cleanup": 0,
+            "total": 136
+          }
+        },
+        {
+          "gestureGapMs": 300,
+          "completedGestures": 20,
+          "finalIndex": 8,
+          "stopToReadyObservationMs": 329,
+          "nativeAdvanceMs": 514,
+          "actualGapMinMs": 314,
+          "actualGapMaxMs": 325,
+          "activationTimingMs": {
+            "queueWait": 5,
+            "sourceSetup": 1,
+            "prepare": 96,
+            "handoff": 43,
+            "cleanup": 0,
+            "total": 145
+          }
+        }
+      ]
+    }
+  },
+  "sameOriginalClipWith15LogicalIdentities": true,
+  "fixedHeaderDelayMs": 1200,
+  "laterVerifiedGroupsIncludeCache": true,
+  "physicalDeviceAcceptance": false,
+  "performanceAcceptance": false
+}

@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-02",
+  "identity_memoization": {
+    "retained": true,
+    "iterations": 10000,
+    "runs": 7,
+    "median_us_before": 34011,
+    "median_us_after": 29,
+    "scope": "host Dart hot getter microbenchmark; not frame or playback timing"
+  },
+  "storage_byte_counter": {
+    "retained": false,
+    "iterations": 10000,
+    "spans": 128,
+    "median_us_before": 2192,
+    "median_us_after": 13,
+    "reason": "About 0.22 us saved per query in this fixture does not justify extra mutable ledger across deletion paths. No measured playback benefit; reverted span_cache.dart exactly to turn baseline.",
+    "reverted_source_sha256_matches_baseline": true
+  },
+  "tls_candidates": {
+    "retained": false,
+    "server_received_clienthello": true,
+    "observation_ms": 800,
+    "raw_socket_destroy_peer_closed": false,
+    "kill_isolate_peer_closed": false,
+    "scope": "host functional socket cancellation probe, not dual-platform integration or security audit"
+  },
+  "production_head_unchanged": true,
+  "changed_source_paths_this_round": [
+    "lib/src/bootstrap.dart",
+    "lib/src/cache_adapter.dart",
+    "lib/src/engine/resource.dart",
+    "lib/src/playback_hint_store.dart",
+    "test/engine/resource_protocol_test.dart",
+    "test/persistent_cache_hint_test.dart",
+    "test/playback_hint_store_test.dart",
+    "tool/collect_housebell_samples.py",
+    "tool/test_collect_housebell_samples.py",
+    "example/integration_test/optimization_smoke_test.dart"
+  ],
+  "validation": {
+    "root_tests": 288,
+    "example_tests": 136,
+    "http_checks": 16,
+    "python_tests": 111,
+    "root_analyze": "pass",
+    "example_analyze": "pass",
+    "device_test": "APK built successfully; no tests ran. System install confirmation pending, optional attempt cancelled, matching install session abandoned successfully; no temporary app installed.",
+    "format": "pass",
+    "publish_dry_run": {
+      "exit_code": 65,
+      "warnings": [
+        "existing uncommitted git worktree"
+      ],
+      "published": false,
+      "archive_size": "313 KB"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "checksPassed": true,
+  "scenario": "controlled_weak_feed_bursts",
+  "logicalFeedItems": 15,
+  "distinctOriginalMedia": 1,
+  "original": "verified Housebell source index 8",
+  "controlledDelayPerResponseMs": 1200,
+  "plannedGroups": 3,
+  "passedGroups": 3,
+  "gestures": 60,
+  "newTargetOutputs": 3,
+  "preloadReadyWaitMs": 0,
+  "maxNativePlayers": 3,
+  "physicalDeviceAcceptance": false,
+  "performanceAcceptance": false,
+  "observations": [
+    {
+      "gestureGapMs": 100,
+      "actualMinGapMs": 110,
+      "actualMaxGapMs": 117,
+      "stopToReadyObservationMs": 3788
+    },
+    {
+      "gestureGapMs": 200,
+      "actualMinGapMs": 213,
+      "actualMaxGapMs": 218,
+      "stopToReadyObservationMs": 326
+    },
+    {
+      "gestureGapMs": 300,
+      "actualMinGapMs": 306,
+      "actualMaxGapMs": 323,
+      "stopToReadyObservationMs": 383
+    }
+  ]
+}

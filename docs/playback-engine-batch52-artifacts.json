@@ -1,0 +1,266 @@
+{
+  "batch": 52,
+  "date": "2026-12-01",
+  "coreFilesAudited": 104,
+  "unchangedCoreFiles": 103,
+  "productionChangedFiles": [
+    "lib/src/cache_adapter.dart"
+  ],
+  "coreAudit": "example/build/demo/batch52-evidence/core-audit.json",
+  "validation": {
+    "unitPassed": 67,
+    "newUnitRegressions": 5,
+    "cacheAdapterUnitTests": 15,
+    "integrationPassed": 6,
+    "cancelCases": 4,
+    "offlineNativePlaybackCases": 2,
+    "rootAnalysis": "passed",
+    "exampleAnalysis": "passed",
+    "eightCaseWeakPauseIntegration": "not_repeated_this_batch"
+  },
+  "demoBuild": 2030,
+  "oldArtifactsVerifiedUnchanged": {
+    "brighton-housebell-feed-host-ios-simulator-2025.zip": "a9302eedd5273a901c15224015d3f84a278ecd5e371eab3108a00a184d3c3b69",
+    "brighton-housebell-feed-host-android-debug-2025.apk": "0139d17368cfaffcfdc4a96976e193995b740a367b2e328544d6da1e2deec0a0",
+    "brighton-housebell-single-ios-simulator-2026.zip": "c472325eae9bb78a24ab71c9c648ab61ef77a2b148c8573559d0521c73776e1a",
+    "brighton-housebell-single-android-debug-2026.apk": "522259c90de4a3c70afdf234624f97bc5e953c012c013d5302746182f40318a2",
+    "brighton-housebell-single-android-debug-2027.apk": "b9e326e8b4e13fec3c97cccfd50beb57f92bd848f12276fc92097ee9586cb95d",
+    "brighton-housebell-single-ios-simulator-2028.zip": "375fc4e9cf203e035215d3513c06c22be487cb5b9deadf19de672febd67b15ae",
+    "brighton-housebell-single-android-debug-2028.apk": "55bf4294f6e70e9a9087b61846e73ae1fd7b795d2556b427c59febe9f7f01100",
+    "brighton-housebell-single-ios-simulator-2029.zip": "18e7e94a1cb7763a2676f49bb542b7a7bb3e6d1ddbe17c9722048e89ba730970",
+    "brighton-housebell-single-android-debug-2029.apk": "37cfd0409df17c8e6f20f6b835ae3d42ff57da8389c50e89b26f22d024d53101"
+  },
+  "cleanup": "example/build/demo/batch52-evidence/cleanup.json",
+  "artifacts": [
+    {
+      "path": "docs/playback-engine-batch52-cache-cancellation.md",
+      "bytes": 5165,
+      "sha256": "6b303b5c8b47632eb74984beaccbf683f5cb707db03163a501455ba68b680a9c"
+    },
+    {
+      "path": "docs/playback-engine-batch52-cache-results.json",
+      "bytes": 12874,
+      "sha256": "e09f06a71873fb9a74e500f2b66a1545d52818bc7089bb3c38bd590a7c5c1cec"
+    },
+    {
+      "path": "example/build/demo/batch52-single-demo.json",
+      "bytes": 1520,
+      "sha256": "cc4d9907194616ff3f82968c96e2e11159aa74b806314cc15283be318bde9ffc"
+    },
+    {
+      "path": "example/build/demo/brighton-housebell-single-ios-simulator-2030.zip",
+      "bytes": 53572746,
+      "sha256": "aa8ff3374d03e1e296e2b98b2ca96841fb7e2728ca48f5115412cb7ce02793e4"
+    },
+    {
+      "path": "example/build/demo/brighton-housebell-single-android-debug-2030.apk",
+      "bytes": 87335867,
+      "sha256": "c7a06685c6132d73209065706340b5cb6a490c3e77039c4b2c33bf9cc67fe3db"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/all-defines.json",
+      "bytes": 1729,
+      "sha256": "61837ba1c3098bbefe28631b176e2255a4439278de8fd9551d951517c3de353f"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-cache-after.log",
+      "bytes": 3015,
+      "sha256": "6deb5cc3b4d463c55529e6eb873eece1b2c0c0ec48470bd81ba11da67a1db63a"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-cache-fixture.log",
+      "bytes": 44,
+      "sha256": "1974e374f4c12e04d134a288891519e220cdfa3f3d982940246d8629eb427dba"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-defines.json",
+      "bytes": 1729,
+      "sha256": "43504a9d4339979eb9eab6281c89de8acb668ccdf7f8c9e334f70998a68f37c2"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-demo-2030-13s.png",
+      "bytes": 419860,
+      "sha256": "df22c1c71c53ec2b5287eba8175ba9b1f6e4ec7f42703a8f910597f6feaed6a1"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-demo-2030-6s.png",
+      "bytes": 408851,
+      "sha256": "e226b6eb6262ec889e10a1b4a025adc650fbc1127f50e17147cff1cee2bd21eb"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-demo-build.log",
+      "bytes": 2686,
+      "sha256": "0256a5564296f0e9e2dee7e5d4d70d2381509ad46f86f79233fbfe5f6a79462d"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-demo-captures.json",
+      "bytes": 197,
+      "sha256": "d75ae7f24e551520fc936c2f0e69f5063a681a61d210a963b319eaf48c3a59ab"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-demo-install.json",
+      "bytes": 271,
+      "sha256": "d9c7bc6e2a43337102b971e28ee58b26f68c58c24b6b43414f860c6e6866c72f"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/android-emulator.log",
+      "bytes": 9049,
+      "sha256": "8bdf9067f90f5913558fe171d010dcbefb46ff53cbfdf3d114bd1dcd7ca562ad"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/batch52-single-demo.json",
+      "bytes": 1520,
+      "sha256": "cc4d9907194616ff3f82968c96e2e11159aa74b806314cc15283be318bde9ffc"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/before-cache_adapter.dart",
+      "bytes": 11478,
+      "sha256": "785968da9c11f1aac9c97a4fe57ce6404b4877600d653820f0750589b0083f46"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/before-default_cache_adapter_test.dart",
+      "bytes": 7445,
+      "sha256": "86e2eb7523a97d6983bd73e06c0ea5fee1aa8c1a4d476412c6a452581bca812d"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/before-default_cache_test.dart",
+      "bytes": 14204,
+      "sha256": "6ff9f3515aceefee093ab4bc3b7eb04ed9f26067684a7be86144845cac74bc49"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/cache-fixture.log",
+      "bytes": 44,
+      "sha256": "c56257b9037141f5d79cff013eb14562f75ce3ed71c01f0a47d9f34f7c6b72b2"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/cache-unit-after.log",
+      "bytes": 996,
+      "sha256": "e82927abcede7a563b34c70e9995f5f89eb5275b969fa2071a79a51bf2d399c3"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/cancel-defines.json",
+      "bytes": 1701,
+      "sha256": "3616082369b1fafdf9d7d8ece6c055300be48f2bd05eaa43215f2066544b2fb9"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/cancel-head-before.log",
+      "bytes": 2938,
+      "sha256": "d3da5d62252b01bbae121db356de49f0234c03db34f75065ade227e0eddda55e"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/cancel-preparation-fix.patch",
+      "bytes": 4361,
+      "sha256": "ec55fa0741e9fe0670ca0d5b81924f05aa71e2d02225814cfb213959162c6531"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/candidate-cache_adapter.dart",
+      "bytes": 12893,
+      "sha256": "0c2f769016bc04d291881f15c149e62f9db381f996376ee4891d5913d438db79"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/cleanup.json",
+      "bytes": 799,
+      "sha256": "481c39d4d9dd3e6a5976ac8bccef241c8e02824ccce2f564531ecc78ea9118de"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/core-audit.json",
+      "bytes": 32451,
+      "sha256": "aa80097d0b1dbbfb8969170e927a2a3654e7cd161d8a22e336170b6532625a04"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/core-before.json",
+      "bytes": 19654,
+      "sha256": "0f61e156f3f5b00b2e59161a4f6f6d7f8ab0ef81dd04035e4ab3e19437ff4065"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/disk-cleanup.json",
+      "bytes": 3655,
+      "sha256": "f6e029caf7e9392e50141e103af07e4c6862514f6e88aebd3beab3b2345e8e13"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/example-analysis.log",
+      "bytes": 96,
+      "sha256": "c50b3f43bfb3f9039ada58ce06fb613d0f0d7cf81929fecc092d5cf00218164c"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/final-source/example/integration_test/default_cache_test.dart",
+      "bytes": 19546,
+      "sha256": "f704afb0d480f803c159b55ca6791e445696fddad12edd2a5c53d0a333f26eb5"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/final-source/lib/src/cache_adapter.dart",
+      "bytes": 12893,
+      "sha256": "0c2f769016bc04d291881f15c149e62f9db381f996376ee4891d5913d438db79"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/final-source/test/default_cache_adapter_test.dart",
+      "bytes": 12489,
+      "sha256": "343f7c15d69b741270e25e89fd458081831c90e2cb61a0d279f2de38b93f419a"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/ios-cache-after-disk-failure.log",
+      "bytes": 2149,
+      "sha256": "fc4539d2343d6aac42052dbe545dc81eab79c6e82eb992a76e6bd5c72f0eb17e"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/ios-cache-after.log",
+      "bytes": 3393,
+      "sha256": "c22ba7fe9d59fb2a0d42917e1f698dd8926ccd170e7e720668de55d025d22fc3"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/ios-cancel-before.log",
+      "bytes": 6467,
+      "sha256": "700de7fe3fbe60bb0f3e4fa252e0e35b363f09ed36412c947ad9c42030574709"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/ios-demo-2030-13s.png",
+      "bytes": 560165,
+      "sha256": "a36bb739c0ada6f6e127417d10c411f457632a5fc6db7b481b93559820b408c7"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/ios-demo-2030-6s.png",
+      "bytes": 239800,
+      "sha256": "f9389525392503dfb9be5afe66164c67f92774616b396beb6d1dd8947f71695b"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/ios-demo-build.log",
+      "bytes": 1064,
+      "sha256": "f8cd378b1ead444ae82f0ecfac4e9b919f690315f48b7646b6f7a97a5427e817"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/ios-demo-captures.json",
+      "bytes": 189,
+      "sha256": "d6145f5b6fedfee65e7c987a885aadf2a4345ae3f2f0057cfbc1e1b259762631"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/legacy-request-probe.log",
+      "bytes": 312,
+      "sha256": "8710ad676b272bc3507aa31fc6a913c78ce1522af9b75b48ecf53fa2499223ab"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/legacy_request_probe_test.dart",
+      "bytes": 1442,
+      "sha256": "e939709017e309837af4e32e2a880929059b9ccca6ce050e02a2352f93567759"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/old-artifacts-verified.json",
+      "bytes": 1107,
+      "sha256": "06aff79e7df8e82c9077aeef36434998b708867ed08f679a0b9f0ddb784575d3"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/root-analysis.log",
+      "bytes": 96,
+      "sha256": "16549053b62ffcfbad4ad399508eb11b7f8f5cf496e3d625d9750143e2c02661"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/single-unit-final-disk-failure.log",
+      "bytes": 7787,
+      "sha256": "861bcf3620b4c527ea25745087efc196271e6336f32a263add1043fcd6bdeeab"
+    },
+    {
+      "path": "example/build/demo/batch52-evidence/single-unit-final.log",
+      "bytes": 13003,
+      "sha256": "049d41493f046b9de94b2e46ece62048d433088a5b5dfb73ac22ee9bf6da9c04"
+    }
+  ]
+}

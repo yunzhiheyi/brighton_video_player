@@ -1,0 +1,620 @@
+{
+  "schema": 1,
+  "current": {
+    "schema": 1,
+    "evidence": "controller_ready_not_visible_frame",
+    "activations": {
+      "requested": 4,
+      "ready": 4,
+      "cancelled": 0,
+      "failed": 0,
+      "timedOut": 0,
+      "pending": 0,
+      "deactivatedAfterReady": 4,
+      "readyRateAllRequests": 1.0
+    },
+    "controllerReadyLatencyMs": {
+      "scope": "rolling_ready_samples",
+      "sampleCount": 4,
+      "maxSamples": 256,
+      "p50": 38.277,
+      "p95": 98.912,
+      "max": 98.912
+    },
+    "retainedRecords": [
+      {
+        "activationId": 1,
+        "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+        "outcome": "ready",
+        "elapsedMs": 63.503,
+        "routeAtReady": "direct"
+      },
+      {
+        "activationId": 2,
+        "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+        "outcome": "ready",
+        "elapsedMs": 38.277,
+        "routeAtReady": "direct"
+      },
+      {
+        "activationId": 3,
+        "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+        "outcome": "ready",
+        "elapsedMs": 98.912,
+        "routeAtReady": "direct"
+      },
+      {
+        "activationId": 4,
+        "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+        "outcome": "ready",
+        "elapsedMs": 27.682,
+        "routeAtReady": "direct"
+      }
+    ],
+    "prefetch": {
+      "activations": 4,
+      "completed": 0,
+      "cancelled": 0,
+      "failed": 0,
+      "observedBodyBytes": 0,
+      "consumedCacheBytes": 0,
+      "networkCostScope": "initiating_prefetch_lease",
+      "cacheConsumptionScope": "shared_loader_reads_matching_current_resource_and_tracked_receipt",
+      "consumptionTrackingTruncated": false,
+      "maxTrackedResources": 32,
+      "maxTrackedRangesPerResource": 128,
+      "evidence": "dart_body_and_cache_reads_not_socket_or_frame_coverage"
+    },
+    "visibleFrameEvidence": "unavailable",
+    "cacheState": "not_reset_by_report",
+    "run": 2,
+    "requestedRoute": "direct",
+    "sampleCount": 2,
+    "backend": "video_player",
+    "cacheTreatment": "existing_cache_retained",
+    "releaseStatus": "not_requested",
+    "deviceChecks": {
+      "schema": 1,
+      "state": "finished",
+      "sampleCount": 2,
+      "planned": 10,
+      "passed": 10,
+      "failed": 0,
+      "timedOut": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "allChecksPassed": true,
+      "runOutcome": "passed",
+      "cancelReason": null,
+      "releaseStatus": "released",
+      "currentSample": 1,
+      "currentCase": null,
+      "positionEvidence": "native_position_query",
+      "outputFrameObservationEnabled": true,
+      "frameObservationWindowMs": 2000,
+      "timingEvidence": "check_duration_including_polling_not_first_frame_latency",
+      "visibleFrameEvidence": "unavailable",
+      "seekEvidence": "queried_position_plus_per_record_texture_pts_when_observed",
+      "cacheTreatment": "existing_cache_retained_not_a_cold_start",
+      "seekToleranceMs": 200.0,
+      "minimumProgressMs": 120.0,
+      "records": [
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "case": "open",
+          "outcome": "passed",
+          "elapsedMs": 374.756,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 210.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 9,
+            "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+            "sessionId": 3,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 41.667,
+            "nativeUptimeMs": 543362337.1164167,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "case": "replay",
+          "outcome": "passed",
+          "elapsedMs": 259.087,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 129.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 11,
+            "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+            "sessionId": 3,
+            "generation": 1,
+            "operationId": 1,
+            "surfaceGeneration": 1,
+            "ptsMs": 0.0,
+            "targetMs": 0.0,
+            "nativeUptimeMs": 543362566.4772084,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "case": "seek25",
+          "outcome": "passed",
+          "elapsedMs": 152.644,
+          "routeAtResult": "direct",
+          "requestedPositionMs": 2000.0,
+          "queriedPositionMs": 2000.0,
+          "positionErrorMs": 0.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 13,
+            "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+            "sessionId": 3,
+            "generation": 1,
+            "operationId": 2,
+            "surfaceGeneration": 1,
+            "ptsMs": 2000.0,
+            "targetMs": 2000.0,
+            "nativeUptimeMs": 543362826.1015418,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "case": "seek75",
+          "outcome": "passed",
+          "elapsedMs": 120.347,
+          "routeAtResult": "direct",
+          "requestedPositionMs": 6000.0,
+          "queriedPositionMs": 6000.0,
+          "positionErrorMs": 0.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 15,
+            "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+            "sessionId": 3,
+            "generation": 1,
+            "operationId": 3,
+            "surfaceGeneration": 1,
+            "ptsMs": 6000.0,
+            "targetMs": 6000.0,
+            "nativeUptimeMs": 543362946.0301667,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 0,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "case": "reopen",
+          "outcome": "passed",
+          "elapsedMs": 264.457,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 122.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 18,
+            "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+            "sessionId": 4,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 41.667,
+            "nativeUptimeMs": 543363235.2820834,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "case": "open",
+          "outcome": "passed",
+          "elapsedMs": 308.161,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 122.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 21,
+            "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+            "sessionId": 5,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 41.667,
+            "nativeUptimeMs": 543363535.6910834,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "case": "replay",
+          "outcome": "passed",
+          "elapsedMs": 246.58,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 124.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 23,
+            "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+            "sessionId": 5,
+            "generation": 1,
+            "operationId": 1,
+            "surfaceGeneration": 1,
+            "ptsMs": 0.0,
+            "targetMs": 0.0,
+            "nativeUptimeMs": 543363666.008375,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "case": "seek25",
+          "outcome": "passed",
+          "elapsedMs": 140.781,
+          "routeAtResult": "direct",
+          "requestedPositionMs": 2000.0,
+          "queriedPositionMs": 2000.0,
+          "positionErrorMs": 0.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 25,
+            "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+            "sessionId": 5,
+            "generation": 1,
+            "operationId": 2,
+            "surfaceGeneration": 1,
+            "ptsMs": 2000.0,
+            "targetMs": 2000.0,
+            "nativeUptimeMs": 543363909.4152501,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "case": "seek75",
+          "outcome": "passed",
+          "elapsedMs": 105.567,
+          "routeAtResult": "direct",
+          "requestedPositionMs": 6000.0,
+          "queriedPositionMs": 6000.0,
+          "positionErrorMs": 0.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 27,
+            "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+            "sessionId": 5,
+            "generation": 1,
+            "operationId": 3,
+            "surfaceGeneration": 1,
+            "ptsMs": 6000.0,
+            "targetMs": 6000.0,
+            "nativeUptimeMs": 543364028.9990417,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        },
+        {
+          "sampleIndex": 1,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "case": "reopen",
+          "outcome": "passed",
+          "elapsedMs": 341.69,
+          "routeAtResult": "direct",
+          "queriedStartPositionMs": 0.0,
+          "queriedEndPositionMs": 210.0,
+          "frameObservation": "texture_buffer_provided",
+          "outputFrame": {
+            "ticket": 30,
+            "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+            "sessionId": 6,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 0.0,
+            "nativeUptimeMs": 543364189.7804166,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        }
+      ]
+    },
+    "rangeDiagnostics": {
+      "scope": "shared_loader_events_observed_during_feed_page_lifetime",
+      "eventCounts": {
+        "queued": 0,
+        "cacheHit": 0,
+        "requestStarted": 0,
+        "headersReceived": 0,
+        "upstreamFirstByte": 0,
+        "upstreamBytes": 0,
+        "consumerFirstByteQueued": 0,
+        "completed": 0,
+        "cancelled": 0,
+        "failed": 0,
+        "cacheReadFailed": 0,
+        "cacheWriteFailed": 0
+      },
+      "failureCounts": {
+        "cancelled": 0,
+        "timeout": 0,
+        "accessExpired": 0,
+        "requestExpired": 0,
+        "representationChanged": 0,
+        "rangeNotSupported": 0,
+        "rangeNotSatisfiable": 0,
+        "protocol": 0,
+        "transport": 0
+      },
+      "evidence": "dart_loader_not_native_frames_or_socket_cost"
+    },
+    "nativeFrames": {
+      "enabled": true,
+      "scope": "fresh_texture_buffers_after_arm_not_visible_first_frame",
+      "retained": [
+        {
+          "ticket": 9,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "sessionId": 3,
+          "generation": 1,
+          "operationId": 0,
+          "surfaceGeneration": 1,
+          "ptsMs": 41.667,
+          "nativeUptimeMs": 543362337.1164167,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 11,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "sessionId": 3,
+          "generation": 1,
+          "operationId": 1,
+          "surfaceGeneration": 1,
+          "ptsMs": 0.0,
+          "targetMs": 0.0,
+          "nativeUptimeMs": 543362566.4772084,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 13,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "sessionId": 3,
+          "generation": 1,
+          "operationId": 2,
+          "surfaceGeneration": 1,
+          "ptsMs": 2000.0,
+          "targetMs": 2000.0,
+          "nativeUptimeMs": 543362826.1015418,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 15,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "sessionId": 3,
+          "generation": 1,
+          "operationId": 3,
+          "surfaceGeneration": 1,
+          "ptsMs": 6000.0,
+          "targetMs": 6000.0,
+          "nativeUptimeMs": 543362946.0301667,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 18,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "sessionId": 4,
+          "generation": 1,
+          "operationId": 0,
+          "surfaceGeneration": 1,
+          "ptsMs": 41.667,
+          "nativeUptimeMs": 543363235.2820834,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 21,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "sessionId": 5,
+          "generation": 1,
+          "operationId": 0,
+          "surfaceGeneration": 1,
+          "ptsMs": 41.667,
+          "nativeUptimeMs": 543363535.6910834,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 23,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "sessionId": 5,
+          "generation": 1,
+          "operationId": 1,
+          "surfaceGeneration": 1,
+          "ptsMs": 0.0,
+          "targetMs": 0.0,
+          "nativeUptimeMs": 543363666.008375,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 25,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "sessionId": 5,
+          "generation": 1,
+          "operationId": 2,
+          "surfaceGeneration": 1,
+          "ptsMs": 2000.0,
+          "targetMs": 2000.0,
+          "nativeUptimeMs": 543363909.4152501,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 27,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "sessionId": 5,
+          "generation": 1,
+          "operationId": 3,
+          "surfaceGeneration": 1,
+          "ptsMs": 6000.0,
+          "targetMs": 6000.0,
+          "nativeUptimeMs": 543364028.9990417,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        },
+        {
+          "ticket": 30,
+          "resourceDigest": "2420dcf322fa6c1b2245dfa5cf393a22d1084219db2460c8d9206d8267690d03",
+          "sessionId": 6,
+          "generation": 1,
+          "operationId": 0,
+          "surfaceGeneration": 1,
+          "ptsMs": 0.0,
+          "nativeUptimeMs": 543364189.7804166,
+          "evidence": "texture_buffer_provided",
+          "visibleFrameEvidence": "unavailable"
+        }
+      ],
+      "dropped": 0,
+      "visibleFrameEvidence": "unavailable"
+    },
+    "activePlayer": null
+  },
+  "previousRuns": [
+    {
+      "schema": 1,
+      "evidence": "controller_ready_not_visible_frame",
+      "activations": {
+        "requested": 1,
+        "ready": 1,
+        "cancelled": 0,
+        "failed": 0,
+        "timedOut": 0,
+        "pending": 0,
+        "deactivatedAfterReady": 1,
+        "readyRateAllRequests": 1.0
+      },
+      "controllerReadyLatencyMs": {
+        "scope": "rolling_ready_samples",
+        "sampleCount": 1,
+        "maxSamples": 256,
+        "p50": 624.289,
+        "p95": 624.289,
+        "max": 624.289
+      },
+      "retainedRecords": [
+        {
+          "activationId": 1,
+          "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+          "outcome": "ready",
+          "elapsedMs": 624.289,
+          "routeAtReady": "direct"
+        }
+      ],
+      "prefetch": {
+        "activations": 1,
+        "completed": 0,
+        "cancelled": 0,
+        "failed": 0,
+        "observedBodyBytes": 0,
+        "consumedCacheBytes": 0,
+        "networkCostScope": "initiating_prefetch_lease",
+        "cacheConsumptionScope": "shared_loader_reads_matching_current_resource_and_tracked_receipt",
+        "consumptionTrackingTruncated": false,
+        "maxTrackedResources": 32,
+        "maxTrackedRangesPerResource": 128,
+        "evidence": "dart_body_and_cache_reads_not_socket_or_frame_coverage"
+      },
+      "visibleFrameEvidence": "unavailable",
+      "cacheState": "not_reset_by_report",
+      "run": 1,
+      "requestedRoute": "direct",
+      "sampleCount": 2,
+      "backend": "video_player",
+      "cacheTreatment": "existing_cache_retained",
+      "releaseStatus": "released",
+      "deviceChecks": null,
+      "rangeDiagnostics": {
+        "scope": "shared_loader_events_observed_during_feed_page_lifetime",
+        "eventCounts": {
+          "queued": 0,
+          "cacheHit": 0,
+          "requestStarted": 0,
+          "headersReceived": 0,
+          "upstreamFirstByte": 0,
+          "upstreamBytes": 0,
+          "consumerFirstByteQueued": 0,
+          "completed": 0,
+          "cancelled": 0,
+          "failed": 0,
+          "cacheReadFailed": 0,
+          "cacheWriteFailed": 0
+        },
+        "failureCounts": {
+          "cancelled": 0,
+          "timeout": 0,
+          "accessExpired": 0,
+          "requestExpired": 0,
+          "representationChanged": 0,
+          "rangeNotSupported": 0,
+          "rangeNotSatisfiable": 0,
+          "protocol": 0,
+          "transport": 0
+        },
+        "evidence": "dart_loader_not_native_frames_or_socket_cost"
+      },
+      "nativeFrames": {
+        "enabled": true,
+        "scope": "fresh_texture_buffers_after_arm_not_visible_first_frame",
+        "retained": [
+          {
+            "ticket": 5,
+            "resourceDigest": "58f93a9794e35ad4c525d5ea89bd862b1a8dd26f8369cb1ed6dcb4a7707033b8",
+            "sessionId": 2,
+            "generation": 1,
+            "operationId": 0,
+            "surfaceGeneration": 1,
+            "ptsMs": 41.667,
+            "nativeUptimeMs": 543358738.0399168,
+            "evidence": "texture_buffer_provided",
+            "visibleFrameEvidence": "unavailable"
+          }
+        ],
+        "dropped": 0,
+        "visibleFrameEvidence": "unavailable"
+      },
+      "activePlayer": null
+    }
+  ],
+  "historyRetention": {
+    "maxPreviousRuns": 5,
+    "discardedRuns": 0
+  }
+}

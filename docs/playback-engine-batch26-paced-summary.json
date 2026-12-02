@@ -1,0 +1,41 @@
+{
+  "bothFunctionalChecksPassed": true,
+  "observations": {
+    "paced-before": {
+      "readyMs": 9673,
+      "playWallMs": 17085,
+      "videoAfterClockEndMs": 0,
+      "hasPlaybackError": false,
+      "readyPlusPlayWallMs": 26758,
+      "activationTimingMs": {
+        "queueWait": 1,
+        "sourceSetup": 2194,
+        "prepare": 7417,
+        "handoff": 28,
+        "cleanup": 0,
+        "total": 9640
+      }
+    },
+    "paced-after": {
+      "readyMs": 10297,
+      "playWallMs": 14388,
+      "videoAfterClockEndMs": 180,
+      "hasPlaybackError": false,
+      "readyPlusPlayWallMs": 24685,
+      "activationTimingMs": {
+        "queueWait": 1,
+        "sourceSetup": 5293,
+        "prepare": 4945,
+        "handoff": 33,
+        "cleanup": 1,
+        "total": 10273
+      }
+    }
+  },
+  "headerDelayMs": 1200,
+  "bodyBytesPerTick": 65536,
+  "bodyTickMs": 80,
+  "shapingScope": "per response, not a shared link bandwidth cap",
+  "startupBenefitEstablished": false,
+  "physicalDeviceAcceptance": false
+}

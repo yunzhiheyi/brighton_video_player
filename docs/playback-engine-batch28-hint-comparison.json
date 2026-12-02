@@ -1,0 +1,31 @@
+{
+  "outcome": "reverted_no_stable_benefit",
+  "observations": {
+    "h264": {
+      "baselineReadyMs": [
+        2065,
+        2049
+      ],
+      "candidateReadyMs": [
+        2024,
+        2049
+      ],
+      "baselineMedianMs": 2057.0,
+      "candidateMedianMs": 2036.5
+    },
+    "hevc": {
+      "baselineReadyMs": [
+        2063,
+        2041
+      ],
+      "candidateReadyMs": [
+        2047,
+        2062
+      ],
+      "baselineMedianMs": 2052.0,
+      "candidateMedianMs": 2054.5
+    }
+  },
+  "candidateChange": "selected cold initial preferredForwardBufferDuration 2s to existing prepare hint 0.5s earlier",
+  "playbackAssertionsWeakened": false
+}

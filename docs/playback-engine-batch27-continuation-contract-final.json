@@ -1,0 +1,156 @@
+{
+  "cacheOvertakeBytes": 64,
+  "cacheOvertakeMs": 414.9380000308156,
+  "cacheOvertakeSucceeded": true,
+  "continuationReadMs": 1.8381666159257293,
+  "farReadMs": 2.015999983996153,
+  "parkedContinuationBytes": 1048576,
+  "parkedContinuationStable": true,
+  "passed": true,
+  "scenario": "urgent_read_overtakes_background_remainders",
+  "startupStats": {
+    "backgroundYields": 0,
+    "cachedBytes": 5242880,
+    "cacheScope": "memory_and_disk",
+    "cancelledRequests": 0,
+    "diskCachedBytes": 2228224,
+    "diskReadBytes": 0,
+    "diskResidentBytes": 6048010,
+    "droppedRangeRecords": 0,
+    "lastHTTPStatus": 206,
+    "lastTransportError": 0,
+    "loadingRequests": 0,
+    "memoryCachedBytes": 5242880,
+    "peakTransportBufferedBytes": 4194304,
+    "playbackCachedBytes": 0,
+    "playbackHttpRequests": 2,
+    "playbackSharedBytes": 0,
+    "playbackUpstreamBytes": 5242880,
+    "prefetchCachedBytes": 0,
+    "prefetchHttpRequests": 0,
+    "prefetchUpstreamBytes": 0,
+    "providedBytes": 0,
+    "publishedCacheWakeups": 0,
+    "rangeMimeOverrides": 0,
+    "rangeRecords": [],
+    "resourceDigest": "6b3b4dec834987095161fe88454d3b0d524989ab3d2edcb6629e4bd499637789",
+    "startupWindowMaxBytes": 4194304,
+    "startupWindowUses": 1,
+    "totalBytes": 8388608,
+    "transportFirstByteWaitMs": 4,
+    "transportHeaderWaitMs": 4,
+    "transportQueueWaitMs": 0,
+    "transportRetries": 0
+  },
+  "stats": {
+    "backgroundYields": 0,
+    "cachedBytes": 1048576,
+    "cacheScope": "memory_and_disk",
+    "cancelledRequests": 0,
+    "diskCachedBytes": 1048576,
+    "diskReadBytes": 0,
+    "diskResidentBytes": 1314762,
+    "droppedRangeRecords": 0,
+    "lastHTTPStatus": 206,
+    "lastTransportError": 0,
+    "loadingRequests": 0,
+    "memoryCachedBytes": 1048576,
+    "peakTransportBufferedBytes": 1179648,
+    "playbackCachedBytes": 0,
+    "playbackHttpRequests": 1,
+    "playbackSharedBytes": 0,
+    "playbackUpstreamBytes": 1048576,
+    "prefetchCachedBytes": 0,
+    "prefetchHttpRequests": 0,
+    "prefetchUpstreamBytes": 0,
+    "providedBytes": 0,
+    "publishedCacheWakeups": 0,
+    "rangeMimeOverrides": 0,
+    "rangeRecords": [],
+    "resourceDigest": "115dc3606fbf8691fb69f2aefec86f2ecd302362a0502b3a9648bf2c4dc8290f",
+    "totalBytes": 8388608,
+    "transportFirstByteWaitMs": 1,
+    "transportHeaderWaitMs": 1,
+    "transportQueueWaitMs": 3,
+    "transportRetries": 0
+  },
+  "thirdReadMs": 10.016749962233007,
+  "probeRequestBytes": [
+    262144
+  ],
+  "boundedProbe": true,
+  "startupRequestBytes": [
+    4194304,
+    1048576
+  ],
+  "ordinaryRequestBytes": [
+    1048576
+  ],
+  "parkedRequestBytes": [
+    1048576
+  ],
+  "startupRequestRanges": [
+    [
+      1048576,
+      4194304
+    ],
+    [
+      6291456,
+      1048576
+    ]
+  ],
+  "oneShotSelectedStartup": true,
+  "boundedStartupRequestBytes": [
+    1048576,
+    4194304
+  ],
+  "boundedStartupRequestRanges": [
+    [
+      1048576,
+      1048576
+    ],
+    [
+      3145728,
+      4194304
+    ]
+  ],
+  "continuationRecords": [
+    {
+      "case": "continuation",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 630788966.964541,
+      "completedMs": 630791267.8888329
+    },
+    {
+      "case": "continuation",
+      "start": 5242880,
+      "length": 1048576,
+      "requestedMs": 630789655.174791,
+      "completedMs": 630790386.314208
+    },
+    {
+      "case": "park-continuation",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 630791458.121916,
+      "cancelledMs": 630792201.310583
+    },
+    {
+      "case": "park-continuation",
+      "start": 5242880,
+      "length": 1048576,
+      "requestedMs": 630792137.663,
+      "cancelledMs": 630792373.6370829
+    },
+    {
+      "case": "park-shared",
+      "start": 1048576,
+      "length": 4194304,
+      "requestedMs": 630793263.725,
+      "completedMs": 630796549.166
+    }
+  ],
+  "oneOptionalContinuationOverlaps": true,
+  "parkedOwnerDoesNotContinueSharedRead": true
+}
