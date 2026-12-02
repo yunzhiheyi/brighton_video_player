@@ -17,7 +17,7 @@ import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
 
 PAGE = 'https://www.housebell.com/property/video'
 LIMIT = 65536
@@ -111,7 +111,7 @@ def extract_samples(page):
     parser.feed(page)
     samples = {}
 
-    def add(value, title=None, typed=False):
+    def add(value, title=None, typed=False, poster=None):
         url = media_url(value, typed)
         if url is None:
             return
@@ -121,6 +121,13 @@ def extract_samples(page):
             'cdnVendor': 'unknown', 'verified': False})
         if isinstance(title, str) and title.strip():
             row['title'] = title.strip()
+        if isinstance(poster, str):
+            try:
+                parsed = urlsplit(poster)
+                if parsed.scheme in ('http', 'https') and parsed.hostname and not parsed.username:
+                    row['posterUrl'] = poster
+            except ValueError:
+                pass
 
     visited = set()
 
@@ -132,17 +139,23 @@ def extract_samples(page):
                 return
             visited.add(id(node))
         if isinstance(node, dict):
-            title = next((node[key] for key in ('title', 'name', 'projectName',
+            title = next((node[key] for key in ('videoTitle', 'title', 'name', 'projectName',
                 'propertyName', 'enName') if isinstance(node.get(key), str)), title)
+            poster = next((node[key] for key in ('videoCoverUrl', 'posterUrl', 'thumbnailUrl')
+                if isinstance(node.get(key), str) and node[key]), None)
             typed = typed or str(node.get('@type', '')).lower() == 'videoobject'
             for key, value in node.items():
                 if IMAGE_FIELD.search(key):
                     continue
                 video = typed or bool(VIDEO_FIELD.search(key))
                 if isinstance(value, str):
-                    add(value, title, video)
+                    add(value, title, video, poster)
                 else:
-                    walk(value, video, title, depth + 1)
+                    # A video list also contains agents, contact links and
+                    # property objects. Its name does not make every nested
+                    # extensionless URL a media source.
+                    walk(value, typed or key.lower() in ('video', 'source', 'media'),
+                        title, depth + 1)
         elif isinstance(node, list):
             for value in node:
                 walk(value, typed, title, depth + 1)
@@ -158,6 +171,9 @@ def extract_samples(page):
             data = json.loads(text)
             if attrs.get('id') == '__NUXT_DATA__' and isinstance(data, list):
                 data = unflatten_nuxt(data)
+            # Objects from a previous JSON script can have been collected.
+            # Their Python ids must not suppress unrelated Nuxt objects.
+            visited.clear()
             walk(data)
         except (ValueError, TypeError, RecursionError):
             continue
@@ -179,12 +195,45 @@ def has_mp4_brand(prefix):
         b'iso6', b'mp41', b'mp42', b'avc1', b'M4V ', b'MSNV'})
 
 
-def probe(row, timeout=15):
+def allowed_media_url(url, hosts):
+    try:
+        parsed = urlsplit(url)
+        return (parsed.scheme in ('http', 'https') and not parsed.username
+            and not parsed.password and parsed.hostname is not None
+            and parsed.hostname.lower().rstrip('.') in hosts)
+    except ValueError:
+        return False
+
+
+class MediaRedirects(HTTPRedirectHandler):
+    def __init__(self, hosts):
+        self.hosts = hosts
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not allowed_media_url(newurl, self.hosts):
+            raise URLError('media_host_not_allowed')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_media(request, timeout, hosts):
+    return build_opener(MediaRedirects(hosts)).open(request, timeout=timeout)
+
+
+def probe(row, timeout=15, allowed_hosts=None):
+    if allowed_hosts is None:
+        # Direct callers authorize this URL's host, never arbitrary redirects.
+        try:
+            allowed_hosts = {(urlsplit(row['url']).hostname or '').lower().rstrip('.')}
+        except ValueError:
+            allowed_hosts = set()
+    if not allowed_media_url(row['url'], allowed_hosts):
+        row.update({'verified': False, 'probeError': 'media_host_not_allowed'})
+        return row
     request = Request(row['url'], headers={'Range': f'bytes=0-{LIMIT - 1}',
         'Accept-Encoding': 'identity', 'User-Agent': 'BrightonMediaCheck/1.0'})
     start = time.monotonic()
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with _open_media(request, timeout, allowed_hosts) as response:
             headers = {key.lower(): value for key, value in response.headers.items()}
             first = response.read(1)
             first_ms = round((time.monotonic() - start) * 1000, 2)
@@ -203,6 +252,8 @@ def probe(row, timeout=15):
                 'observedCdnHeaders': {key: value for key, value in headers.items()
                     if key.startswith(('x-qiniu', 'x-reqid', 'x-cache', 'via', 'server'))}})
             row['verified'] = bool(range_ok and row['mp4BrandConfirmed'])
+            if row['verified']:
+                row['contentLength'] = total
     except (HTTPError, URLError, HTTPException, OSError, ValueError):
         # Do not print exceptions containing signed URLs or credentials.
         row.update({'verified': False, 'probeError': 'request_failed'})
@@ -212,6 +263,8 @@ def probe(row, timeout=15):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--html', type=Path, help='Read a saved public page HTML')
+    cli.add_argument('--allow-media-host', action='append', default=[],
+        help='Exact media/redirect hostname allowed for verification; repeat for each CDN')
     cli.add_argument('--verify', action='store_true', help='Probe up to 64 KiB per candidate')
     cli.add_argument('--count', type=int, default=15)
     cli.add_argument('--minimum', type=int, default=12)
@@ -250,8 +303,13 @@ def main():
     rows = extract_samples(page)
     selected = []
     if args.verify:
+        allowed_hosts = {value.lower().rstrip('.') for value in args.allow_media_host}
+        if not allowed_hosts or any(not re.fullmatch(r'[a-z0-9.-]+', host) for host in allowed_hosts):
+            print('Verification requires --allow-media-host for each trusted CDN hostname; '
+                'existing samples preserved.', file=sys.stderr)
+            return 2
         for row in rows[:40]:
-            probe(row)
+            probe(row, allowed_hosts=allowed_hosts)
             if row['verified']:
                 selected.append(row)
             if len(selected) >= args.count:

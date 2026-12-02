@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from unittest.mock import patch
 
-from collect_housebell_samples import LIMIT, extract_samples, has_mp4_brand, main, probe
+from collect_housebell_samples import LIMIT, extract_samples, has_mp4_brand, main, probe, allowed_media_url, MediaRedirects
 
 
 class Response(io.BytesIO):
@@ -18,6 +18,56 @@ class Response(io.BytesIO):
 
 
 class CollectorTests(unittest.TestCase):
+    def test_verification_limits_initial_and_redirect_hosts(self):
+        from urllib.request import Request
+        allowed = {'cdn.example'}
+        self.assertTrue(allowed_media_url('https://cdn.example/video.mp4', allowed))
+        self.assertFalse(allowed_media_url('https://cdn.example.other/video.mp4', allowed))
+        self.assertFalse(allowed_media_url('https://user:pass@cdn.example/v', allowed))
+        row = {'url': 'https://elsewhere.example/video.mp4'}
+        with patch('collect_housebell_samples._open_media') as opened:
+            self.assertFalse(probe(row, allowed_hosts=allowed)['verified'])
+            opened.assert_not_called()
+        with self.assertRaises(URLError):
+            MediaRedirects(allowed).redirect_request(Request('https://cdn.example/v'),
+                None, 302, 'Found', {}, 'https://elsewhere.example/v')
+
+    def test_verify_without_allowlist_preserves_existing_samples(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'samples.json'
+            output.write_text('existing')
+            page = Path(directory) / 'page.html'
+            page.write_text('<video src="https://cdn.example/a.mp4"></video>')
+            with patch('sys.argv', ['collector', '--html', str(page), '--verify', '--output', str(output)]), \
+                    patch('collect_housebell_samples._open_media') as opened, \
+                    patch('sys.stderr', new_callable=io.StringIO):
+                self.assertEqual(main(), 2)
+            opened.assert_not_called()
+            self.assertEqual(output.read_text(), 'existing')
+
+    def test_multiple_json_documents_preserve_nuxt_video_title_and_poster(self):
+        # Real pages put JSON-LD ahead of Nuxt and use extensionless IPFS URLs.
+        # Separate parses must not share a visited-id set.
+        table = [{"video_list": 1}, [2],
+            {"videoTitle": 3, "videoUrl": 4, "videoCoverUrl": 5},
+            "Leedon Green", "https://cdn.example/ipfs/Video",
+            "https://cdn.example/cover.jpg"]
+        page = '<script type="application/ld+json">{"@type":"WebPage","name":"Tours"}</script>'
+        page += '<script id="__NUXT_DATA__" type="application/json">' + json.dumps(table) + '</script>'
+        rows = extract_samples(page)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['title'], 'Leedon Green')
+        self.assertEqual(rows[0]['posterUrl'], table[5])
+        self.assertEqual(rows[0]['url'], table[4])
+
+    def test_video_list_does_not_probe_agent_links_as_extensionless_media(self):
+        page = '<script type="application/json">' + json.dumps({'video_list': [{
+            'agentVo': {'contactUrl': 'https://contact.example/agent'},
+            'videoVo': {'videoTitle': 'Home', 'videoUrl': 'https://cdn.example/ipfs/Video'}
+        }]}) + '</script>'
+        self.assertEqual([row['url'] for row in extract_samples(page)],
+            ['https://cdn.example/ipfs/Video'])
+
     def test_challenge_reports_blocker_without_replacing_existing_samples(self):
         error = HTTPError('https://example.com/?token=secret', 403,
             'secret response text', {'cf-mitigated': 'challenge'},
@@ -103,10 +153,11 @@ class CollectorTests(unittest.TestCase):
         row = {'url': 'https://cdn.example/a?token=a%2Fb', 'cdnVendor': 'unknown'}
         response = Response(body, headers={'Content-Range': 'bytes 0-23/24',
             'ETag': '"v1"', 'X-Reqid': 'observed'})
-        with patch('collect_housebell_samples.urlopen', return_value=response) as opened:
+        with patch('collect_housebell_samples._open_media', return_value=response) as opened:
             probe(row)
         self.assertTrue(row['verified'])
         self.assertEqual(row['totalBytes'], 24)
+        self.assertEqual(row['contentLength'], 24)
         self.assertEqual(row['cdnVendor'], 'unknown')
         request = opened.call_args.args[0]
         self.assertEqual(request.full_url, row['url'])
@@ -117,7 +168,7 @@ class CollectorTests(unittest.TestCase):
         response = Response(bytes(LIMIT * 3), status=200,
             headers={'Content-Length': str(LIMIT * 3)})
         row = {'url': 'https://cdn.example/a.mp4'}
-        with patch('collect_housebell_samples.urlopen', return_value=response):
+        with patch('collect_housebell_samples._open_media', return_value=response):
             probe(row)
         self.assertFalse(row['verified'])
         self.assertEqual(row['probeBytes'], LIMIT)
@@ -129,7 +180,7 @@ class CollectorTests(unittest.TestCase):
                 (b'<html>not video</html>', {'Content-Range': 'bytes 0-21/22'}),
                 (body, {'Content-Range': 'bytes 0-23/24', 'Content-Encoding': 'gzip'})]:
             row = {'url': 'https://cdn.example/a.mp4'}
-            with patch('collect_housebell_samples.urlopen', return_value=Response(data, headers=headers)):
+            with patch('collect_housebell_samples._open_media', return_value=Response(data, headers=headers)):
                 probe(row)
             self.assertFalse(row['verified'])
 

@@ -203,6 +203,21 @@ Future<void> main() async {
     await pendingStarted.future.timeout(const Duration(seconds: 2));
     pending.cancel();
     await cancelled;
+    final openingTransport = DartIoRangeTransport();
+    final openingOperation = openingTransport.open(
+      source('/cancel-opening'),
+      ByteRange(0, 4),
+    );
+    final openingCancelled = rejects(
+      openingOperation.response,
+      RangeRequestCancelled,
+      'cancellation before TCP opening settles owns the request error',
+    );
+    openingOperation.cancel();
+    await openingCancelled;
+    await openingOperation.settled.timeout(const Duration(seconds: 3));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    openingTransport.close();
     final uri = await proxy.register(source('/gateway'));
     final request = await client.getUrl(uri);
     request.headers.set('range', 'bytes=7-12');
@@ -257,7 +272,7 @@ Future<void> main() async {
     final revoked = await (await client.getUrl(uri)).close();
     check(revoked.statusCode == 404, 'revoked proxy route cannot fetch origin');
     await revoked.drain<void>();
-    stdout.writeln('HTTP_RESULTS passed=15 failed=0');
+    stdout.writeln('HTTP_RESULTS passed=16 failed=0');
   } catch (error, stack) {
     stderr.writeln('$error\n$stack');
     exitCode = 1;
