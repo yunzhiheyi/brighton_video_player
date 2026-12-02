@@ -1,8 +1,11 @@
 # Changelog
 
-- Add reusable vertical Feed view/controller with Flutter overlays, directional scrubbing, refresh and cursor pagination; native three-slot adapters share selection cancellation and bounded supply recovery. See `docs/flutter-feed-integration.md`.
+## 1.0.3-rc.1
 
-## Unreleased
+- Rotate the iOS `BrightonRangeStore` `URLSession` cleanly on confirmed 0-byte `URLError.timedOut` stalls (`finishTasksAndInvalidate`), preserve valid ranges across sessions, and expose `BrightonIOSRangeCache.configure(maxStorageBytes: ...)`.
+- Add host-callable `prewarm(...)` helpers on `BrightonAndroidSharedCache` and `BrightonIOSRangeCache` for first-item cold-start warmup, and avoid evicting persisted positive full-cache hints when checking uncached items.
+- Relax `BrightonFeedView` tail-check and pull-to-refresh gesture start thresholds against sub-pixel/spring-settle residuals (`extentAfter` / `extentBefore`), and evict the stale `_reserve` slot before `_standby` in Android 3-slot L3 pooling.
+- Add reusable vertical Feed view/controller with Flutter overlays, directional scrubbing, refresh and cursor pagination; native three-slot adapters share selection cancellation and bounded supply recovery. See `docs/flutter-feed-integration.md`.
 
 - Restore bounded hash-only full-cache routing hints at startup, with a hint-only bootstrap that does not open the proxy. Persist status changes asynchronously and suppress results invalidated by cache removal.
 - Memoize immutable resource identities and request fingerprints; retain the existing span-cache byte accounting after measuring insufficient practical benefit from a mutable counter candidate.
