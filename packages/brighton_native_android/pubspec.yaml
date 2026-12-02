@@ -1,0 +1,21 @@
+name: brighton_native_android
+description: Opt-in Media3 frame evidence and native MP4 cache experiments for Brighton.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  brighton_video_player:
+    path: ../..
+  video_player: 2.14.1
+  meta: ^1.10.0
+  video_player_platform_interface: ^6.9.0
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: dev.brighton.videoplayer
+        pluginClass: BrightonVideoPlayerPlugin
