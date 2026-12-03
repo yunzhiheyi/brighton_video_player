@@ -2,7 +2,7 @@
 
 A Flutter video player package with built-in caching support.
 
-[中文快速接入](#chinese-quick-start)
+[中文快速接入](#chinese-quick-start) · [API Reference](#api-reference)
 
 ## Demo
 
@@ -136,23 +136,78 @@ The fullscreen route uses landscape by default when orientation management is en
 
 `BrightonVideoController` supports three routing modes for network videos:
 
-- `BrightonPlaybackStrategy.auto`: prefer direct playback, but use proxy when the file is already fully cached
+- `BrightonPlaybackStrategy.auto`: start directly unless a local full-cache routing hint is available
 - `BrightonPlaybackStrategy.directOnly`: always play the original URL
 - `BrightonPlaybackStrategy.proxyPreferred`: prefer local proxy first and fall back to origin if proxy startup fails
 
 For most apps, `auto` is the safest default.
 
-## Cache API
+## API Reference
 
-`BrightonVideoController` exposes:
+The tables cover the public APIs used to embed the single player and vertical Feed. Constructor parameters are named. Method arguments shown inside braces are named and optional unless marked required.
 
-- `Future<void> preCache({bool downloadNow = true})`
-- `Future<void> downloadInBackground()`
-- `Future<bool> isCached({bool checkFull = false})`
-- `Future<void> cancelBackgroundDownload()`
-- `Future<void> removeCache({bool singleFile = false})`
+### BrightonVideoController constructor
 
-Direct playback needs no bootstrap. Cache operations initialize the proxy on demand. You can call `BrightonVideoBootstrap.ensureInitialized()` to configure or warm it before the first cache operation.
+| Parameter | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `sourceUrl` | `String` | Required | Network URL, local file path, `file:` URI, Flutter asset, or readable Android `content://` URI. |
+| `autoPlay` | `bool` | `false` | Request playback when the controller is ready. |
+| `loop` | `bool` | `false` | Repeat the video when it ends. |
+| `httpHeaders` | `Map<String, String>?` | `null` | Headers used for network playback and caching, such as `Authorization`. |
+| `customCacheId` | `String?` | `null` | Optional cache identifier passed to the default adapter as `CUSTOM-CACHE-ID`. |
+| `enableBackgroundCaching` | `bool` | `false` | Schedule a background download after initialization when a network source plays directly. |
+| `backgroundCacheDelay` | `Duration` | 2 seconds | Delay before scheduling that automatic download. |
+| `playbackStrategy` | `BrightonPlaybackStrategy` | `auto` | Choose how network playback routes to the origin or local proxy. |
+| `cacheAdapter` | `VideoCacheAdapter?` | `FlutterVideoCacheAdapter()` | Cache and playback-route implementation. |
+| `initializationTimeout` | `Duration` | 12 seconds | Time limit for initializing the player on a direct or local source. |
+| `proxyTimeout` | `Duration` | 3 seconds | Time limit for initializing the player on a resolved local proxy URL. |
+| `viewType` | `VideoViewType?` | Texture view | Render with a texture by default. Pass a view type to override it. |
+| `playerFactory` | `BrightonPlayerFactory?` | `null` | Override native player creation. The factory takes `(Uri uri, Map<String, String> headers, VideoViewType viewType)` and returns a `VideoPlayerController`. |
+| `frameBinding` | `BrightonFrameBinding?` | `null` | Optional native frame diagnostics binding. |
+
+### Playback methods and state
+
+| Method | Returns | Behavior |
+| --- | --- | --- |
+| `initialize()` | `Future<void>` | Prepare the player. `BrightonVideoPlayer` calls it automatically. After a manual call, read `isInitialized` and `hasError` to get the outcome. |
+| `play()` | `Future<void>` | Request playback. If the video reached the end, replay from the beginning. |
+| `pause()` | `Future<void>` | Request a pause, including while the player is buffering. |
+| `seekTo(Duration target)` | `Future<void>` | Seek to a position from the start of the video, clamped to zero and the known duration. |
+| `enterFullscreen()`, `exitFullscreen()`, `toggleFullscreen()` | `void` | Update the fullscreen state. The attached `BrightonVideoPlayer` manages the fullscreen route. |
+| `recoverAfterResume()` | `Future<void>` | Recover a proxy-backed player after the app resumes. The widget calls it automatically. |
+| `dispose()` | `void` | Dispose the controller and begin releasing player resources. Use in the owning widget's `State.dispose()`. |
+| `close()` | `Future<void>` | Dispose and await resource release. Use before handing playback to a new controller when the old native player must release first. |
+
+Read `position` and `duration` as `Duration` values. `isPlaying` reports the player's current state, while `isPlayRequested` tracks play/pause intent during buffering. Use `isBuffering`, `isCompleted`, and `hasError` to drive controls. Read `errorType` and `errorMessage` when `hasError` is true. Listen to the controller for progress and state changes, `presentation` for changes that affect the video surface and controls, and `events` for playback diagnostics.
+
+### BrightonVideoPlayer constructor
+
+| Parameter | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `controller` | `BrightonVideoController` | Required | Playback controller owned by the caller. |
+| `key` | `Key?` | `null` | Standard Flutter widget key. |
+| `posterUrl` | `String?` | `null` | Poster image shown until the player observes playback progress. |
+| `fit` | `BoxFit` | `BoxFit.contain` | Fit mode for the video and poster. |
+| `uiDelegate` | `BrightonVideoUiDelegate?` | Built-in UI | Optional delegate for controls and feedback. |
+| `showDebugInfo` | `bool` | `false` | Display route, host, and cache state in the player. |
+| `autoRotate` | `bool` | `false` | Rotate for landscape video after initialization when `restoreOrientations` is supplied. |
+| `fullscreenOrientations` | `List<DeviceOrientation>` | `landscapeLeft` and `landscapeRight` | Orientations used when the player manages fullscreen rotation. |
+| `restoreOrientations` | `List<DeviceOrientation>?` | `null` | Host orientations to restore. Leaving it unset preserves the host's orientation policy. |
+
+### Cache API
+
+These methods operate on the controller's `sourceUrl`. Local sources bypass network cache operations, and `isCached()` returns `false` for them.
+
+| Method | Returns | Parameters and behavior |
+| --- | --- | --- |
+| `preCache({bool downloadNow = true})` | `Future<void>` | Preload the start of the video. The default adapter targets the first two segments. `true` requests downloads immediately, and `false` queues them with the default adapter. |
+| `downloadInBackground()` | `Future<void>` | Request full caching. The default adapter schedules downloads. Check full cache status before showing offline availability. |
+| `isCached({bool checkFull = false})` | `Future<bool>` | `checkFull: false` checks the initial cache segments. Pass `checkFull: true` to check the full video. The controller bounds each check to 3 seconds. |
+| `refreshCacheState()` | `Future<void>` | Update `cacheState` and `cacheStateError`, then notify listeners. |
+| `cancelBackgroundDownload()` | `Future<void>` | Cancel pending preparation and downloads for the URL when the adapter supports cancellation. Players sharing that URL may be affected. |
+| `removeCache({bool singleFile = false})` | `Future<void>` | Cancel the download and clear cache for the URL. With the default adapter, `false` clears its segment directory and `true` removes the single URL-keyed entry. Use the default for segmented MP4 cache. |
+
+For authenticated sources, supply `httpHeaders` when creating the controller so playback and cache operations use the same headers.
 
 ```dart
 final cached = await _controller.isCached(checkFull: true);
@@ -161,9 +216,82 @@ if (!cached) {
 }
 ```
 
-Use `downloadInBackground()` to request the full file. With the default cache adapter, the call schedules work. Check `isCached(checkFull: true)` before showing the video as ready for offline playback. To clear only the current video's cache, call `await _controller.removeCache(singleFile: true)`.
+### Cache initialization and configuration
 
-For authenticated media, pass `httpHeaders` to the controller so playback and cache lookup use the same request headers.
+Both `BrightonVideoBootstrap.ensureInitialized({BrightonVideoCacheConfig config = const BrightonVideoCacheConfig()})` and `BrightonVideoBootstrap.restorePlaybackHints({BrightonVideoCacheConfig config = const BrightonVideoCacheConfig()})` return `Future<void>`. The first starts the default proxy and loads cache routing hints. The second restores hints without starting the proxy. Set the same configuration once at startup, before the default adapter initializes.
+
+| `BrightonVideoCacheConfig` parameter | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `maxMemoryCacheSize` | `int` | 32 MB | Proxy memory cache limit. |
+| `maxStorageCacheSize` | `int` | 512 MB | Proxy disk cache limit. |
+| `maxConcurrentDownloads` | `int` | 2 | Maximum concurrent proxy downloads. |
+| `segmentSize` | `int` | 2 MB | Segment size for the default proxy. |
+| `cacheDir` | `String` | `''` | Use the default application cache directory, or pass a custom path. |
+| `logPrint` | `bool` | `false` | Enable logs from the default proxy. |
+
+Cache sizes use decimal MB. The optional `RangeVideoCacheAdapter` takes `source: MediaSource`, `loader: Mp4RangeLoader`, and `proxy: Mp4LoopbackProxy` as required arguments. `preloadBytes: int?` defaults to `loader.maxRangeBytes` and must match it. `maxFullDownloadBytes: int` defaults to 512 MiB. With this adapter, use the same URL and headers in the controller and `MediaSource`. `preCache(downloadNow: false)` skips the preload, and full download waits for complete cache coverage. See the [Range adapter source](lib/src/range_cache_adapter.dart) and the [custom cache interface](lib/src/cache_adapter.dart).
+
+### Custom controls and error UI
+
+`ModernUIDelegate` accepts `errorTitle: String = '视频加载失败'`, `retryLabel: String = '点击重试'`, and `errorBuilder: BrightonVideoErrorBuilder? = null`. The builder takes `(BuildContext context, String message, VoidCallback retry)` and returns a `Widget`.
+
+All `BrightonVideoUiDelegate` callbacks return a `Widget`. The shared types are `BuildContext` for `context`, `BrightonVideoController` for `controller`, and `bool` for `showControls` and `isScrubbing`.
+
+| Method | Callback parameters |
+| --- | --- |
+| `buildBackground(context, showControls)` | Flutter context and control visibility. |
+| `buildTopBar(context, controller, showControls)` | Context, active controller, and control visibility. |
+| `buildCenterControl(context, controller, showControls, isScrubbing, restartControls)` | Context, controller, control visibility, drag state, and a `VoidCallback` that restarts the auto-hide timer for visible controls. |
+| `buildBottomBar(context, controller, showControls, isScrubbing, displayPosition, onSeek)` | Context, controller, visibility, drag state, drag position as `Duration`, and `ValueChanged<Duration>` to submit a seek target. Use `controller.position` outside a drag. |
+| `buildLoading(context)` | Context for loading feedback. |
+| `buildError(context, errorMsg, onRetry)` | Context, a `String` display message, and a `VoidCallback` to retry. |
+| `buildPoster(context, posterUrl, fit)` | Context, poster URL as `String?`, and `BoxFit`. |
+
+### Vertical Feed
+
+| `BrightonFeedController<T>` parameter | Default | Purpose |
+| --- | --- | --- |
+| `loadPage: BrightonFeedLoader<T>` | Required | Receives a `BrightonFeedRequest` and returns `Future<BrightonFeedPage<T>>`. |
+| `itemId: String Function(T item)` | Required | Stable ID for item selection and deduplication. |
+| `mediaBuilder: BrightonFeedMedia Function(T item)` | Required | Map each item to its authorized media source and byte length. |
+| `playback: BrightonFeedPlayback` | Required | Playback adapter for the feed. |
+| `loadAhead: int` | `2` | Request another page when at most this many items remain after the current item. |
+| `initialIndex: int` | `0` | Zero-based item to select on the first loaded page. Later refreshes select the first item. |
+| `requestTimeout: Duration` | 15 seconds | Time limit for each metadata request. |
+
+The loader reads `request.cursor` (an `Object?`), `request.isRefresh`, and `request.isTailCheck`. Connect `request.cancelled` (`Future<void>`) to the HTTP client to cancel obsolete requests. `request.isCancelled` reports whether cancellation was requested. Return `BrightonFeedPage<T>(items: ..., hasMore: ..., nextCursor: ...)`. The list and availability flag are required. The cursor defaults to `null`. `BrightonFeedMedia` requires `source: MediaSource` and `contentLength: int` in bytes.
+
+| `BrightonFeedView<T>` parameter | Default | Purpose |
+| --- | --- | --- |
+| `controller: BrightonFeedController<T>` | Required | Controller for this view. |
+| `key: Key?` | `null` | Standard Flutter widget key. |
+| `overlayBuilder: BrightonFeedOverlayBuilder<T>` | Required | Receives `(BuildContext context, T item, int index)` and returns a page overlay. |
+| `posterBuilder: Widget Function(BuildContext context, T item)?` | `null` | Build the poster for an item. |
+| `strings: BrightonFeedStrings` | Built-in Chinese copy | Supply localized loading, empty-state, and error labels. |
+| `errorBuilder: BrightonFeedErrorBuilder?` | `null` | Receives `(BuildContext context, BrightonFeedErrorKind kind, VoidCallback? retry)` and returns a widget. The retry action is null on a release failure. |
+
+`BrightonFeedStrings` uses default Chinese text for any omitted field. Set `empty`, `noMore`, and `checkForMore` for list states, `checking`, `loadingNext`, `buffering`, and `preparing` for loading states, `loadingLabel` for accessibility, and `releaseFailed`, `refreshFailed`, `playbackFailed`, and `pageFailed` for error states.
+
+| `BrightonFeedController<T>` method | Returns | Behavior |
+| --- | --- | --- |
+| `initialize()`, `refresh()` | `Future<void>` | Load the first page or reload from the beginning. The view initializes its controller automatically. |
+| `loadMore({bool retry = false})` | `Future<void>` | Append the next page. Pass `retry: true` after a pagination failure. |
+| `checkTail()` | `Future<void>` | At the last item in the foreground, check for new items even after reaching the end. |
+| `select(int index, {bool force = false})` | `Future<void>` | Select a zero-based item. Use `force: true` to reselect the current item explicitly. |
+| `setPlaying(bool playing)` | `Future<void>` | Request play with `true` or pause with `false`. |
+| `seek(Duration target)` | `Future<bool>` | Seek within the current item. Returns `false` if seeking is unavailable or fails. |
+| `suspend()`, `foreground()` | `Future<void>` | Notify the feed when a route or tab becomes hidden or visible. Returning to the foreground leaves it paused. |
+| `close()`, `dispose()` | `Future<void>`, `void` | Await `close()` before handing playback to a new route. Call `dispose()` from the owning State to dispose the controller and its adapter. |
+
+Read `items`, `index`, `currentItem`, `hasMore`, and the load/error fields for list state. Listen to `playback.progress` for `BrightonFeedProgress`, which contains the active item ID, position, duration, play/buffer state, and optional error. For a full setup with pagination and native adapters, see the [Feed integration guide](docs/flutter-feed-integration.md).
+
+For lower-level integrations that manage a single active controller, use `BrightonFeedSession(prefetch: ..., controllerFactory: ..., activationTimeout: ...)`. Pass a `FeedPrefetchCoordinator` and a factory that takes a `MediaSource` and returns a `BrightonVideoController`. `activationTimeout` defaults to 15 seconds for release and initialization waits.
+
+| Method | Returns | Behavior |
+| --- | --- | --- |
+| `activate(MediaSource source, {MediaSource? next})` | `BrightonFeedActivation` | Select `source` and optionally prefetch `next`. Await `activation.ready` for the controller. It resolves to `null` if cancelled before readiness and reports initialization failures as errors. |
+| `activation.cancel()`, `activation.cancelAndWait()` | `void`, `Future<void>` | Revoke the activation immediately. Use `cancelAndWait()` to await player release. |
+| `close()` | `Future<void>` | Close the session and await pending activation and release work. |
 
 ## Example
 
@@ -255,16 +383,6 @@ class SimpleUiDelegate extends BrightonVideoUiDelegate {
 - `BrightonVideoPlayer` owns presentation only. Playback state and cache actions live on `BrightonVideoController`.
 - `fit` applies to the video surface as well as the poster.
 - The default UI is intentionally minimal. Use a custom delegate if you need branding, extra buttons, or different gestures.
-
-## Migration Notes
-
-Old names are still available as compatibility aliases:
-- `CachedVideoPlayer` -> `BrightonVideoPlayer`
-- `JVideoController` -> `BrightonVideoController`
-- `BrightonVideoUiDelegate` -> `JVideoUIDelegate`
-
-For new code, use the `Brighton*` names.
-
 
 ## Optional playback engines
 

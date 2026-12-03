@@ -2,6 +2,8 @@
 
 `brighton_video_player` 是一个基于 Flutter 的视频播放封装包，底层使用 `video_player` 和 `flutter_video_caching`，对外提供统一的控制器、缓存能力、默认播放器组件，以及可扩展的 UI delegate。
 
+[API 方法与参数](#api-reference)
+
 ## 功能演示
 
 pub.dev 包页面的演示为 iOS 模拟器实录，依次展示本地 MP4 播放、暂停、拖动进度和进入全屏。素材节选自 [Big Buck Bunny](https://peach.blender.org/about/)，© 2008 Blender Foundation / www.bigbuckbunny.org，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 授权。
@@ -125,7 +127,7 @@ BrightonVideoPlayer(
 `BrightonVideoController` 对网络视频支持 3 种播放路由策略：
 
 - `BrightonPlaybackStrategy.auto`
-  默认优先直连；如果资源已经完整缓存，则优先使用本地代理播放。
+  默认直连。存在本地完整缓存提示时，优先使用本地代理。
 - `BrightonPlaybackStrategy.directOnly`
   始终使用原始 URL 直连播放。
 - `BrightonPlaybackStrategy.proxyPreferred`
@@ -133,18 +135,72 @@ BrightonVideoPlayer(
 
 大多数场景建议直接使用 `auto`。
 
-## 缓存 API
+## API Reference
 
-控制器提供以下缓存方法：
+以下列出单播放器、网络缓存和竖屏 Feed 的接入 API。构造方法使用命名参数。方法签名中放在 `{}` 里的参数为可选命名参数。
 
-- `Future<void> preCache({bool downloadNow = true})`
-- `Future<void> downloadInBackground()`
-- `Future<bool> isCached({bool checkFull = false})`
-- `Future<void> cancelBackgroundDownload()`
-- `Future<void> removeCache({bool singleFile = false})`
-- `Future<void> refreshCacheState()`
+### BrightonVideoController 构造参数
 
-普通直连播放可直接启动。网络缓存操作会按需初始化代理，也可以在第一次调用缓存前执行 `BrightonVideoBootstrap.ensureInitialized()` 来配置或预热代理。
+| 参数 | 类型 | 默认值 | 用途 |
+| --- | --- | --- | --- |
+| `sourceUrl` | `String` | 必填 | 网络 URL、本地文件路径、`file:` URI、Flutter 素材，或已获得读取权限的 Android `content://` 地址。 |
+| `autoPlay` | `bool` | `false` | 控制器就绪后自动请求播放。 |
+| `loop` | `bool` | `false` | 播完后循环播放。 |
+| `httpHeaders` | `Map<String, String>?` | `null` | 用于网络播放和缓存的请求头，例如 `Authorization`。 |
+| `customCacheId` | `String?` | `null` | 自定义缓存标识，默认适配器读取 `CUSTOM-CACHE-ID` 请求头。 |
+| `enableBackgroundCaching` | `bool` | `false` | 网络视频采用直连路由且初始化成功后，自动安排后台下载。 |
+| `backgroundCacheDelay` | `Duration` | 2 秒 | 自动安排后台下载前的等待时间。 |
+| `playbackStrategy` | `BrightonPlaybackStrategy` | `auto` | 控制网络视频选择源站或本地代理的策略。 |
+| `cacheAdapter` | `VideoCacheAdapter?` | `FlutterVideoCacheAdapter()` | 自定义缓存和播放路由实现。 |
+| `initializationTimeout` | `Duration` | 12 秒 | 直连或本地来源的播放器初始化时限。 |
+| `proxyTimeout` | `Duration` | 3 秒 | 使用已解析的本地代理地址初始化播放器的时限。 |
+| `viewType` | `VideoViewType?` | Texture 渲染 | 显式指定底层画面渲染方式。 |
+| `playerFactory` | `BrightonPlayerFactory?` | `null` | 自定义播放器创建。接收 `(Uri uri, Map<String, String> headers, VideoViewType viewType)`，返回 `VideoPlayerController`。 |
+| `frameBinding` | `BrightonFrameBinding?` | `null` | 绑定可选的原生帧诊断。 |
+
+### 播放方法与状态
+
+| 方法 | 返回值 | 参数与行为 |
+| --- | --- | --- |
+| `initialize()` | `Future<void>` | 初始化播放器，`BrightonVideoPlayer` 会自动调用。手动调用后可读取 `isInitialized` 和 `hasError` 确认结果。 |
+| `play()` | `Future<void>` | 请求播放。视频播完后再调用会从头重播。 |
+| `pause()` | `Future<void>` | 请求暂停，缓冲期间也可以调用。 |
+| `seekTo(Duration target)` | `Future<void>` | 跳至从视频起点计算的位置。负数按零处理，超过已知总时长时跳至末尾。 |
+| `enterFullscreen()`、`exitFullscreen()`、`toggleFullscreen()` | `void` | 更新全屏状态，由关联的 `BrightonVideoPlayer` 管理全屏页面。 |
+| `recoverAfterResume()` | `Future<void>` | 应用回到前台时恢复代理播放，播放器组件会自动调用。 |
+| `dispose()` | `void` | 销毁控制器并开始释放播放器资源，可在宿主的 `State.dispose()` 中调用。 |
+| `close()` | `Future<void>` | 销毁控制器并等待资源释放。切换控制器前需要等待旧播放器释放时使用。 |
+
+`position` 和 `duration` 都是 `Duration`。用 `isPlaying` 查看底层播放器状态，用 `isPlayRequested` 读取用户最近一次播放或暂停意图。控件还可以读取 `isBuffering`、`isCompleted` 和 `hasError`。发生错误时，通过 `errorType` 和 `errorMessage` 获取错误分类与友好文案。控制器会通知进度和状态变化，`presentation` 提供画面和控件相关变化，`events` 提供播放诊断事件。
+
+### BrightonVideoPlayer 构造参数
+
+| 参数 | 类型 | 默认值 | 用途 |
+| --- | --- | --- | --- |
+| `controller` | `BrightonVideoController` | 必填 | 由宿主创建和释放的控制器。 |
+| `key` | `Key?` | `null` | Flutter 组件标识。 |
+| `posterUrl` | `String?` | `null` | 封面图片地址，观察到播放进度推进前显示。 |
+| `fit` | `BoxFit` | `BoxFit.contain` | 视频和封面的填充方式。 |
+| `uiDelegate` | `BrightonVideoUiDelegate?` | 内置 UI | 自定义播放器控件和反馈界面。 |
+| `showDebugInfo` | `bool` | `false` | 在播放器上显示路由、主机和缓存状态。 |
+| `autoRotate` | `bool` | `false` | 设置 `restoreOrientations` 后，横向视频初始化完成时可自动横屏。 |
+| `fullscreenOrientations` | `List<DeviceOrientation>` | `landscapeLeft` 和 `landscapeRight` | 播放器管理全屏方向时允许的方向。 |
+| `restoreOrientations` | `List<DeviceOrientation>?` | `null` | 退出全屏后恢复的宿主方向。留空时沿用宿主方向策略。 |
+
+### 缓存 API
+
+这些方法作用于当前控制器的 `sourceUrl`。本地来源跳过网络缓存，`isCached()` 对本地来源返回 `false`。
+
+| 方法 | 返回值 | 参数与行为 |
+| --- | --- | --- |
+| `preCache({bool downloadNow = true})` | `Future<void>` | 预缓存视频开头，默认适配器以头两段为目标。`true` 会立即请求下载，`false` 会把任务交给默认适配器排队。 |
+| `downloadInBackground()` | `Future<void>` | 请求完整缓存，默认适配器会安排下载任务。显示「可离线播放」前应检查完整缓存状态。 |
+| `isCached({bool checkFull = false})` | `Future<bool>` | 默认检查初始缓存分片。传 `true` 检查完整视频。控制器为每次检查设置 3 秒超时。 |
+| `refreshCacheState()` | `Future<void>` | 更新 `cacheState` 与 `cacheStateError` 并通知监听器。 |
+| `cancelBackgroundDownload()` | `Future<void>` | 在适配器支持取消时，撤销该 URL 的预备和下载任务。使用相同 URL 的其他播放器也可能受影响。 |
+| `removeCache({bool singleFile = false})` | `Future<void>` | 取消下载并清理该 URL 的缓存。默认适配器的 `false` 清理分片目录，`true` 只删除以 URL 为键的单文件条目。MP4 分片缓存使用默认值。 |
+
+需要鉴权的视频，在创建控制器时传入 `httpHeaders`，播放与缓存就会使用同一组请求头。
 
 ```dart
 final cached = await _controller.isCached(checkFull: true);
@@ -153,9 +209,82 @@ if (!cached) {
 }
 ```
 
-完整下载使用 `downloadInBackground()`。默认缓存适配器会将任务加入队列。界面提示「可离线播放」前，用 `isCached(checkFull: true)` 确认文件完整。只清理当前视频的缓存时，调用 `await _controller.removeCache(singleFile: true)`。
+### 缓存初始化与配置
 
-需要鉴权的视频，请在创建控制器时传入 `httpHeaders`，播放和查缓存都会使用这组请求头。
+`BrightonVideoBootstrap.ensureInitialized({BrightonVideoCacheConfig config = const BrightonVideoCacheConfig()})` 和 `BrightonVideoBootstrap.restorePlaybackHints({BrightonVideoCacheConfig config = const BrightonVideoCacheConfig()})` 均返回 `Future<void>`。前者启动默认代理并读取缓存选路提示，后者只读取提示。请在默认适配器首次初始化前统一配置。
+
+| `BrightonVideoCacheConfig` 参数 | 类型 | 默认值 | 用途 |
+| --- | --- | --- | --- |
+| `maxMemoryCacheSize` | `int` | 32 MB | 代理的内存缓存上限。 |
+| `maxStorageCacheSize` | `int` | 512 MB | 代理的磁盘缓存上限。 |
+| `maxConcurrentDownloads` | `int` | 2 | 代理的并行下载数上限。 |
+| `segmentSize` | `int` | 2 MB | 默认代理的分片大小。 |
+| `cacheDir` | `String` | `''` | 默认使用应用缓存目录，可传自定义路径。 |
+| `logPrint` | `bool` | `false` | 是否输出默认代理日志。 |
+
+这里的缓存容量按十进制 MB 计算。可选的 `RangeVideoCacheAdapter` 要求传入 `source: MediaSource`、`loader: Mp4RangeLoader` 和 `proxy: Mp4LoopbackProxy`。`preloadBytes: int?` 默认为 `loader.maxRangeBytes`，显式传入时也必须与它相等。`maxFullDownloadBytes: int` 默认为 512 MiB。使用这个适配器时，控制器与 `MediaSource` 的 URL 和请求头应一致。`preCache(downloadNow: false)` 会跳过预缓存，完整下载会等待所有区间覆盖完成。详见 [Range 适配器源码](lib/src/range_cache_adapter.dart)和[自定义缓存接口](lib/src/cache_adapter.dart)。
+
+### 自定义控件与错误界面
+
+`ModernUIDelegate` 接受 `errorTitle: String = '视频加载失败'`、`retryLabel: String = '点击重试'` 和 `errorBuilder: BrightonVideoErrorBuilder? = null`。错误构建器接收 `(BuildContext context, String message, VoidCallback retry)` 并返回 `Widget`。
+
+`BrightonVideoUiDelegate` 的以下方法均返回 `Widget`。`context` 为 `BuildContext`，`controller` 为 `BrightonVideoController`，`showControls` 和 `isScrubbing` 为 `bool`。
+
+| 方法 | 参数说明 |
+| --- | --- |
+| `buildBackground(context, showControls)` | Flutter 上下文和控件显示状态。 |
+| `buildTopBar(context, controller, showControls)` | 上下文、当前控制器和控件显示状态。 |
+| `buildCenterControl(context, controller, showControls, isScrubbing, restartControls)` | 上下文、控制器、显示状态、是否正在拖动进度条，以及为已显示的控件重置自动隐藏计时的 `VoidCallback`。 |
+| `buildBottomBar(context, controller, showControls, isScrubbing, displayPosition, onSeek)` | 上下文、控制器、显示状态、拖动状态、拖动时的 `Duration` 位置，以及提交定位目标的 `ValueChanged<Duration>` 回调。未拖动时用 `controller.position`。 |
+| `buildLoading(context)` | 构建加载反馈的上下文。 |
+| `buildError(context, errorMsg, onRetry)` | 上下文、`String` 错误文案和 `VoidCallback` 重试回调。 |
+| `buildPoster(context, posterUrl, fit)` | 上下文、`String?` 封面地址和 `BoxFit`。 |
+
+### 竖屏 Feed
+
+| `BrightonFeedController<T>` 参数 | 默认值 | 用途 |
+| --- | --- | --- |
+| `loadPage: BrightonFeedLoader<T>` | 必填 | 接收 `BrightonFeedRequest`，返回 `Future<BrightonFeedPage<T>>`。 |
+| `itemId: String Function(T item)` | 必填 | 返回稳定的视频 ID，用于选中项和列表去重。 |
+| `mediaBuilder: BrightonFeedMedia Function(T item)` | 必填 | 把业务数据转换为授权媒体来源与文件字节数。 |
+| `playback: BrightonFeedPlayback` | 必填 | Feed 使用的播放适配器。 |
+| `loadAhead: int` | `2` | 当前项之后剩余条数不超过该值时请求下一页。 |
+| `initialIndex: int` | `0` | 首次加载选择的索引，从 0 开始。后续刷新选中第一条。 |
+| `requestTimeout: Duration` | 15 秒 | 每次列表接口请求的超时。 |
+
+分页回调可读取 `request.cursor`（`Object?`）、`request.isRefresh` 和 `request.isTailCheck`。HTTP 客户端支持取消时，可接入 `request.cancelled`（`Future<void>`）来停止过期请求。可用 `request.isCancelled` 查询是否已取消。回调返回 `BrightonFeedPage<T>(items: ..., hasMore: ..., nextCursor: ...)`，其中 `items`、`hasMore` 必填，`nextCursor` 默认 `null`。`BrightonFeedMedia` 要求传入 `source: MediaSource` 和 `contentLength: int`，长度以字节计。
+
+| `BrightonFeedView<T>` 参数 | 默认值 | 用途 |
+| --- | --- | --- |
+| `controller: BrightonFeedController<T>` | 必填 | 此 Feed 视图使用的控制器。 |
+| `key: Key?` | `null` | Flutter 组件标识。 |
+| `overlayBuilder: BrightonFeedOverlayBuilder<T>` | 必填 | 接收 `(BuildContext context, T item, int index)` 并返回当前页的业务浮层。 |
+| `posterBuilder: Widget Function(BuildContext context, T item)?` | `null` | 按条目构建封面。 |
+| `strings: BrightonFeedStrings` | 内置中文文案 | 定制加载、空列表和错误提示等文字。 |
+| `errorBuilder: BrightonFeedErrorBuilder?` | `null` | 接收 `(BuildContext context, BrightonFeedErrorKind kind, VoidCallback? retry)` 并返回错误界面。释放失败时 `retry` 为 `null`。 |
+
+`BrightonFeedStrings` 的各字段默认采用中文文案。`empty`、`noMore`、`checkForMore` 用于列表状态，`checking`、`loadingNext`、`buffering`、`preparing` 用于加载反馈，`loadingLabel` 用于读屏提示，`releaseFailed`、`refreshFailed`、`playbackFailed`、`pageFailed` 用于错误提示。
+
+| `BrightonFeedController<T>` 方法 | 返回值 | 参数与行为 |
+| --- | --- | --- |
+| `initialize()`、`refresh()` | `Future<void>` | 初次加载或从头刷新列表。Feed 视图会自动调用初始化。 |
+| `loadMore({bool retry = false})` | `Future<void>` | 追加下一页。分页失败后传 `retry: true` 可重试。 |
+| `checkTail()` | `Future<void>` | 在前台浏览到最后一条时主动检查新数据，已到末页也可以调用。 |
+| `select(int index, {bool force = false})` | `Future<void>` | 选择从 0 开始的列表索引。需要重新选择当前项时传 `force: true`。 |
+| `setPlaying(bool playing)` | `Future<void>` | `true` 请求播放，`false` 请求暂停。 |
+| `seek(Duration target)` | `Future<bool>` | 定位当前视频。当前无法定位或定位失败时返回 `false`。 |
+| `suspend()`、`foreground()` | `Future<void>` | 在页面或 Tab 隐藏、重新显示时调用。回到前台保持暂停。 |
+| `close()`、`dispose()` | `Future<void>`、`void` | 打开另一个播放页面前可等待 `close()` 完成，在宿主的 `State.dispose()` 中调用 `dispose()` 销毁控制器和适配器。 |
+
+列表状态可读取 `items`、`index`、`currentItem`、`hasMore` 及加载和错误字段。通过 `playback.progress` 监听 `BrightonFeedProgress`，获取当前项 ID、位置、时长、播放与缓冲状态及可选错误。完整分页和原生适配器示例见 [Flutter Feed 接入说明](docs/flutter-feed-integration.md)。
+
+需要自行管理单个活动控制器时，可使用 `BrightonFeedSession(prefetch: ..., controllerFactory: ..., activationTimeout: ...)`。`prefetch` 传入 `FeedPrefetchCoordinator`，`controllerFactory` 接收 `MediaSource` 并返回 `BrightonVideoController`，`activationTimeout` 默认 15 秒，用于限制释放和初始化的等待时间。
+
+| 方法 | 返回值 | 参数与行为 |
+| --- | --- | --- |
+| `activate(MediaSource source, {MediaSource? next})` | `BrightonFeedActivation` | 选中 `source`，可选传入下一条用于预取。等待 `activation.ready` 获取控制器。就绪前取消时返回 `null`，初始化失败时返回异步错误。 |
+| `activation.cancel()`、`activation.cancelAndWait()` | `void`、`Future<void>` | 立即撤销本次选中。用 `cancelAndWait()` 等待播放器释放。 |
+| `close()` | `Future<void>` | 关闭会话并等待进行中的选中任务和资源释放。 |
 
 ## 自定义 UI
 
@@ -239,17 +368,6 @@ cd brighton_video_player/example
 flutter pub get
 flutter run
 ```
-
-## 兼容别名
-
-为了兼容旧代码，当前仍保留以下别名：
-
-- `CachedVideoPlayer` -> `BrightonVideoPlayer`
-- `JVideoController` -> `BrightonVideoController`
-- `BrightonVideoUiDelegate` -> `JVideoUIDelegate`
-
-新项目建议统一使用 `Brighton*` 命名。
-
 
 ## 可选 MP4 与 Feed 引擎
 

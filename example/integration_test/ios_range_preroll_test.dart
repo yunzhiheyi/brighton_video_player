@@ -686,7 +686,7 @@ void main() {
     await tester.tap(play);
     await waitFor(
       tester,
-      () => find.byType(CachedVideoPlayer).evaluate().isNotEmpty,
+      () => find.byType(BrightonVideoPlayer).evaluate().isNotEmpty,
     );
     await waitFor(
       tester,
@@ -702,11 +702,11 @@ void main() {
       tester,
       () => tester.widget<FilledButton>(play).onPressed != null,
     );
-    final cached = tester.widget<CachedVideoPlayer>(
-      find.byType(CachedVideoPlayer),
+    final playerWidget = tester.widget<BrightonVideoPlayer>(
+      find.byType(BrightonVideoPlayer),
     );
     final position =
-        (await cached.controller.videoPlayerControllerOrNull!.position)!;
+        (await playerWidget.controller.videoPlayerControllerOrNull!.position)!;
     expect(position.inMilliseconds, closeTo(6000, 200));
     final size = MediaQuery.sizeOf(
       tester.element(find.byType(IOSRangeDemoPage)),

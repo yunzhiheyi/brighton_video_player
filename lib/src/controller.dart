@@ -1203,5 +1203,3 @@ class BrightonVideoController extends ChangeNotifier {
     }
   }
 }
-
-typedef JVideoController = BrightonVideoController;

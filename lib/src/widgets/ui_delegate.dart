@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../controller.dart';
 
-/// [JVideoUIDelegate] 是 UI 的代理抽象类。
+/// [BrightonVideoUiDelegate] 是 UI 的代理抽象类。
 /// 如果你想更换一套皮肤（比如从 YouTube 风格换成 TikTok 风格），
 /// 只需要继承此类并实现以下方法，而不需要修改播放器的逻辑核心。
-abstract class JVideoUIDelegate {
+abstract class BrightonVideoUiDelegate {
   /// 构建背景遮罩（例如：当控制条显示时，视频变暗的半透明层）
   /// [showControls] 当前控制条是否处于显示状态
   Widget buildBackground(BuildContext context, bool showControls);
@@ -55,5 +55,3 @@ abstract class JVideoUIDelegate {
   /// [fit] 图片填充模式
   Widget buildPoster(BuildContext context, String? posterUrl, BoxFit fit);
 }
-
-typedef BrightonVideoUiDelegate = JVideoUIDelegate;

@@ -8,7 +8,7 @@ typedef BrightonVideoErrorBuilder =
     Widget Function(BuildContext context, String message, VoidCallback retry);
 
 /// Default player UI with host-provided localized error copy.
-class ModernUIDelegate extends JVideoUIDelegate {
+class ModernUIDelegate extends BrightonVideoUiDelegate {
   static const _inlineIconSize = 18.0;
   static const _fullscreenIconSize = 22.0;
   static const _toolbarHeight = 60.0;

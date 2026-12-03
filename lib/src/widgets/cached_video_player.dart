@@ -25,7 +25,7 @@ class BrightonVideoPlayer extends StatefulWidget {
   });
 
   final BrightonVideoController controller;
-  final JVideoUIDelegate? uiDelegate;
+  final BrightonVideoUiDelegate? uiDelegate;
 
   /// Kept until playback progress is observed. This is a progress heuristic,
   /// not native decoded, submitted or visible-frame evidence.
@@ -252,7 +252,7 @@ class _PlayerPresentation extends StatefulWidget {
     required this.showDebugInfo,
   });
   final BrightonVideoController controller;
-  final JVideoUIDelegate delegate;
+  final BrightonVideoUiDelegate delegate;
   final String? posterUrl;
   final BoxFit fit;
   final bool showDebugInfo;
@@ -439,7 +439,7 @@ class _VideoSurface extends StatefulWidget {
     required this.fit,
   });
   final BrightonVideoController controller;
-  final JVideoUIDelegate delegate;
+  final BrightonVideoUiDelegate delegate;
   final String? posterUrl;
   final BoxFit fit;
 
@@ -581,5 +581,3 @@ class _VideoSurfaceState extends State<_VideoSurface>
     );
   }
 }
-
-typedef CachedVideoPlayer = BrightonVideoPlayer;

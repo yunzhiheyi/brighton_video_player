@@ -415,19 +415,6 @@ void main() {
     first.dispose();
     second.dispose();
   });
-
-  test('legacy aliases remain available', () {
-    final controller = BrightonVideoController(
-      sourceUrl: 'https://example.com/video.mp4',
-      cacheAdapter: _FakeCacheAdapter(),
-    );
-    final JVideoController legacyController = controller;
-    final BrightonVideoUiDelegate delegate = _NoopUiDelegate();
-
-    expect(legacyController, same(controller));
-    expect(delegate, isA<JVideoUIDelegate>());
-    controller.dispose();
-  });
 }
 
 Future<void> _pumpControls(WidgetTester tester) async {

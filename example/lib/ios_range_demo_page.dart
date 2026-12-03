@@ -180,7 +180,7 @@ class _IOSRangeDemoPageState extends State<IOSRangeDemoPage>
             SizedBox(
               height: 260,
               child: player?.isInitialized == true
-                  ? CachedVideoPlayer(
+                  ? BrightonVideoPlayer(
                       controller: player!,
                       fit: BoxFit.contain,
                       autoRotate: false,

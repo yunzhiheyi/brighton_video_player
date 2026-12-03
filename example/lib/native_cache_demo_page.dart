@@ -150,7 +150,7 @@ class _NativeCacheDemoPageState extends State<NativeCacheDemoPage>
             SizedBox(
               height: 260,
               child: player?.isInitialized == true
-                  ? CachedVideoPlayer(
+                  ? BrightonVideoPlayer(
                       controller: player!,
                       fit: BoxFit.contain,
                       autoRotate: false,
