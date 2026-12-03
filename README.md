@@ -2,7 +2,18 @@
 
 A Flutter video player package with built-in caching support.
 
-中文说明请见 [README.zh-CN.md](README.zh-CN.md)。
+[中文快速接入](#中文快速接入)
+
+## Demo
+
+The package gallery shows an iOS simulator recording of opening a local MP4, playing and pausing, seeking, and entering fullscreen. The sample uses an excerpt from [Big Buck Bunny](https://peach.blender.org/about/) © 2008 Blender Foundation / www.bigbuckbunny.org, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+## 中文快速接入
+
+1. 使用 Flutter 3.44.0 和 Dart 3.12.0 或更新版本，执行 `flutter pub add brighton_video_player:^2.0.0`。移动端要求 Android API 24 / iOS 15 或更高版本。Android 播放网络视频时，在主应用的 Manifest 中添加 [联网权限](#1-install)。
+2. 将[完整示例](#2-play-a-network-video)复制到 `lib/main.dart`，执行 `flutter run`。页面用 `BrightonVideoPlayer` 显示视频和控件，在 `dispose()` 中释放控制器。
+3. 播放本地视频时，把 `sourceUrl` 换成文件选择器返回的路径或已授权的 Android `content://` 地址。内置素材先在应用的 `pubspec.yaml` [声明 assets](#3-play-a-local-file-or-bundled-video)，再传入 `assets/videos/intro.mp4`。
+4. 全屏默认沿用应用的方向锁。竖屏应用若需要横屏全屏，可按[全屏示例](#4-configure-fullscreen)传入 `restoreOrientations: const [DeviceOrientation.portraitUp]`。网络视频离线播放前，用 `isCached(checkFull: true)` 确认完整缓存。
 
 ## Flutter short-video Feed
 
@@ -17,65 +28,48 @@ A Flutter video player package with built-in caching support.
 - A ready-to-use player widget: `BrightonVideoPlayer`
 - UI delegate extension point for custom skins
 
-The unreleased MP4 engine adds an opt-in `RangeVideoCacheAdapter`, revocable Feed sessions, aligned L2 prefetch and an awaitable `controller.close()`. It remains behind explicit selection pending real HTTP and device acceptance. See [integration and validation](docs/playback-engine-batch3-validation.md).
+The MP4 engine provides an opt-in `RangeVideoCacheAdapter`, revocable Feed sessions, aligned L2 prefetch and an awaitable `controller.close()`. It remains behind explicit selection pending real HTTP and device acceptance. See [integration and validation](docs/playback-engine-batch3-validation.md).
 
-## Install
+## 1. Install
 
-Add to your app `pubspec.yaml`:
+Use Flutter 3.44.0 or later and Dart 3.12.0 or later. For the current mobile backends, target Android API 24 or later and iOS 15 or later.
 
-```yaml
-dependencies:
-  brighton_video_player: ^1.0.2
-```
-
-Then run:
+From your Flutter app directory, run:
 
 ```bash
-flutter pub get
+flutter pub add brighton_video_player:^2.0.0
 ```
 
-## Bootstrap
+For network videos on Android, add the internet permission directly under `<manifest>` in `android/app/src/main/AndroidManifest.xml` so it also applies to release builds:
 
-The default direct startup does not wait for proxy initialization:
-
-```dart
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
-}
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
 ```
 
-Legacy cache operations initialize their proxy on demand. To configure or warm the legacy proxy explicitly, call `BrightonVideoBootstrap.ensureInitialized()` before the first cache operation.
+Use HTTPS for network videos on iOS.
 
-## Quick Start
+## 2. Play a network video
+
+Copy this complete example into `lib/main.dart`, then run `flutter run`. The widget initializes the controller and provides the playback controls. The page disposes its controller when it leaves the widget tree.
 
 ```dart
-import 'package:flutter/material.dart';
 import 'package:brighton_video_player/brighton_video_player.dart';
+import 'package:flutter/material.dart';
 
-class VideoDemoPage extends StatefulWidget {
-  const VideoDemoPage({super.key});
+void main() => runApp(const MaterialApp(home: VideoPage()));
+
+class VideoPage extends StatefulWidget {
+  const VideoPage({super.key});
 
   @override
-  State<VideoDemoPage> createState() => _VideoDemoPageState();
+  State<VideoPage> createState() => _VideoPageState();
 }
 
-class _VideoDemoPageState extends State<VideoDemoPage> {
-  late final BrightonVideoController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = BrightonVideoController(
-      sourceUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-      autoPlay: true,
-      loop: true,
-      httpHeaders: const {
-        // 'Authorization': 'Bearer <token>',
-      },
-      // customCacheId: 'user-123-video-A',
-    );
-  }
+class _VideoPageState extends State<VideoPage> {
+  late final BrightonVideoController _controller = BrightonVideoController(
+    sourceUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+    autoPlay: true,
+  );
 
   @override
   void dispose() {
@@ -87,11 +81,14 @@ class _VideoDemoPageState extends State<VideoDemoPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: BrightonVideoPlayer(
-          controller: _controller,
-          fit: BoxFit.cover,
-          posterUrl: 'https://example.com/poster.jpg',
-          autoRotate: true,
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: BrightonVideoPlayer(
+              controller: _controller,
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
       ),
     );
@@ -99,20 +96,41 @@ class _VideoDemoPageState extends State<VideoDemoPage> {
 }
 ```
 
-## Local Video
+To switch videos, create a controller with the new `sourceUrl` and release the old one. If the next player must wait for native resources to be released, call `await oldController.close()`.
 
-Pass a local file path directly to the existing `sourceUrl` parameter. For example, use `pickedFile.path` from a file picker:
+## 3. Play a local file or bundled video
 
-```dart
-final controller = BrightonVideoController(
-  sourceUrl: pickedFile.path,
-  autoPlay: true,
-);
+Use the same `sourceUrl` parameter with one of these values:
+
+| Source | Value |
+| --- | --- |
+| File chosen or recorded by the app | The readable file path, for example `pickedFile.path` |
+| File URI | A `file:///...` URI, for example `File(path).uri.toString()` |
+| Bundled Flutter asset | `assets/videos/intro.mp4` or `asset:///assets/videos/intro.mp4` |
+| Android document picker | A `content://...` URI with read access granted to the app |
+
+For bundled video, copy the file into your app and add it under `flutter` in the app's `pubspec.yaml`. Run `flutter pub get` and restart the app.
+
+```yaml
+flutter:
+  assets:
+    - assets/videos/intro.mp4
 ```
 
-You can also pass a `file:///...` URI, an Android `content://` URI the app can read, or a bundled asset registered in the app's `pubspec.yaml`, such as `assets/videos/intro.mp4` or `asset:///assets/videos/intro.mp4`.
+Replace `sourceUrl` in step 2 with `'assets/videos/intro.mp4'` or the path from your file picker. Local playback bypasses network caching. `isCached()` returns `false`, and `removeCache()` leaves your file intact.
 
-Local sources use the native player directly. Network cache operations are no-ops for local sources, so `isCached()` returns `false` and `removeCache()` leaves the original file intact.
+## 4. Configure fullscreen
+
+The built-in fullscreen button preserves the app's orientation by default. If your app is normally portrait and should rotate when entering fullscreen, add `import 'package:flutter/services.dart';` and pass the orientations that the host uses outside fullscreen:
+
+```dart
+BrightonVideoPlayer(
+  controller: _controller,
+  restoreOrientations: const [DeviceOrientation.portraitUp],
+)
+```
+
+The fullscreen route uses landscape by default when orientation management is enabled. Set `fullscreenOrientations` to choose a different orientation.
 
 ## Playback Strategy
 
@@ -131,9 +149,10 @@ For most apps, `auto` is the safest default.
 - `Future<void> preCache({bool downloadNow = true})`
 - `Future<void> downloadInBackground()`
 - `Future<bool> isCached({bool checkFull = false})`
+- `Future<void> cancelBackgroundDownload()`
 - `Future<void> removeCache({bool singleFile = false})`
 
-Example:
+Direct playback needs no bootstrap. Cache operations initialize the proxy on demand. You can call `BrightonVideoBootstrap.ensureInitialized()` to configure or warm it before the first cache operation.
 
 ```dart
 final cached = await _controller.isCached(checkFull: true);
@@ -142,11 +161,13 @@ if (!cached) {
 }
 ```
 
-For authenticated media, pass the same `httpHeaders` to the controller so playback and cache lookup stay aligned.
+Use `downloadInBackground()` to request the full file. With the default cache adapter, the call schedules work. Check `isCached(checkFull: true)` before showing the video as ready for offline playback. To clear only the current video's cache, call `await _controller.removeCache(singleFile: true)`.
+
+For authenticated media, pass `httpHeaders` to the controller so playback and cache lookup use the same request headers.
 
 ## Example
 
-The included example app demonstrates:
+The GitHub repository includes a full example app with local native adapters. It demonstrates:
 
 - standard playback with poster support
 - fullscreen toggle
@@ -157,7 +178,8 @@ The included example app demonstrates:
 Run it with:
 
 ```bash
-cd example
+git clone https://github.com/yunzhiheyi/brighton_video_player.git
+cd brighton_video_player/example
 flutter pub get
 flutter run
 ```
@@ -244,9 +266,9 @@ Old names are still available as compatibility aliases:
 For new code, use the `Brighton*` names.
 
 
-## Engine development (unreleased)
+## Optional playback engines and validation
 
-This development branch requires Flutter >= 3.44.0 and Dart >= 3.12.0. Current validation, including the example's optional local frame backend, passes 188 standard Flutter tests on Flutter 3.47.5 / Dart 3.13.4, plus 15 real HTTP checks; device playback acceptance remains pending. The resolved native backends in this validation require Android API 24+ and iOS 15+. The example targets iOS 15; applications supporting older systems must validate a compatible dependency set before migrating. Android Gradle 8.14.4 builds use JDK 17.
+The repository example and its optional local native adapters require Flutter 3.47.0 or later and Dart 3.13.0 or later. Physical-device acceptance of the optional backends remains pending.
 
 Auto routing now uses only an optional in-memory full-cache hint. Unknown cache state starts directly, with cache inspection after initialization. Direct playback does not require awaiting proxy bootstrap before runApp. Background full-file caching is disabled by default; the explicit download method schedules work and does not certify full-file completion.
 

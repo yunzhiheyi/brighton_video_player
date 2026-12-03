@@ -1,6 +1,30 @@
 # Changelog
 
-## 1.0.3-rc.1
+## 2.0.0
+
+### Upgrade notes
+
+- Requires Flutter 3.44.0 or later and Dart 3.12.0 or later. The resolved mobile backends require Android API 24 or later and iOS 15 or later.
+- `BrightonVideoPlayer` now preserves the host app's orientation policy by default. To let the player rotate in fullscreen or through `autoRotate`, pass the host's permitted orientations in `restoreOrientations`.
+
+### Playback and controls
+
+- Play native file paths, `file:` URIs, bundled Flutter assets and readable Android `content://` URIs through the existing `sourceUrl` parameter. Local playback bypasses network caching and cache removal leaves the source file intact.
+- Update the built-in controls with a compact bottom play/pause control, a lower timeline, distinct fullscreen entry and exit icons, and a landscape fullscreen back control.
+- Fix play/pause intent during buffering, rewind after completion, and fullscreen behavior when replacing or disposing a controller. Use the official Texture default for single-player playback on Android.
+
+### Caching and Feed
+
+- Cancel default mobile HTTPS MP4 preparation during the TLS handshake. Released versions of the third-party cache proxy still have an outstanding whole-file request issue. The repository contains the tested upstream patch.
+- Check default MP4 cache status locally, restore hashed routing hints without starting the proxy, and run large span-cache validation and cold index loading off the UI isolate.
+- Add the Flutter vertical Feed API with paging, overlays, scrubbing, refresh, and cursor pagination. Optional repository-only Android and iOS adapters provide native three-slot playback and configurable shared caches.
+- Keep the MP4 Range cache adapter opt-in. It supports revocable loopback routes and validated range caching.
+
+### Documentation
+
+- Add runnable English and Chinese onboarding examples, local and bundled video setup, fullscreen migration, cache usage, and an iOS simulator recording.
+
+## 1.0.3-rc.1 (GitHub preview)
 
 - Rotate the iOS `BrightonRangeStore` `URLSession` cleanly on confirmed 0-byte `URLError.timedOut` stalls (`finishTasksAndInvalidate`), preserve valid ranges across sessions, and expose `BrightonIOSRangeCache.configure(maxStorageBytes: ...)`.
 - Add host-callable `prewarm(...)` helpers on `BrightonAndroidSharedCache` and `BrightonIOSRangeCache` for first-item cold-start warmup, and avoid evicting persisted positive full-cache hints when checking uncached items.

@@ -2,31 +2,9 @@
 
 `brighton_video_player` 是一个基于 Flutter 的视频播放封装包，底层使用 `video_player` 和 `flutter_video_caching`，对外提供统一的控制器、缓存能力、默认播放器组件，以及可扩展的 UI delegate。
 
-当前目录结构、三槽 Feed 技术架构、平台要求和最新测试结论见 [插件结构、技术架构与测试报告（2026-12-01）](docs/plugin-architecture-and-test-report-2026-12-01.md)。报告汇总截至第 43 批的验证数据，并列出尚未完成的验收项。
+## 功能演示
 
-后续实测见 [第 44 批：官方直连对照与起播字节审计](docs/playback-engine-batch44-direct-startup-validation.md)：公网 60 次与本地 20 次对照、五条素材前缀解码验证，以及竖屏快滑/到底返回回归。本批保留现有播放器策略。
-
-[第 45 批：紧邻条优先取数实验](docs/playback-engine-batch45-neighbour-data-validation.md)完成两组 ABBA；候选未取得稳定收益并在补充场景退化，已恢复原 2–4 数据窗口，普通演示保持构建 2024。
-
-[第 46 批：插件示例接入与模拟器验收](docs/playback-engine-batch46-example-host-validation.md)补齐外部数据加载入口和路由可见性接入，两端模拟器验证快滑、刷新分页、Flutter 信息层和退出释放；普通演示升级为 2025，核心播放策略保持冻结。真实业务接口与真机验收仍待完成。
-
-[第 47 批：长时快滑与弱网恢复](docs/playback-engine-batch47-soak-validation.md)完成 iOS 同字节本地链路和 Android 公网各五分钟循环、双端五项弱网及退出检查。iOS 公网主轮仍有一次 HTTP 无响应导致停靠失败，原记录保留，核心策略继续冻结；没有将本地通过当作公网问题已解决。
-
-[第 48 批：独立单播放器验证](docs/playback-engine-batch48-single-player-validation.md)按要求停止滑动测试，检查五条素材完整播放、定位、竖屏全屏、弱网重试和释放。修复全屏返回后的帧观测持有问题；iOS 两路径五条均通过，Android 原生公网首轮两条失败和默认 PlatformView 黑屏继续保留。单播放器普通演示单独构建为 2026。
-
-[第 49 批：Android 默认黑屏修复](docs/playback-engine-batch49-single-surface-fix.md)在官方裸 PlatformView 同样复现黑屏后，恢复控制器默认 Texture 输出，保留显式 viewType。五条公网素材的官方与原生缓存默认路径各 5/5 完整流程通过；上游 PlatformView 本身和历史公网停滞并未因此关闭，继续不测滑动组件。
-
-[第 50 批：单播放器弱网暂停与恢复](docs/playback-engine-batch50-single-intent-recovery.md)复现并修复缓冲时漏发原生暂停、来数后自行续播的问题，同时修正默认界面的双击判断。新增 `isPlayRequested` 供 Flutter 控件读取用户意图，`isPlaying` 仍表示实际播放；两端 API/手势暂停恢复共 8/8 通过，保留历史公网停滞记录，未调缓存或水位参数。
-
-[第 51 批：MP4 缓存状态与尾片命中](docs/playback-engine-batch51-mp4-cache-status.md)将默认缓存状态改为本地检查，避免慢 HEAD 触发 CACHE_ERROR，并对齐新预缓存尾片范围。双端源站离线时整文件校验、实际缓存播放、后段定位与重播通过；第三方 SDK 源码、并发和播放水位不变。
-
-[第 52 批：MP4 准备取消](docs/playback-engine-batch52-cache-cancellation.md)修复等待 HEAD 时取消后仍新增下载任务的问题，取消后允许显式重新发起同一视频。保留已发 HEAD 的网络边界，核心播放策略继续冻结；旧 SDK 无 Range 请求和历史公网停滞仍分别保留。
-
-[第 53 批：缓存下载连接取消](docs/playback-engine-batch53-active-download-cancel.md)在双端复现队列清空后分片 GET 仍等待响应头的问题，显式取消已有请求令牌，使取消和删除缓存及时关闭这些连接。没有改变播放与调度策略，正常控制器入口未复现的迟到入队方向继续不扩改。
-
-[第 54 批：取消后的下载队列恢复](docs/playback-engine-batch54-cache-queue-recovery.md)修复取消或删除当前下载后，已提交的其他视频仍等待的问题。只在释放下载名额时唤醒原 SDK 调度器；不存在或尚未开始的目标不触发唤醒，核心播放策略继续冻结。
-
-[第 55 批：取消后的缓存状态隔离](docs/playback-engine-batch55-cache-state-isolation.md)修复新查询复用旧查询及旧自动后台错误覆盖新状态的问题。71 项单元检查通过，双端十二轮立即重下的文件校验一致；iOS 离线 EOF 重播的主回归保留失败，修复前版本也同点失败，补充诊断通过未视作该问题已关闭。
+pub.dev 包页面的演示为 iOS 模拟器实录，依次展示本地 MP4 播放、暂停、拖动进度和进入全屏。素材节选自 [Big Buck Bunny](https://peach.blender.org/about/)，© 2008 Blender Foundation / www.bigbuckbunny.org，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 授权。
 
 ## Flutter 竖屏短视频 Feed
 
@@ -42,60 +20,46 @@
 - `poster` 和视频画面都支持 `BoxFit`
 - 内置默认播放器 UI，也支持完全自定义皮肤
 
-## 安装
+## 1. 安装
 
-在项目 `pubspec.yaml` 中加入：
+主库要求 Flutter 3.44.0、Dart 3.12.0 或更高版本。当前移动端依赖要求 Android API 24、iOS 15 或更高版本。
 
-```yaml
-dependencies:
-  brighton_video_player: ^1.0.2
-```
-
-然后执行：
+在你的 Flutter 项目根目录执行：
 
 ```bash
-flutter pub get
+flutter pub add brighton_video_player:^2.0.0
 ```
 
-## 初始化
+Android 应用如需播放网络视频，请在 `android/app/src/main/AndroidManifest.xml` 的 `<manifest>` 下加入联网权限，确保 Release 包也可访问网络：
 
-默认直连起播不需要等待代理初始化：
-
-```dart
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
-}
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
 ```
 
-旧缓存操作会按需初始化代理。如需配置或主动预热旧代理，可在首次缓存操作前调用 `BrightonVideoBootstrap.ensureInitialized()`。
+iOS 网络视频请使用 HTTPS 地址。
 
-## 快速开始
+## 2. 跑通第一个网络视频
+
+把下面完整代码保存为 `lib/main.dart`，然后执行 `flutter run`。播放器组件会初始化控制器并显示内置控件，离开页面时由页面释放控制器。
 
 ```dart
-import 'package:flutter/material.dart';
 import 'package:brighton_video_player/brighton_video_player.dart';
+import 'package:flutter/material.dart';
 
-class VideoDemoPage extends StatefulWidget {
-  const VideoDemoPage({super.key});
+void main() => runApp(const MaterialApp(home: VideoPage()));
+
+class VideoPage extends StatefulWidget {
+  const VideoPage({super.key});
 
   @override
-  State<VideoDemoPage> createState() => _VideoDemoPageState();
+  State<VideoPage> createState() => _VideoPageState();
 }
 
-class _VideoDemoPageState extends State<VideoDemoPage> {
-  late final BrightonVideoController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = BrightonVideoController(
-      sourceUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-      autoPlay: true,
-      loop: true,
-      playbackStrategy: BrightonPlaybackStrategy.auto,
-    );
-  }
+class _VideoPageState extends State<VideoPage> {
+  late final BrightonVideoController _controller = BrightonVideoController(
+    sourceUrl: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+    autoPlay: true,
+  );
 
   @override
   void dispose() {
@@ -107,11 +71,14 @@ class _VideoDemoPageState extends State<VideoDemoPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: BrightonVideoPlayer(
-          controller: _controller,
-          posterUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg',
-          fit: BoxFit.cover,
-          autoRotate: true,
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: BrightonVideoPlayer(
+              controller: _controller,
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
       ),
     );
@@ -119,20 +86,41 @@ class _VideoDemoPageState extends State<VideoDemoPage> {
 }
 ```
 
-## 播放本地视频
+切换视频时，用新地址创建控制器并释放旧控制器。若新播放器需要等旧的原生资源释放完，可调用 `await oldController.close()`。
 
-直接把本地文件路径传给原来的 `sourceUrl` 即可。例如，文件选择器返回的 `pickedFile.path`：
+## 3. 播放本地文件或内置素材
 
-```dart
-final controller = BrightonVideoController(
-  sourceUrl: pickedFile.path,
-  autoPlay: true,
-);
+继续向 `sourceUrl` 传值，根据视频来源选择：
+
+| 来源 | 传入值 |
+| --- | --- |
+| 文件选择器或应用录像 | 应用可读取的文件路径，例如 `pickedFile.path` |
+| 本地文件 URI | `file:///...`，可用 `File(path).uri.toString()` 生成 |
+| Flutter 内置素材 | `assets/videos/intro.mp4` 或 `asset:///assets/videos/intro.mp4` |
+| Android 系统文件选择器 | 已授权应用读取的 `content://...` 地址 |
+
+播放内置素材时，先把视频放到项目目录，再在应用的 `pubspec.yaml` 注册，执行 `flutter pub get` 并重新运行应用。
+
+```yaml
+flutter:
+  assets:
+    - assets/videos/intro.mp4
 ```
 
-也支持 `file:///...`、Android 文件选择器返回的可读 `content://` 地址，以及在宿主 `pubspec.yaml` 中注册的素材，例如 `assets/videos/intro.mp4` 或 `asset:///assets/videos/intro.mp4`。
+然后把第 2 步的 `sourceUrl` 换成 `'assets/videos/intro.mp4'` 或文件选择器返回的路径。本地播放会直接读取原文件并跳过网络缓存，`isCached()` 返回 `false`，`removeCache()` 会保留原文件。
 
-本地来源直接交给原生播放器，不经过网络代理。网络缓存方法对本地来源不操作，`isCached()` 返回 `false`，`removeCache()` 不会删除原文件。
+## 4. 配置全屏与横屏
+
+点击内置全屏按钮会打开全屏页面。默认沿用宿主方向锁。宿主平时锁定竖屏、全屏时需要横屏的应用，可以先导入 `package:flutter/services.dart`，再像下面这样传入退出全屏后应该恢复的方向：
+
+```dart
+BrightonVideoPlayer(
+  controller: _controller,
+  restoreOrientations: const [DeviceOrientation.portraitUp],
+)
+```
+
+启用播放器方向管理后，全屏默认允许两个横屏方向。可用 `fullscreenOrientations` 自定义全屏可用方向。
 
 ## 播放策略
 
@@ -154,10 +142,11 @@ final controller = BrightonVideoController(
 - `Future<void> preCache({bool downloadNow = true})`
 - `Future<void> downloadInBackground()`
 - `Future<bool> isCached({bool checkFull = false})`
+- `Future<void> cancelBackgroundDownload()`
 - `Future<void> removeCache({bool singleFile = false})`
 - `Future<void> refreshCacheState()`
 
-示例：
+普通直连播放可直接启动。网络缓存操作会按需初始化代理，也可以在第一次调用缓存前执行 `BrightonVideoBootstrap.ensureInitialized()` 来配置或预热代理。
 
 ```dart
 final cached = await _controller.isCached(checkFull: true);
@@ -166,7 +155,9 @@ if (!cached) {
 }
 ```
 
-如果视频请求依赖鉴权，请务必把相同的 `httpHeaders` 传给控制器。否则播放请求和缓存请求可能被识别成两份不同资源，导致缓存不命中。
+完整下载使用 `downloadInBackground()`。默认缓存适配器会将任务加入队列。界面提示「可离线播放」前，用 `isCached(checkFull: true)` 确认文件完整。只清理当前视频的缓存时，调用 `await _controller.removeCache(singleFile: true)`。
+
+需要鉴权的视频，请在创建控制器时传入 `httpHeaders`，播放和查缓存都会使用这组请求头。
 
 ## 自定义 UI
 
@@ -234,7 +225,7 @@ class SimpleUiDelegate extends BrightonVideoUiDelegate {
 
 ## Example 工程
 
-示例工程位于 `example/`，包含以下演示：
+完整示例位于 GitHub 仓库的 `example/`，使用仓库内的可选原生适配器，包含：
 
 - 基础视频播放
 - 全屏切换
@@ -245,7 +236,8 @@ class SimpleUiDelegate extends BrightonVideoUiDelegate {
 运行方式：
 
 ```bash
-cd example
+git clone https://github.com/yunzhiheyi/brighton_video_player.git
+cd brighton_video_player/example
 flutter pub get
 flutter run
 ```
@@ -261,9 +253,9 @@ flutter run
 新项目建议统一使用 `Brighton*` 命名。
 
 
-## 当前开发版：MP4 与 Feed 增量实现
+## 可选 MP4 与 Feed 引擎
 
-最低环境提升为 Flutter 3.44.0 / Dart 3.12.0；原有旧 SDK 项目需要先升级工具链。当前验证组合（包括 Demo 可选本地帧扩展）已在 Flutter 3.47.5 / Dart 3.13.4 下通过 188 项标准 Flutter 测试和 15 项真实 HTTP 检查，真机播放仍待验收。本轮解析到的原生后端要求 Android API 24+、iOS 15+；Demo 已同步为 iOS 15。需要支持较低系统的业务工程，应先验证兼容依赖组合，再迁移。Android Gradle 8.14.4 使用 JDK 17 构建。
+仓库的完整示例和可选原生适配器要求 Flutter 3.47.0、Dart 3.13.0 或更高版本。可选原生后端仍有真机验收项待完成。
 
 - `auto` 只根据内存中的完整缓存提示选择代理；未知时直接起播，缓存检查移到初始化之后。提示是可过期的性能建议，不是权限或媒体版本证明。
 - 不默认完整下载。需要时显式调用 `downloadInBackground()`：旧适配器返回表示任务已提交；新 Range 适配器会等待并校验完整覆盖，不能将两者的完成语义混用。
@@ -326,3 +318,31 @@ python3 tool/collect_housebell_samples.py --html saved-page.html --verify \
 - **首条进入前预热与原生缓存容量配置**：进入 Feed 前可调用 `BrightonIOSRangeCache().prewarm(...)` 或 `BrightonAndroidSharedCache().prewarm(...)` 预取首条视频数据头；在首次缓存读写前可调用 `BrightonIOSRangeCache().configure(maxStorageBytes: ...)`（默认 256 MiB）或 `BrightonAndroidSharedCache().configure(maxStorageBytes: ...)`（默认 128 MiB）调整磁盘上限。
 
 剩余优化的保留、撤回及未解决事项见 [收尾评估](docs/optimization-completion-2026-12-02.md)。
+
+## 历史验证记录
+
+当前目录结构、三槽 Feed 技术架构、平台要求和最新测试结论见 [插件结构、技术架构与测试报告（2026-12-01）](docs/plugin-architecture-and-test-report-2026-12-01.md)。报告汇总截至第 43 批的验证数据，并列出尚未完成的验收项。
+
+后续实测见 [第 44 批：官方直连对照与起播字节审计](docs/playback-engine-batch44-direct-startup-validation.md)：公网 60 次与本地 20 次对照、五条素材前缀解码验证，以及竖屏快滑/到底返回回归。本批保留现有播放器策略。
+
+[第 45 批：紧邻条优先取数实验](docs/playback-engine-batch45-neighbour-data-validation.md)完成两组 ABBA；候选未取得稳定收益并在补充场景退化，已恢复原 2–4 数据窗口，普通演示保持构建 2024。
+
+[第 46 批：插件示例接入与模拟器验收](docs/playback-engine-batch46-example-host-validation.md)补齐外部数据加载入口和路由可见性接入，两端模拟器验证快滑、刷新分页、Flutter 信息层和退出释放；普通演示升级为 2025，核心播放策略保持冻结。真实业务接口与真机验收仍待完成。
+
+[第 47 批：长时快滑与弱网恢复](docs/playback-engine-batch47-soak-validation.md)完成 iOS 同字节本地链路和 Android 公网各五分钟循环、双端五项弱网及退出检查。iOS 公网主轮仍有一次 HTTP 无响应导致停靠失败，原记录保留，核心策略继续冻结；没有将本地通过当作公网问题已解决。
+
+[第 48 批：独立单播放器验证](docs/playback-engine-batch48-single-player-validation.md)按要求停止滑动测试，检查五条素材完整播放、定位、竖屏全屏、弱网重试和释放。修复全屏返回后的帧观测持有问题；iOS 两路径五条均通过，Android 原生公网首轮两条失败和默认 PlatformView 黑屏继续保留。单播放器普通演示单独构建为 2026。
+
+[第 49 批：Android 默认黑屏修复](docs/playback-engine-batch49-single-surface-fix.md)在官方裸 PlatformView 同样复现黑屏后，恢复控制器默认 Texture 输出，保留显式 viewType。五条公网素材的官方与原生缓存默认路径各 5/5 完整流程通过；上游 PlatformView 本身和历史公网停滞并未因此关闭，继续不测滑动组件。
+
+[第 50 批：单播放器弱网暂停与恢复](docs/playback-engine-batch50-single-intent-recovery.md)复现并修复缓冲时漏发原生暂停、来数后自行续播的问题，同时修正默认界面的双击判断。新增 `isPlayRequested` 供 Flutter 控件读取用户意图，`isPlaying` 仍表示实际播放；两端 API/手势暂停恢复共 8/8 通过，保留历史公网停滞记录，未调缓存或水位参数。
+
+[第 51 批：MP4 缓存状态与尾片命中](docs/playback-engine-batch51-mp4-cache-status.md)将默认缓存状态改为本地检查，避免慢 HEAD 触发 CACHE_ERROR，并对齐新预缓存尾片范围。双端源站离线时整文件校验、实际缓存播放、后段定位与重播通过；第三方 SDK 源码、并发和播放水位不变。
+
+[第 52 批：MP4 准备取消](docs/playback-engine-batch52-cache-cancellation.md)修复等待 HEAD 时取消后仍新增下载任务的问题，取消后允许显式重新发起同一视频。保留已发 HEAD 的网络边界，核心播放策略继续冻结；旧 SDK 无 Range 请求和历史公网停滞仍分别保留。
+
+[第 53 批：缓存下载连接取消](docs/playback-engine-batch53-active-download-cancel.md)在双端复现队列清空后分片 GET 仍等待响应头的问题，显式取消已有请求令牌，使取消和删除缓存及时关闭这些连接。没有改变播放与调度策略，正常控制器入口未复现的迟到入队方向继续不扩改。
+
+[第 54 批：取消后的下载队列恢复](docs/playback-engine-batch54-cache-queue-recovery.md)修复取消或删除当前下载后，已提交的其他视频仍等待的问题。只在释放下载名额时唤醒原 SDK 调度器；不存在或尚未开始的目标不触发唤醒，核心播放策略继续冻结。
+
+[第 55 批：取消后的缓存状态隔离](docs/playback-engine-batch55-cache-state-isolation.md)修复新查询复用旧查询及旧自动后台错误覆盖新状态的问题。71 项单元检查通过，双端十二轮立即重下的文件校验一致；iOS 离线 EOF 重播的主回归保留失败，修复前版本也同点失败，补充诊断通过未视作该问题已关闭。

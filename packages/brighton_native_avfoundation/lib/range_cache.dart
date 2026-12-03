@@ -60,8 +60,9 @@ class BrightonIOSRangeCache {
         .timeout(const Duration(seconds: 5));
     final uri = Uri.tryParse(value ?? '');
     if (uri == null ||
-        !RegExp(r'^brighton-ios-range://[0-9a-f]{48}/media\.mp4$')
-            .hasMatch(value ?? '')) {
+        !RegExp(
+          r'^brighton-ios-range://[0-9a-f]{48}/media\.mp4$',
+        ).hasMatch(value ?? '')) {
       throw StateError('Native cache did not return a source lease');
     }
     return BrightonIOSRangeLease._(uri, source, contentLength);
@@ -339,8 +340,9 @@ class BrightonIOSRangeStats {
           'respondedBytes': bytes,
           'status': raw['status'],
           if (raw['failureReason'] is String &&
-              RegExp(r'^[a-z_]{1,64}$')
-                  .hasMatch(raw['failureReason'] as String))
+              RegExp(
+                r'^[a-z_]{1,64}$',
+              ).hasMatch(raw['failureReason'] as String))
             'failureReason': raw['failureReason'],
         }),
       );
@@ -424,8 +426,9 @@ class BrightonIOSRangeStats {
                 if (tx['proxyConnection'] is bool)
                   'proxyConnection': tx['proxyConnection'],
                 if (tx['protocolName'] is String &&
-                    RegExp(r'^[a-zA-Z0-9/_.-]{1,24}$')
-                        .hasMatch(tx['protocolName'] as String))
+                    RegExp(
+                      r'^[a-zA-Z0-9/_.-]{1,24}$',
+                    ).hasMatch(tx['protocolName'] as String))
                   'protocolName': tx['protocolName'],
               }),
           ],
