@@ -2,13 +2,13 @@
 
 A Flutter video player package with built-in caching support.
 
-[中文快速接入](#中文快速接入)
+[中文快速接入](#chinese-quick-start)
 
 ## Demo
 
 The package gallery shows an iOS simulator recording of opening a local MP4, playing and pausing, seeking, and entering fullscreen. The sample uses an excerpt from [Big Buck Bunny](https://peach.blender.org/about/) © 2008 Blender Foundation / www.bigbuckbunny.org, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
-## 中文快速接入
+## Chinese Quick Start
 
 1. 使用 Flutter 3.44.0 和 Dart 3.12.0 或更新版本，执行 `flutter pub add brighton_video_player:^2.0.0`。移动端要求 Android API 24 / iOS 15 或更高版本。Android 播放网络视频时，在主应用的 Manifest 中添加 [联网权限](#1-install)。
 2. 将[完整示例](#2-play-a-network-video)复制到 `lib/main.dart`，执行 `flutter run`。页面用 `BrightonVideoPlayer` 显示视频和控件，在 `dispose()` 中释放控制器。
