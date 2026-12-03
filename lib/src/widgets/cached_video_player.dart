@@ -281,6 +281,8 @@ class _PlayerPresentationState extends State<_PlayerPresentation> {
       if (!_showControls) setState(() => _showControls = true);
     } else if (!widget.controller.isPlaying) {
       _autoHideTimer?.cancel();
+    } else if (_showControls && _autoHideTimer?.isActive != true) {
+      _restartAutoHide();
     }
   }
 

@@ -71,6 +71,110 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('bottom controls play, auto-hide, and pause while buffering', (
+    tester,
+  ) async {
+    final controller = _IntentWidgetController(
+      requested: false,
+      buffering: false,
+    );
+    final player = find.byType(BrightonVideoPlayer);
+    final play = find.widgetWithIcon(IconButton, Icons.play_arrow);
+    final pause = find.widgetWithIcon(IconButton, Icons.pause);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            height: 203,
+            child: BrightonVideoPlayer(controller: controller),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> showControls() async {
+      await tester.tapAt(tester.getCenter(player) + const Offset(90, 0));
+      await tester.pump(const Duration(milliseconds: 350));
+      await _pumpControls(tester);
+    }
+
+    await showControls();
+    await tester.tap(play);
+    await _pumpControls(tester);
+    expect(controller.plays, 1);
+    expect(pause.hitTestable(), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await _pumpControls(tester);
+    expect(pause.hitTestable(), findsNothing);
+
+    await showControls();
+    controller.buffering = true;
+    controller.notifyListeners();
+    await tester.pump();
+    await tester.tap(pause);
+    await _pumpControls(tester);
+    expect(controller.pauses, 1);
+    expect(play.hitTestable(), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('fullscreen controls adapt to orientation and safe edges', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewPadding);
+    final controller = _FakeWidgetController();
+    await tester.pumpWidget(
+      MaterialApp(home: BrightonVideoPlayer(controller: controller)),
+    );
+
+    final back = find.byType(BackButtonIcon);
+    final play = find.widgetWithIcon(IconButton, Icons.play_arrow);
+    final enter = find.widgetWithIcon(IconButton, Icons.fullscreen);
+    final exit = find.widgetWithIcon(IconButton, Icons.fullscreen_exit);
+
+    Future<void> showControls() async {
+      final surface = find.byWidgetPredicate(
+        (widget) => widget is GestureDetector && widget.onDoubleTap != null,
+      );
+      tester.widget<GestureDetector>(surface).onTap!();
+      await _pumpControls(tester);
+    }
+
+    await showControls();
+    expect(back, findsNothing);
+    expect(tester.widget<IconButton>(enter).iconSize, 18);
+    expect(tester.getCenter(enter).dy, 844 - 30);
+    await tester.tap(enter);
+    await _pumpControls(tester);
+    expect(controller.isFullscreen, isTrue);
+    await showControls();
+    expect(back, findsNothing);
+    expect(enter, findsNothing);
+    expect(tester.widget<IconButton>(exit).iconSize, 22);
+
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.viewPadding = const FakeViewPadding(left: 60, right: 70);
+    await _pumpControls(tester);
+    expect(back.hitTestable(), findsOneWidget);
+    expect(tester.getRect(play).left, 62);
+    expect(tester.getCenter(back).dx, tester.getCenter(play).dx);
+    expect(tester.getCenter(exit).dy, 390 - 30);
+    expect(tester.getRect(exit).right, 844 - 70 - 2);
+    await tester.tap(back);
+    await _pumpControls(tester);
+    expect(controller.isFullscreen, isFalse);
+    expect(back, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
   group('BrightonVideoController cache download', () {
     test('skips background download when full cache already exists', () async {
       final adapter = _FakeCacheAdapter(partialCached: true, fullCached: true);
@@ -326,6 +430,12 @@ void main() {
   });
 }
 
+Future<void> _pumpControls(WidgetTester tester) async {
+  for (var frame = 0; frame < 5; frame++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 class _FakeCacheAdapter implements VideoCacheAdapter {
   _FakeCacheAdapter({this.partialCached = false, this.fullCached = false});
 
@@ -397,16 +507,21 @@ class _FakeWidgetController extends BrightonVideoController {
 }
 
 class _IntentWidgetController extends _FakeWidgetController {
-  _IntentWidgetController({this.requested = true, this.completed = false});
+  _IntentWidgetController({
+    this.requested = true,
+    this.completed = false,
+    this.buffering = true,
+  });
   bool requested;
   final bool completed;
+  bool buffering;
   int plays = 0, pauses = 0;
   @override
   bool get isInitialized => true;
   @override
-  bool get isBuffering => !completed;
+  bool get isBuffering => !completed && buffering;
   @override
-  bool get isPlaying => false;
+  bool get isPlaying => requested && !isBuffering && !completed;
   @override
   bool get isPlayRequested => requested;
   @override

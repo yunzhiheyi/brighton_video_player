@@ -9,6 +9,11 @@ typedef BrightonVideoErrorBuilder =
 
 /// Default player UI with host-provided localized error copy.
 class ModernUIDelegate extends JVideoUIDelegate {
+  static const _inlineIconSize = 18.0;
+  static const _fullscreenIconSize = 22.0;
+  static const _toolbarHeight = 60.0;
+  static const _landscapeEdgeInset = 2.0;
+
   ModernUIDelegate({
     this.errorTitle = '视频加载失败',
     this.retryLabel = '点击重试',
@@ -32,28 +37,29 @@ class ModernUIDelegate extends JVideoUIDelegate {
     BrightonVideoController controller,
     bool showControls,
   ) {
-    return AnimatedPositioned(
+    if (!controller.isFullscreen ||
+        MediaQuery.orientationOf(context) != Orientation.landscape) {
+      return const SizedBox.shrink();
+    }
+
+    final insets = MediaQuery.viewPaddingOf(context);
+    final start = Directionality.of(context) == TextDirection.ltr
+        ? insets.left
+        : insets.right;
+    return AnimatedPositionedDirectional(
       duration: const Duration(milliseconds: 250),
-      top: showControls ? 0 : -80,
-      left: 0,
-      right: 0,
-      child: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          color: Colors.white,
-          icon: Icon(
-            controller.isFullscreen ? Icons.fullscreen_exit : Icons.arrow_back,
-          ),
-          onPressed: () async {
-            if (controller.isFullscreen) {
-              controller.exitFullscreen();
-              return;
-            }
-            await Navigator.maybePop(context);
-          },
-        ),
+      top: showControls ? insets.top + 2 : -kMinInteractiveDimension,
+      start: start + _landscapeEdgeInset,
+      width: kMinInteractiveDimension,
+      height: kMinInteractiveDimension,
+      child: IconButton(
+        color: Colors.white,
+        iconSize: _fullscreenIconSize,
+        alignment: Alignment.center,
+        padding: EdgeInsets.zero,
+        icon: const BackButtonIcon(),
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: controller.exitFullscreen,
       ),
     );
   }
@@ -89,13 +95,16 @@ class ModernUIDelegate extends JVideoUIDelegate {
               await controller.play();
               restartControls();
             }, // 既然到这里肯定是暂停态，直接点播放
-            child: const ClipOval(
+            child: ClipOval(
               child: Material(
                 color: Colors.black54,
-                child: SizedBox(
-                  width: 60,
-                  height: 60,
-                  child: Icon(Icons.play_arrow, size: 30, color: Colors.white),
+                child: SizedBox.square(
+                  dimension: controller.isFullscreen ? 56 : 48,
+                  child: Icon(
+                    Icons.play_arrow,
+                    size: controller.isFullscreen ? 28 : 24,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -114,15 +123,31 @@ class ModernUIDelegate extends JVideoUIDelegate {
     Duration displayPosition,
     ValueChanged<Duration> onSeek,
   ) {
+    final canPause = controller.isPlayRequested && !controller.isCompleted;
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final playLabel = zh ? '播放' : 'Play';
+    final pauseLabel = zh ? '暂停' : 'Pause';
+    final iconSize = controller.isFullscreen
+        ? _fullscreenIconSize
+        : _inlineIconSize;
+    final playBackgroundSize = iconSize + 10;
+    final isLandscapeFullscreen =
+        controller.isFullscreen &&
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final insets = MediaQuery.viewPaddingOf(context);
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 250),
-      bottom: showControls ? 0 : -100,
-      // 隐藏时沉入底部
+      bottom: showControls ? 0 : -_toolbarHeight,
       left: 0,
       right: 0,
       child: Container(
-        height: 100,
-        padding: const EdgeInsets.only(left: 15),
+        height: _toolbarHeight,
+        padding: isLandscapeFullscreen
+            ? EdgeInsets.only(
+                left: insets.left + _landscapeEdgeInset,
+                right: insets.right + _landscapeEdgeInset,
+              )
+            : const EdgeInsets.symmetric(horizontal: 4),
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             // 底部半透明遮罩，让文字更清晰
@@ -131,39 +156,64 @@ class ModernUIDelegate extends JVideoUIDelegate {
             colors: [Colors.black87, Colors.transparent],
           ),
         ),
-        child: Center(
-          child: Row(
-            children: [
-              Expanded(
-                child: ProgressBar(
-                  // 如果在拖动中，使用临时进度 pendingSeek，否则使用 controller 真实进度
-                  progress: isScrubbing ? displayPosition : controller.position,
-                  total: controller.duration,
-                  buffered: controller.bufferedDuration,
-                  onSeek: onSeek,
-                  // onDragStart: (ThumbDragDetails details){
-                  //   controller.pause();
-                  // },
-                  barHeight: 3,
-                  thumbRadius: 6,
-                  baseBarColor: Colors.white30,
-                  progressBarColor: Colors.white,
-                  bufferedBarColor: Colors.white54,
-                  thumbColor: Colors.white,
-                  timeLabelTextStyle: const TextStyle(color: Colors.white),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: kMinInteractiveDimension,
+              child: IconButton(
+                onPressed: canPause ? controller.pause : controller.play,
+                tooltip: canPause ? pauseLabel : playLabel,
+                alignment: Alignment.center,
+                padding: EdgeInsets.zero,
+                iconSize: playBackgroundSize,
+                icon: SizedBox.square(
+                  dimension: playBackgroundSize,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: Colors.black38,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        canPause ? Icons.pause : Icons.play_arrow,
+                        size: iconSize,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              IconButton(
-                onPressed: controller.toggleFullscreen,
-                icon: Icon(
-                  controller.isFullscreen
-                      ? Icons.fullscreen_exit
-                      : Icons.fullscreen,
-                  color: Colors.white,
-                ),
+            ),
+            Expanded(
+              child: ProgressBar(
+                // 如果在拖动中，使用临时进度 pendingSeek，否则使用 controller 真实进度
+                progress: isScrubbing ? displayPosition : controller.position,
+                total: controller.duration,
+                buffered: controller.bufferedDuration,
+                onSeek: onSeek,
+                // onDragStart: (ThumbDragDetails details){
+                //   controller.pause();
+                // },
+                barHeight: 3,
+                thumbRadius: 6,
+                baseBarColor: Colors.white30,
+                progressBarColor: Colors.white,
+                bufferedBarColor: Colors.white54,
+                thumbColor: Colors.white,
+                timeLabelTextStyle: const TextStyle(color: Colors.white),
               ),
-            ],
-          ),
+            ),
+            IconButton(
+              onPressed: controller.toggleFullscreen,
+              iconSize: iconSize,
+              icon: Icon(
+                controller.isFullscreen
+                    ? Icons.fullscreen_exit
+                    : Icons.fullscreen,
+                color: Colors.white,
+              ),
+            ),
+          ],
         ),
       ),
     );
