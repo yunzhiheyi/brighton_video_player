@@ -27,7 +27,7 @@ pub.dev 包页面的演示为 iOS 模拟器实录，依次展示本地 MP4 播�
 在你的 Flutter 项目根目录执行：
 
 ```bash
-flutter pub add brighton_video_player:^2.0.0
+flutter pub add brighton_video_player:^2.0.1
 ```
 
 Android 应用如需播放网络视频，请在 `android/app/src/main/AndroidManifest.xml` 的 `<manifest>` 下加入联网权限，确保 Release 包也可访问网络：

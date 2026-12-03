@@ -581,3 +581,5 @@ class _VideoSurfaceState extends State<_VideoSurface>
     );
   }
 }
+
+typedef CachedVideoPlayer = BrightonVideoPlayer;

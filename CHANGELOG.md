@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Expand the English and Chinese API reference for playback, caching, and Feed.
+- Fix the Chinese quick-start link and streamline the release notes.
+
 ## 2.0.0
 
 ### Upgrade notes

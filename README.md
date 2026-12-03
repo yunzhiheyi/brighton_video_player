@@ -10,7 +10,7 @@ The package gallery shows an iOS simulator recording of opening a local MP4, pla
 
 ## Chinese Quick Start
 
-1. 使用 Flutter 3.44.0 和 Dart 3.12.0 或更新版本，执行 `flutter pub add brighton_video_player:^2.0.0`。移动端要求 Android API 24 / iOS 15 或更高版本。Android 播放网络视频时，在主应用的 Manifest 中添加 [联网权限](#1-install)。
+1. 使用 Flutter 3.44.0 和 Dart 3.12.0 或更新版本，执行 `flutter pub add brighton_video_player:^2.0.1`。移动端要求 Android API 24 / iOS 15 或更高版本。Android 播放网络视频时，在主应用的 Manifest 中添加 [联网权限](#1-install)。
 2. 将[完整示例](#2-play-a-network-video)复制到 `lib/main.dart`，执行 `flutter run`。页面用 `BrightonVideoPlayer` 显示视频和控件，在 `dispose()` 中释放控制器。
 3. 播放本地视频时，把 `sourceUrl` 换成文件选择器返回的路径或已授权的 Android `content://` 地址。内置素材先在应用的 `pubspec.yaml` [声明 assets](#3-play-a-local-file-or-bundled-video)，再传入 `assets/videos/intro.mp4`。
 4. 全屏默认沿用应用的方向锁。竖屏应用若需要横屏全屏，可按[全屏示例](#4-configure-fullscreen)传入 `restoreOrientations: const [DeviceOrientation.portraitUp]`。网络视频离线播放前，用 `isCached(checkFull: true)` 确认完整缓存。
@@ -37,7 +37,7 @@ Use Flutter 3.44.0 or later and Dart 3.12.0 or later. For the current mobile bac
 From your Flutter app directory, run:
 
 ```bash
-flutter pub add brighton_video_player:^2.0.0
+flutter pub add brighton_video_player:^2.0.1
 ```
 
 For network videos on Android, add the internet permission directly under `<manifest>` in `android/app/src/main/AndroidManifest.xml` so it also applies to release builds:

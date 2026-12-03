@@ -55,3 +55,5 @@ abstract class BrightonVideoUiDelegate {
   /// [fit] 图片填充模式
   Widget buildPoster(BuildContext context, String? posterUrl, BoxFit fit);
 }
+
+typedef JVideoUIDelegate = BrightonVideoUiDelegate;
