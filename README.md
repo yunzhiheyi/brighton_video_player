@@ -17,7 +17,7 @@ The package gallery shows an iOS simulator recording of opening a local MP4, pla
 
 ## Flutter short-video Feed
 
-`BrightonFeedView<T>` and `BrightonFeedController<T>` provide vertical paging, Flutter business overlays, horizontal scrubbing, pull-to-refresh and cursor pagination. Optional native adapters use up to three players. See the [integration contract](docs/flutter-feed-integration.md) for API callbacks, cancellation and route disposal. Validation and demo packages are in the [batch report](docs/playback-engine-batch15-flutter-feed-validation.md).
+`BrightonFeedView<T>` and `BrightonFeedController<T>` provide vertical paging, Flutter business overlays, horizontal scrubbing, pull-to-refresh and cursor pagination. Optional native adapters use up to three players. See the [integration contract](docs/flutter-feed-integration.md) for API callbacks, cancellation and route disposal.
 
 ## Features
 
@@ -28,7 +28,7 @@ The package gallery shows an iOS simulator recording of opening a local MP4, pla
 - A ready-to-use player widget: `BrightonVideoPlayer`
 - UI delegate extension point for custom skins
 
-The MP4 engine provides an opt-in `RangeVideoCacheAdapter`, revocable Feed sessions, aligned L2 prefetch and an awaitable `controller.close()`. It remains behind explicit selection pending real HTTP and device acceptance. See [integration and validation](docs/playback-engine-batch3-validation.md).
+The MP4 engine provides an opt-in `RangeVideoCacheAdapter`, revocable Feed sessions, aligned L2 prefetch and an awaitable `controller.close()`.
 
 ## 1. Install
 
@@ -266,33 +266,23 @@ Old names are still available as compatibility aliases:
 For new code, use the `Brighton*` names.
 
 
-## Optional playback engines and validation
+## Optional playback engines
 
-The repository example and its optional local native adapters require Flutter 3.47.0 or later and Dart 3.13.0 or later. Physical-device acceptance of the optional backends remains pending.
+The repository example and its optional local native adapters require Flutter 3.47.0 or later and Dart 3.13.0 or later.
 
 Auto routing now uses only an optional in-memory full-cache hint. Unknown cache state starts directly, with cache inspection after initialization. Direct playback does not require awaiting proxy bootstrap before runApp. Background full-file caching is disabled by default; the explicit download method schedules work and does not certify full-file completion.
 
 The controller serializes initialization, seek and play intent, and exposes monotonic diagnostic events through `controller.events`. Native initialization, position progress and completion of a seek call are not proof of a visible frame. Custom adapters may implement the optional synchronous `VideoCachePlaybackHint` interface without changing the existing cache interface.
 
-See the [implementation checklist](docs/playback-engine-tasks.md) and [latest validation record](docs/playback-engine-batch6-validation.md). Run `./tool/check.sh` in a normal development environment. The example accepts VIDEO_URL and PLAYBACK_STRATEGY (`direct`, `proxy`, `auto`, `range`) through dart-define.
+Pass `VIDEO_URL` and `PLAYBACK_STRATEGY` (`direct`, `proxy`, `auto`, or `range`) to the example through `--dart-define`. Use these flags to try an optional backend or diagnostics.
 
-The optional iOS Texture experiment and portrait demo are documented in the [native validation](docs/playback-engine-batch9-native-validation.md). Default published backends remain unchanged. The experiment/example require Flutter >=3.47 / Dart >=3.13; visible-frame and device acceptance remain pending.
-
-The optional Android Media3 experiment and emulator route matrix are documented in [batch 9 Android validation](docs/playback-engine-batch9-android-validation.md). Pre-render PTS metadata and no-PTS first-render callbacks remain separate; the official default backend and portrait demo are preserved.
-
-Android native MP4 prefetch and playback can now share an explicitly authorized cache in a separate experiment: [batch 9 native cache validation](docs/playback-engine-batch9-native-cache-validation.md). Enable `NATIVE_SHARED_CACHE=true` in the example; the no-flag default is unchanged.
-
-iOS MP4 incremental resource loading, shared memory ranges and cancellable preroll are available behind `IOS_RANGE_PREROLL=true`; see [iOS range/preroll validation](docs/playback-engine-batch9-ios-range-preroll-validation.md). The demo stays portrait and preparation remains separate from output evidence.
-
-The optional iOS native Feed prototype reuses a decoded standby player/item/texture with native audio grants, output-consumption rollback and data-only fallback. Enable `IOS_NATIVE_FEED=true` for the portrait example. See [batch validation and limits](docs/playback-engine-batch10-ios-native-feed-validation.md); this is not complete cross-platform or physical-device L3 acceptance.
-
-Android now has an opt-in native Feed prototype (`ANDROID_NATIVE_FEED=true`) that retains the same ExoPlayer/Surface, coordinates audio focus, rejects revoked control revisions and falls back to data-only reprepare. The demo stays portrait. See [Android Feed validation and limits](docs/playback-engine-batch10-android-native-feed-validation.md); physical-device output/audio/performance gates remain open.
-
-The Housebell portrait Feed demo now uses 15 real source videos, page-owned textures and bounded prediction; Android Profile playback and later target metadata checks passed for all 15. iOS cold startup and rotation are now fixed; its simulator swipe/continued-playback/later-target checks also pass 15/15 with 11 retained L3 takes. Physical-device and release performance acceptance remain open. See [Android batch 11](docs/playback-engine-batch11-housebell-swipe-validation.md) and [iOS follow-up](docs/playback-engine-batch12-ios-cold-start-validation.md).
-
-The first fast-swipe batch cancels obsolete native initialization/preparation/prefetch waits, coalesces pending selections, and preserves control-command ordering on both platforms. It retains two slots and portrait page swipes. Controlled preemption and real-source network failures are recorded separately in the [fast-swipe validation](docs/playback-engine-batch13-fast-swipe-validation.md).
-
-The next batch adds negotiated three-slot native Feed pooling, independent neighbour preparation, finite validated supply resume and selected-source recovery. Housebell remains a portrait swipe demo; cold-source waits and physical-device acceptance remain open. See [three-slot recovery validation](docs/playback-engine-batch14-three-slot-recovery-validation.md).
+| Flag | Example feature |
+| --- | --- |
+| `NATIVE_FRAME_EVIDENCE=true` | Native frame diagnostics on iOS and Android |
+| `NATIVE_SHARED_CACHE=true` | Android native shared MP4 cache |
+| `IOS_RANGE_PREROLL=true` | iOS MP4 range loading and preroll |
+| `IOS_NATIVE_FEED=true` | iOS native vertical Feed |
+| `ANDROID_NATIVE_FEED=true` | Android native vertical Feed |
 
 ## Startup Cache Hints & Recent API Updates
 
@@ -305,5 +295,3 @@ The next batch adds negotiated three-slot native Feed pooling, independent neigh
   - Before opening a Feed route, call `BrightonIOSRangeCache().prewarm(...)` or `BrightonAndroidSharedCache().prewarm(...)` to warm the first item's leading bytes.
   - Before first native cache read/write, call `BrightonIOSRangeCache().configure(maxStorageBytes: ...)` (default 256 MiB) or `BrightonAndroidSharedCache().configure(maxStorageBytes: ...)` (default 128 MiB) to configure the disk budget.
 - **Collector host allowlist**: `tool/collect_housebell_samples.py --verify` requires explicit `--allow-media-host` entries for every media and redirect host.
-
-See the [optimization completion evaluation](docs/optimization-completion-2026-12-02.md) for retained fixes, rejected candidates, and remaining acceptance gates.
