@@ -4,9 +4,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:path_provider/path_provider.dart';
-import 'playback_hint_store.dart';
 import 'package:flutter_video_caching/flutter_video_caching.dart';
+import 'package:native_dio_adapter/native_dio_adapter.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'playback_hint_store.dart';
 
 /// Global proxy limits. Configure once, before creating any players.
 class BrightonVideoCacheConfig {
@@ -483,8 +485,7 @@ class _ClampedMp4Precache extends UrlParserMp4 {
   @override
   Future<int> head(Uri uri, {Map<String, Object>? headers}) async {
     _checkCancellation();
-    // Own only this preparation's HEAD. Keep the SDK builder and header/length
-    // semantics, but make cancellation reach the underlying connection too.
+    // Return promptly even if the transport is still closing its connection.
     final length = await Future.any<int>([
       _headLength(uri, headers),
       _cancelled.future.then<int>((_) => throw const _PrecacheCancelled()),
@@ -495,7 +496,8 @@ class _ClampedMp4Precache extends UrlParserMp4 {
   }
 
   Future<int> _headLength(Uri uri, Map<String, Object>? headers) async {
-    final client = VideoProxy.httpClientBuilderImpl.create();
+    final builder = VideoProxy.httpClientBuilderImpl;
+    final client = builder.create();
     try {
       if (headers != null) {
         final local = uri.toString().toLocalUri();
@@ -508,11 +510,20 @@ class _ClampedMp4Precache extends UrlParserMp4 {
           client.options.headers[entry.key] = entry.value;
         }
       }
-      final response = await client.headUri<Object?>(
-        uri,
-        cancelToken: _headCancel,
-      );
-      final contentRange = response.headers.value(
+      final useNative =
+          (Platform.isIOS || Platform.isAndroid) &&
+          uri.scheme == 'https' &&
+          uri.userInfo.isEmpty &&
+          builder.runtimeType == HttpClientDefault &&
+          HttpOverrides.current == null &&
+          HttpClient.findProxyFromEnvironment(uri) == 'DIRECT';
+      final responseHeaders =
+          (useNative ? await _nativeHead(client, uri) : null) ??
+          (await client.headUri<Object?>(
+            uri,
+            cancelToken: _headCancel,
+          )).headers;
+      final contentRange = responseHeaders.value(
         HttpHeaders.contentRangeHeader,
       );
       if (contentRange != null) {
@@ -524,7 +535,7 @@ class _ClampedMp4Precache extends UrlParserMp4 {
         }
       }
       return int.tryParse(
-            response.headers.value(HttpHeaders.contentLengthHeader) ?? '-1',
+            responseHeaders.value(HttpHeaders.contentLengthHeader) ?? '-1',
           ) ??
           -1;
     } catch (_) {
@@ -533,6 +544,44 @@ class _ClampedMp4Precache extends UrlParserMp4 {
     } finally {
       // Also release on cancellation, request errors and Content-Range returns.
       client.close();
+    }
+  }
+
+  Future<Headers?> _nativeHead(Dio client, Uri uri) async {
+    final adapter = NativeAdapter(
+      createCupertinoConfiguration: () =>
+          URLSessionConfiguration.ephemeralSessionConfiguration()
+            ..cache = null
+            ..httpShouldSetCookies = false,
+      createFallbackAdapter: (_, _) => IOHttpClientAdapter(),
+    );
+    final request = Options(
+      method: 'HEAD',
+      followRedirects: false,
+    ).compose(client.options, uri.toString());
+    try {
+      // Await the native abort before closing. Dio's cancellation race can
+      // finish before URLSession has released its task.
+      final response = await adapter.fetch(request, null, _cancelled.future);
+      await response.stream.drain<void>();
+      _checkCancellation();
+      // Let the SDK apply its existing policy for redirected URLs and headers.
+      if (response.isRedirect) return null;
+      final headers = Headers.fromMap(response.headers);
+      if (!request.validateStatus(response.statusCode)) {
+        throw DioException.badResponse(
+          statusCode: response.statusCode,
+          requestOptions: request,
+          response: Response<void>(
+            requestOptions: request,
+            statusCode: response.statusCode,
+            headers: headers,
+          ),
+        );
+      }
+      return headers;
+    } finally {
+      adapter.close();
     }
   }
 

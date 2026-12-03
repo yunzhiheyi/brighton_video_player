@@ -1,0 +1,12 @@
+diff --git a/lib/parser/url_parser_mp4.dart b/lib/parser/url_parser_mp4.dart
+--- a/lib/parser/url_parser_mp4.dart
++++ b/lib/parser/url_parser_mp4.dart
+@@ -86,7 +86,7 @@ class UrlParserMp4 implements UrlParser {
+       RegExp exp = RegExp(r'bytes=(\d+)-(\d*)');
+       RegExpMatch? rangeMatch = exp.firstMatch(headers['range'] ?? '');
+       int requestRangeStart = int.tryParse(rangeMatch?.group(1) ?? '0') ?? 0;
+-      int requestRangeEnd = int.tryParse(rangeMatch?.group(2) ?? '0') ?? -1;
++      int requestRangeEnd = int.tryParse(rangeMatch?.group(2) ?? '') ?? -1;
+       // Any request carrying a Range header must be answered with 206. iOS
+       // AVPlayer may request `Range: bytes=0-` for normal startup; the previous
+       // `start > 0 || end > 0` check returned 200 for `bytes=0-`, which makes
