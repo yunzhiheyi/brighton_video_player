@@ -119,9 +119,24 @@ class _VideoDemoPageState extends State<VideoDemoPage> {
 }
 ```
 
+## 播放本地视频
+
+直接把本地文件路径传给原来的 `sourceUrl` 即可。例如，文件选择器返回的 `pickedFile.path`：
+
+```dart
+final controller = BrightonVideoController(
+  sourceUrl: pickedFile.path,
+  autoPlay: true,
+);
+```
+
+也支持 `file:///...`、Android 文件选择器返回的可读 `content://` 地址，以及在宿主 `pubspec.yaml` 中注册的素材，例如 `assets/videos/intro.mp4` 或 `asset:///assets/videos/intro.mp4`。
+
+本地来源直接交给原生播放器，不经过网络代理。网络缓存方法对本地来源不操作，`isCached()` 返回 `false`，`removeCache()` 不会删除原文件。
+
 ## 播放策略
 
-`BrightonVideoController` 支持 3 种播放路由策略：
+`BrightonVideoController` 对网络视频支持 3 种播放路由策略：
 
 - `BrightonPlaybackStrategy.auto`
   默认优先直连；如果资源已经完整缓存，则优先使用本地代理播放。

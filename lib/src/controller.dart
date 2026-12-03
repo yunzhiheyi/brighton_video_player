@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
@@ -59,7 +60,10 @@ class BrightonVideoController extends ChangeNotifier {
        cacheAdapter = cacheAdapter ?? FlutterVideoCacheAdapter(),
        _requestedPlaying = autoPlay;
 
+  /// An HTTP(S) URL, a local file path/URI, a bundled Flutter asset path
+  /// (`assets/...` or `asset:///...`), or an Android `content://` URI.
   final String sourceUrl;
+  late final Uri? _sourceUri = _parseSourceUri(sourceUrl);
   final bool autoPlay;
   final bool loop;
   final Map<String, String>? httpHeaders;
@@ -288,11 +292,32 @@ class BrightonVideoController extends ChangeNotifier {
     'CUSTOM-CACHE-ID': ?customCacheId,
   };
 
+  static Uri? _parseSourceUri(String source) {
+    final file = File(source);
+    if (file.isAbsolute ||
+        source.startsWith('./') ||
+        source.startsWith('../')) {
+      return file.absolute.uri;
+    }
+    if (source.startsWith('assets/')) {
+      return Uri(scheme: 'asset', path: '/$source');
+    }
+    return Uri.tryParse(source);
+  }
+
+  static bool _isLocalUri(Uri? uri) => switch (uri?.scheme) {
+    'file' || 'asset' || 'content' => true,
+    _ => false,
+  };
+
+  bool get _isLocalSource => _isLocalUri(_sourceUri);
+
   bool _isCurrent(int generation) => !_disposed && generation == _generation;
   bool _isProxyUri(Uri? uri) =>
       uri != null &&
+      !_isLocalUri(uri) &&
       (uri.host == '127.0.0.1' || uri.host == 'localhost') &&
-      uri != Uri.parse(sourceUrl);
+      uri != _sourceUri;
 
   void _record(
     BrightonPlaybackEventType type, {
@@ -398,13 +423,14 @@ class BrightonVideoController extends ChangeNotifier {
     if (!_isCurrent(generation)) return;
     _notify();
     try {
-      final preferProxy = _shouldPreferProxyForPlayback();
+      final origin = _sourceUri ?? Uri.parse(sourceUrl);
+      final preferProxy = !_isLocalSource && _shouldPreferProxyForPlayback();
       if (!_isCurrent(generation)) return;
       Uri uri;
       try {
         // The direct path has no cache/proxy initialization dependency.
         uri = !preferProxy
-            ? Uri.parse(sourceUrl)
+            ? origin
             : await cacheAdapter
                   .resolvePlayableUri(
                     sourceUrl,
@@ -413,7 +439,7 @@ class BrightonVideoController extends ChangeNotifier {
                   )
                   .timeout(const Duration(seconds: 2));
       } catch (_) {
-        uri = Uri.parse(sourceUrl);
+        uri = origin;
       }
       if (!_isCurrent(generation)) return;
       _record(BrightonPlaybackEventType.routeSelected, uri: uri);
@@ -424,7 +450,7 @@ class BrightonVideoController extends ChangeNotifier {
         if (!_isCurrent(generation) || !_isProxyUri(uri)) rethrow;
         _didFallbackToOrigin = true;
         _record(BrightonPlaybackEventType.fallbackStarted);
-        uri = Uri.parse(sourceUrl);
+        uri = origin;
         player = await _createPlayer(uri, generation);
       }
       if (!_installPlayer(player, uri, generation)) return;
@@ -432,7 +458,7 @@ class BrightonVideoController extends ChangeNotifier {
       await _syncPlayIntent();
       if (!_isCurrent(generation) || hasError) return;
       // Proxy playback already writes its fetched segments into the cache.
-      if (enableBackgroundCaching && !isUsingLocalProxy) {
+      if (enableBackgroundCaching && !_isLocalSource && !isUsingLocalProxy) {
         _backgroundCacheTimer = Timer(backgroundCacheDelay, () {
           if (_isCurrent(generation)) {
             unawaited(_startBackgroundDownloadSafely());
@@ -474,16 +500,14 @@ class BrightonVideoController extends ChangeNotifier {
     if (adapter is VideoCachePlaybackPolicy) {
       (adapter as VideoCachePlaybackPolicy).validatePlaybackUri(uri);
     }
-    final playbackHeaders = adapter is VideoCachePlaybackHeaders
+    final playbackHeaders = _isLocalSource
+        ? const <String, String>{}
+        : adapter is VideoCachePlaybackHeaders
         ? (adapter as VideoCachePlaybackHeaders).playbackHeaders(uri, _headers)
         : _headers;
     final player =
         playerFactory?.call(uri, playbackHeaders, type) ??
-        CompletionAwareVideoPlayerController(
-          uri,
-          httpHeaders: playbackHeaders,
-          viewType: type,
-        );
+        _defaultPlayer(uri, playbackHeaders, type);
     _ownedPlayers.add(player);
     try {
       await player.initialize().timeout(
@@ -501,6 +525,46 @@ class BrightonVideoController extends ChangeNotifier {
       // Native disposal may wait for creation; it must not delay fallback.
       unawaited(_releasePlayer(player));
       rethrow;
+    }
+  }
+
+  VideoPlayerController _defaultPlayer(
+    Uri uri,
+    Map<String, String> headers,
+    VideoViewType type,
+  ) {
+    switch (uri.scheme) {
+      case 'file':
+        return CompletionAwareVideoPlayerController.file(
+          File.fromUri(uri),
+          httpHeaders: headers,
+          viewType: type,
+        );
+      case 'asset':
+        final asset = uri.pathSegments.join('/');
+        if (uri.host.isNotEmpty || asset.isEmpty) {
+          throw ArgumentError(
+            'Expected a Flutter asset URI such as asset:///assets/video.mp4',
+          );
+        }
+        return CompletionAwareVideoPlayerController.asset(
+          asset,
+          viewType: type,
+        );
+      case 'content':
+        if (defaultTargetPlatform != TargetPlatform.android) {
+          throw UnsupportedError('Android content URIs require Android');
+        }
+        return CompletionAwareVideoPlayerController.contentUri(
+          uri,
+          viewType: type,
+        );
+      default:
+        return CompletionAwareVideoPlayerController(
+          uri,
+          httpHeaders: headers,
+          viewType: type,
+        );
     }
   }
 
@@ -581,11 +645,10 @@ class BrightonVideoController extends ChangeNotifier {
     _record(BrightonPlaybackEventType.fallbackStarted);
     final generation = _beginReplacement(saved);
     late final Future<void> task;
-    task = _reopenPlayer(Uri.parse(sourceUrl), generation, saved).whenComplete(
-      () {
-        if (identical(_recoveryFuture, task)) _recoveryFuture = null;
-      },
-    );
+    task = _reopenPlayer(_sourceUri ?? Uri.parse(sourceUrl), generation, saved)
+        .whenComplete(() {
+          if (identical(_recoveryFuture, task)) _recoveryFuture = null;
+        });
     _recoveryFuture = task;
     return task;
   }
@@ -919,7 +982,7 @@ class BrightonVideoController extends ChangeNotifier {
       _isFullscreen ? exitFullscreen() : enterFullscreen();
 
   Future<void> preCache({bool downloadNow = true}) async {
-    if (_disposed) return;
+    if (_disposed || _isLocalSource) return;
     await cacheAdapter.preCache(
       sourceUrl,
       headers: _headers,
@@ -941,7 +1004,7 @@ class BrightonVideoController extends ChangeNotifier {
   }
 
   Future<void> downloadInBackground() {
-    if (_disposed) return Future.value();
+    if (_disposed || _isLocalSource) return Future.value();
     final pending = _backgroundDownloadFuture;
     if (pending != null) return pending;
     late final Future<void> task;
@@ -975,14 +1038,14 @@ class BrightonVideoController extends ChangeNotifier {
   }
 
   Future<bool> isCached({bool checkFull = false}) {
-    if (_disposed) return Future.value(false);
+    if (_disposed || _isLocalSource) return Future.value(false);
     return cacheAdapter
         .isCached(sourceUrl, headers: _headers, checkFull: checkFull)
         .timeout(const Duration(seconds: 3));
   }
 
   Future<void> refreshCacheState() {
-    if (_disposed) return Future.value();
+    if (_disposed || _isLocalSource) return Future.value();
     final pending = _cacheRefreshFuture;
     if (pending != null) return pending;
     late final Future<void> task;
@@ -1018,7 +1081,7 @@ class BrightonVideoController extends ChangeNotifier {
   }
 
   Future<void> removeCache({bool singleFile = false}) async {
-    if (_disposed) return;
+    if (_disposed || _isLocalSource) return;
     _backgroundCacheTimer?.cancel();
     ++_cacheGeneration;
     _cacheRefreshFuture = null;
@@ -1030,7 +1093,7 @@ class BrightonVideoController extends ChangeNotifier {
 
   /// Explicit cancellation also affects downloads of the same URL in other players.
   Future<void> cancelBackgroundDownload() async {
-    if (_disposed) return;
+    if (_disposed || _isLocalSource) return;
     _backgroundCacheTimer?.cancel();
     ++_cacheGeneration;
     _backgroundDownloadFuture = null;

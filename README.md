@@ -99,9 +99,24 @@ class _VideoDemoPageState extends State<VideoDemoPage> {
 }
 ```
 
+## Local Video
+
+Pass a local file path directly to the existing `sourceUrl` parameter. For example, use `pickedFile.path` from a file picker:
+
+```dart
+final controller = BrightonVideoController(
+  sourceUrl: pickedFile.path,
+  autoPlay: true,
+);
+```
+
+You can also pass a `file:///...` URI, an Android `content://` URI the app can read, or a bundled asset registered in the app's `pubspec.yaml`, such as `assets/videos/intro.mp4` or `asset:///assets/videos/intro.mp4`.
+
+Local sources use the native player directly. Network cache operations are no-ops for local sources, so `isCached()` returns `false` and `removeCache()` leaves the original file intact.
+
 ## Playback Strategy
 
-`BrightonVideoController` supports three playback routing modes:
+`BrightonVideoController` supports three routing modes for network videos:
 
 - `BrightonPlaybackStrategy.auto`: prefer direct playback, but use proxy when the file is already fully cached
 - `BrightonPlaybackStrategy.directOnly`: always play the original URL

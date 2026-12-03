@@ -9,6 +9,20 @@ class CompletionAwareVideoPlayerController extends VideoPlayerController {
     super.viewType,
   }) : super.networkUrl();
 
+  CompletionAwareVideoPlayerController.file(
+    super.file, {
+    super.httpHeaders,
+    super.viewType,
+  }) : super.file();
+
+  CompletionAwareVideoPlayerController.asset(super.dataSource, {super.viewType})
+    : super.asset();
+
+  CompletionAwareVideoPlayerController.contentUri(
+    super.contentUri, {
+    super.viewType,
+  }) : super.contentUri();
+
   Future<void>? _lastPause, _lastSeek;
 
   @override
