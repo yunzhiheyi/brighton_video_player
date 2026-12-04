@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+- Add a player overview, technology stack, and feature list to the English and Chinese READMEs.
+
 ## 2.0.1
 
 - Expand the English and Chinese API reference for playback, caching, and Feed.

@@ -1,8 +1,27 @@
 # brighton_video_player
 
-A Flutter video player package with built-in caching support.
+Brighton is a Flutter video player for Android and iOS. Embed it as a single player in an app screen or use it to build a vertically scrolling short-video Feed.
 
 [中文快速接入](#chinese-quick-start) · [API Reference](#api-reference)
+
+## Technology stack
+
+| Area | Implementation |
+| --- | --- |
+| UI and controls | Flutter and Dart provide the player widget, playback controller, and Feed UI. |
+| Native playback | Flutter’s `video_player` uses Media3 ExoPlayer on Android and AVFoundation’s AVPlayer on iOS. |
+| Default network cache | `flutter_video_caching` provides the local HTTP proxy, segment caching, and background download queue. |
+| Optional MP4 cache | Brighton’s Dart engine uses HTTP Range requests, a loopback proxy, and a disk cache for byte ranges. Enable it with `RangeVideoCacheAdapter`. |
+| Optional native Feed adapters | The repository includes Android Media3 and iOS AVFoundation adapters that keep up to three players for the current and neighboring videos. |
+
+## Features
+
+- **Play network and local video** from HTTP(S) URLs with optional request headers, local files, `file:` URIs, bundled Flutter assets, and readable Android `content://` URIs.
+- **Control playback** with play, pause, seek, and loop. Switch between embedded and fullscreen playback. The host app can configure portrait and landscape behavior.
+- **Configure the player UI** with the built-in controls, a poster image, and `BoxFit` for video and poster layout. Pass a UI delegate to customize controls and error feedback.
+- **Choose a network route** among automatic, direct-only, or proxy-preferred playback. Proxy playback can fall back to the origin when it fails.
+- **Cache videos for offline playback.** Pre-cache initial segments, queue or cancel background downloads, check cache coverage, and remove cached data. Check the full cache before showing a video as available offline.
+- **Build a vertical short-video Feed.** Swipe between full-page videos, add Flutter overlays, scrub playback, pull to refresh, and load the next page with a cursor. See the [Feed integration guide](docs/flutter-feed-integration.md).
 
 ## Demo
 
@@ -10,25 +29,10 @@ The package gallery shows an iOS simulator recording of opening a local MP4, pla
 
 ## Chinese Quick Start
 
-1. 使用 Flutter 3.44.0 和 Dart 3.12.0 或更新版本，执行 `flutter pub add brighton_video_player:^2.0.1`。移动端要求 Android API 24 / iOS 15 或更高版本。Android 播放网络视频时，在主应用的 Manifest 中添加 [联网权限](#1-install)。
+1. 使用 Flutter 3.44.0 和 Dart 3.12.0 或更新版本，执行 `flutter pub add brighton_video_player:^2.0.2`。移动端要求 Android API 24 / iOS 15 或更高版本。Android 播放网络视频时，在主应用的 Manifest 中添加 [联网权限](#1-install)。
 2. 将[完整示例](#2-play-a-network-video)复制到 `lib/main.dart`，执行 `flutter run`。页面用 `BrightonVideoPlayer` 显示视频和控件，在 `dispose()` 中释放控制器。
 3. 播放本地视频时，把 `sourceUrl` 换成文件选择器返回的路径或已授权的 Android `content://` 地址。内置素材先在应用的 `pubspec.yaml` [声明 assets](#3-play-a-local-file-or-bundled-video)，再传入 `assets/videos/intro.mp4`。
 4. 全屏默认沿用应用的方向锁。竖屏应用若需要横屏全屏，可按[全屏示例](#4-configure-fullscreen)传入 `restoreOrientations: const [DeviceOrientation.portraitUp]`。网络视频离线播放前，用 `isCached(checkFull: true)` 确认完整缓存。
-
-## Flutter short-video Feed
-
-`BrightonFeedView<T>` and `BrightonFeedController<T>` provide vertical paging, Flutter business overlays, horizontal scrubbing, pull-to-refresh and cursor pagination. Optional native adapters use up to three players. See the [integration contract](docs/flutter-feed-integration.md) for API callbacks, cancellation and route disposal.
-
-## Features
-
-- Unified controller API for play/pause/seek/fullscreen
-- Caching helpers (`preCache`, background download, cache check, cache removal)
-- Proxy-to-origin fallback for safer playback startup
-- `BoxFit` support for both poster and video rendering
-- A ready-to-use player widget: `BrightonVideoPlayer`
-- UI delegate extension point for custom skins
-
-The MP4 engine provides an opt-in `RangeVideoCacheAdapter`, revocable Feed sessions, aligned L2 prefetch and an awaitable `controller.close()`.
 
 ## 1. Install
 
@@ -37,7 +41,7 @@ Use Flutter 3.44.0 or later and Dart 3.12.0 or later. For the current mobile bac
 From your Flutter app directory, run:
 
 ```bash
-flutter pub add brighton_video_player:^2.0.1
+flutter pub add brighton_video_player:^2.0.2
 ```
 
 For network videos on Android, add the internet permission directly under `<manifest>` in `android/app/src/main/AndroidManifest.xml` so it also applies to release builds:

@@ -1,24 +1,31 @@
 # brighton_video_player 中文说明
 
-`brighton_video_player` 是一个基于 Flutter 的视频播放封装包，底层使用 `video_player` 和 `flutter_video_caching`，对外提供统一的控制器、缓存能力、默认播放器组件，以及可扩展的 UI delegate。
+Brighton 是面向 Android 和 iOS 的 Flutter 视频播放器。可在应用页面嵌入单视频播放，也可接入上下滑动的竖屏短视频 Feed。
 
 [API 方法与参数](#api-reference)
+
+## 技术栈
+
+| 模块 | 实现 |
+| --- | --- |
+| 界面与控制 | Flutter 和 Dart 提供播放器组件、播放控制器与 Feed 界面。 |
+| 原生播放 | 使用 Flutter 的 `video_player`。Android 底层是 Media3 ExoPlayer，iOS 底层是 AVFoundation 的 AVPlayer。 |
+| 默认网络缓存 | `flutter_video_caching` 提供本地 HTTP 代理、分片缓存和后台下载队列。 |
+| 可选 MP4 缓存 | Brighton 的 Dart 引擎使用 HTTP Range 请求、本地回环代理和区间磁盘缓存，通过 `RangeVideoCacheAdapter` 接入。 |
+| 可选原生 Feed 适配器 | 仓库内提供 Android Media3 和 iOS AVFoundation 适配器，最多保留当前视频和相邻视频的三个播放器。 |
+
+## 功能清单
+
+- **视频来源**包括可附带请求头的 HTTP(S) 视频、本地文件、`file:` URI、Flutter 内置素材及已获读取权限的 Android `content://` 地址。
+- **播放控制**包括播放、暂停、进度跳转、循环播放及内嵌与全屏切换。横竖屏方向可由宿主配置。
+- **播放器界面**提供内置控件和封面，可用 `BoxFit` 配置视频及封面的填充方式，也可通过 UI delegate 自定义控件与错误提示。
+- **网络选路**支持自动、仅直连、代理优先三种策略，代理播放失败时可回退到源站。
+- **缓存与离线播放**支持预缓存开头分片、后台下载、取消下载、查询和清理缓存。将视频标记为可离线播放前，可检查缓存是否完整。
+- **竖屏短视频 Feed**支持整页上下滑动、Flutter 业务浮层、进度拖动、下拉刷新和游标分页。详见 [Flutter Feed 接入说明](docs/flutter-feed-integration.md)。
 
 ## 功能演示
 
 pub.dev 包页面的演示为 iOS 模拟器实录，依次展示本地 MP4 播放、暂停、拖动进度和进入全屏。素材节选自 [Big Buck Bunny](https://peach.blender.org/about/)，© 2008 Blender Foundation / www.bigbuckbunny.org，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 授权。
-
-## Flutter 竖屏短视频 Feed
-
-已提供统一的 `BrightonFeedView<T>` / `BrightonFeedController<T>`：整页上下滑动、Flutter 信息层、横向进度拖动、顶部刷新和接口分页，两端可选原生适配器默认三槽。接入与请求取消、页面释放约定见 [Flutter Feed 接入说明](docs/flutter-feed-integration.md)。
-
-## 主要能力
-
-- 统一的播放控制 API：播放、暂停、跳转、全屏
-- 视频缓存能力：预缓存、后台完整下载、缓存检测、删除缓存
-- 按策略选择直连/代理，代理失败时自动回源
-- `poster` 和视频画面都支持 `BoxFit`
-- 内置默认播放器 UI，也支持完全自定义皮肤
 
 ## 1. 安装
 
@@ -27,7 +34,7 @@ pub.dev 包页面的演示为 iOS 模拟器实录，依次展示本地 MP4 播�
 在你的 Flutter 项目根目录执行：
 
 ```bash
-flutter pub add brighton_video_player:^2.0.1
+flutter pub add brighton_video_player:^2.0.2
 ```
 
 Android 应用如需播放网络视频，请在 `android/app/src/main/AndroidManifest.xml` 的 `<manifest>` 下加入联网权限，确保 Release 包也可访问网络：
