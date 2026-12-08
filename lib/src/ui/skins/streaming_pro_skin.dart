@@ -448,7 +448,11 @@ class StreamingProUIDelegate extends BrightonVideoUiDelegate {
     Duration displayPosition,
     ValueChanged<Duration> onSeek,
   ) {
-    final position = isScrubbing ? displayPosition : controller.position;
+    final position = isScrubbing
+        ? displayPosition
+        : (controller.hasUnrenderedSeek
+              ? (controller.pendingSeekTarget ?? controller.position)
+              : controller.position);
     final isPlaying = controller.isPlayRequested && !controller.isCompleted;
     final hasQuality =
         onQualityTap != null ||

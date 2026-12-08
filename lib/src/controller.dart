@@ -1735,6 +1735,7 @@ class BrightonVideoController extends ChangeNotifier {
       operationId: revision,
       position: _pendingSeek,
     );
+    _notify();
     return _flushPendingSeeks();
   }
 

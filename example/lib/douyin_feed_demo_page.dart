@@ -151,6 +151,7 @@ class _DouyinFeedDemoPageState extends State<DouyinFeedDemoPage>
       itemKeyBuilder: (item) => item.sample.id,
       preloadAhead: 1,
       preloadBehind: Platform.isAndroid ? 0 : 1,
+      adaptivePreloadDirection: Platform.isAndroid,
       dataPrefetchAhead: 4,
       dataPrefetcher: widget.useRangeProxy
           ? (item, token) => prefetchMp4Head(
@@ -748,10 +749,8 @@ class _DouyinFeedDemoPageState extends State<DouyinFeedDemoPage>
                       'feed-spinner-$id-${bgRecovering ? 'bg' : (pageRestoring ? 'restore' : 'normal')}',
                     ),
                     isRecovering: recovering,
-                    delay: bgRecovering
+                    delay: recovering
                         ? feedRecoverySpinnerDelay
-                        : pageRestoring
-                        ? const Duration(milliseconds: 800)
                         : (waitingInit || waitingRestoreWithoutSnapshot)
                         ? feedInitialSpinnerDelay
                         : feedBufferingSpinnerDelay,
@@ -1054,9 +1053,11 @@ class _DouyinFeedDemoPageState extends State<DouyinFeedDemoPage>
                       displayBuffered = Duration.zero;
                     }
                   } else if (player.hasUnrenderedSeek) {
-                    // Keep normal playback progress anchored to the actually
-                    // rendered frame until the seeked frame arrives.
-                    displayPosition = player.renderedPosition;
+                    // Keep the seek bar anchored to the user's seek target
+                    // while the seeked frame loads/buffers instead of snapping
+                    // back to the pre-seek rendered position.
+                    displayPosition =
+                        player.pendingSeekTarget ?? player.position;
                     displayBuffered = Duration.zero;
                   } else {
                     displayPosition = player.position;

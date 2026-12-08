@@ -128,6 +128,11 @@ class ModernUIDelegate extends BrightonVideoUiDelegate {
     ValueChanged<Duration> onSeek,
   ) {
     final canPause = controller.isPlayRequested && !controller.isCompleted;
+    final effectivePosition = isScrubbing
+        ? displayPosition
+        : (controller.hasUnrenderedSeek
+              ? (controller.pendingSeekTarget ?? controller.position)
+              : controller.position);
     final iconSize = controller.isFullscreen
         ? _fullscreenIconSize
         : _inlineIconSize;
@@ -194,9 +199,7 @@ class ModernUIDelegate extends BrightonVideoUiDelegate {
                 ] else ...[
                   Expanded(
                     child: InteractivePlayerSeekBar(
-                      position: isScrubbing
-                          ? displayPosition
-                          : controller.position,
+                      position: effectivePosition,
                       duration: controller.duration,
                       buffered: controller.bufferedDuration,
                       onSeek: onSeek,
@@ -212,7 +215,7 @@ class ModernUIDelegate extends BrightonVideoUiDelegate {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '${formatPlayerDuration(isScrubbing ? displayPosition : controller.position)} / ${formatPlayerDuration(controller.duration)}',
+                    '${formatPlayerDuration(effectivePosition)} / ${formatPlayerDuration(controller.duration)}',
                     maxLines: 1,
                     style: const TextStyle(
                       color: Colors.white70,

@@ -352,7 +352,11 @@ class LiquidGlassUIDelegate extends BrightonVideoUiDelegate {
     Duration displayPosition,
     ValueChanged<Duration> onSeek,
   ) {
-    final position = isScrubbing ? displayPosition : controller.position;
+    final position = isScrubbing
+        ? displayPosition
+        : (controller.hasUnrenderedSeek
+              ? (controller.pendingSeekTarget ?? controller.position)
+              : controller.position);
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = isPortraitPlayerLayout(constraints, context);

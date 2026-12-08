@@ -2040,6 +2040,84 @@ void main() {
         await persistentController.close();
       },
     );
+
+    test(
+      'adaptivePreloadDirection redirects the single prewarm slot behind on backward swipes within 2-slot budget and pre-seeks saved positions',
+      () async {
+        final players = <String, List<_FakeProgressPlayer>>{};
+        final pool = BrightonFeedPrewarmPool<String>(
+          itemKeyBuilder: (item) => item,
+          preloadAhead: 1,
+          preloadBehind: 0,
+          adaptivePreloadDirection: true,
+          controllerBuilder: (item, autoPlay) => BrightonVideoController(
+            sourceUrl: Uri(
+              scheme: 'https',
+              host: 'cdn.example',
+              path: '/$item.mp4',
+            ).toString(),
+            autoPlay: autoPlay,
+            playerFactory: (uri, headers, type) {
+              final p = _FakeProgressPlayer(uri);
+              (players[item] ??= []).add(p);
+              return p;
+            },
+          ),
+        );
+
+        await pool.setItems(['v0', 'v1', 'v2', 'v3']);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        // Forward sweep 0 -> 1 -> 2 -> 3 records saved positions on v0, v1, v2.
+        await pool.activeController!.seekTo(const Duration(seconds: 5));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        pool.activate(1);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        expect(pool.warmSlotCount, lessThanOrEqualTo(2));
+        expect(pool.controllerAt(2), isNotNull);
+        await pool.activeController!.seekTo(const Duration(seconds: 11));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        pool.activate(2);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await pool.activeController!.seekTo(const Duration(seconds: 17));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        pool.activate(3);
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        // First backward turn 3 -> 2 redirects the single prewarm slot to v1
+        // (evicting v3) and pre-seeks v1 to its saved 11s position.
+        pool.activate(2);
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(pool.warmSlotCount, 2);
+        expect(pool.controllerAt(3), isNull);
+        final prewarmedV1 = pool.controllerAt(1)!;
+        expect(prewarmedV1.isInitialized, isTrue);
+        expect(prewarmedV1.isPlayRequested, isFalse);
+        expect(prewarmedV1.position, const Duration(seconds: 11));
+
+        // Consecutive backward swipe 2 -> 1 reuses prewarmedV1 without recreating it
+        // and immediately prewarms v0 at its saved 5s position.
+        pool.activate(1);
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(pool.warmSlotCount, 2);
+        expect(identical(pool.activeController, prewarmedV1), isTrue);
+        expect(prewarmedV1.isPlayRequested, isTrue);
+        expect(prewarmedV1.position, const Duration(seconds: 11));
+        expect(pool.controllerAt(2), isNull);
+        final prewarmedV0 = pool.controllerAt(0)!;
+        expect(prewarmedV0.isInitialized, isTrue);
+        expect(prewarmedV0.position, const Duration(seconds: 5));
+
+        // Reaching index 0 reuses prewarmedV0 and falls back to prewarming index 1.
+        pool.activate(0);
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        expect(pool.warmSlotCount, 2);
+        expect(identical(pool.activeController, prewarmedV0), isTrue);
+        expect(prewarmedV0.position, const Duration(seconds: 5));
+        expect(pool.controllerAt(1), isNotNull);
+
+        await pool.close();
+      },
+    );
   });
 }
 

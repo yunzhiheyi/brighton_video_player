@@ -312,7 +312,7 @@ class _InteractivePlayerSeekBarState extends State<InteractivePlayerSeekBar> {
                                             text: '  /  ',
                                             style: TextStyle(
                                               color: Color(0x99FFFFFF),
-                                              fontSize: 18,
+                                              fontSize: 22,
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
@@ -320,7 +320,7 @@ class _InteractivePlayerSeekBarState extends State<InteractivePlayerSeekBar> {
                                             text: totalTime,
                                             style: const TextStyle(
                                               color: Color(0xB3FFFFFF),
-                                              fontSize: 18,
+                                              fontSize: 22,
                                               fontWeight: FontWeight.w600,
                                               fontFeatures: [
                                                 FontFeature.tabularFigures(),

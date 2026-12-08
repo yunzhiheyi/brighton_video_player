@@ -66,6 +66,7 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
     this.itemKeyBuilder,
     this.preloadAhead = 1,
     this.preloadBehind = 1,
+    this.adaptivePreloadDirection = false,
     this.dataPrefetcher,
     this.dataPrefetchAhead = 4,
     this.dataPrefetchDelay = const Duration(milliseconds: 250),
@@ -83,6 +84,12 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
   final Object? Function(T item)? itemKeyBuilder;
   final int preloadAhead;
   final int preloadBehind;
+
+  /// When true and [preloadBehind] is 0 with [preloadAhead] > 0 (e.g. Android's
+  /// 2-decoder budget), redirects the single prewarm slot behind the active
+  /// index while the user is swiping backward so consecutive return swipes hit
+  /// a warm decoder instead of cold-recreating every item.
+  final bool adaptivePreloadDirection;
   final BrightonFeedDataPrefetcher<T>? dataPrefetcher;
   final int dataPrefetchAhead;
   final Duration dataPrefetchDelay;
@@ -99,6 +106,7 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
 
   List<T> _items = const [];
   int _activeIndex = 0;
+  bool _lastSwipeBackward = false;
   bool _muted;
   bool _foreground = true;
   bool _resumePlayingOnForeground = false;
@@ -202,6 +210,7 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
     _prefetchedIndices.clear();
     _savedItemPositions.clear();
     _clearSavedActivePosition();
+    _lastSwipeBackward = false;
     await _disposeAllSlots();
     if (_closed) return;
     _items = List<T>.unmodifiable(items);
@@ -243,6 +252,7 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
     final clamped = index.clamp(0, _items.length - 1);
     final previousIndex = _activeIndex;
     if (clamped != previousIndex) {
+      _lastSwipeBackward = clamped < previousIndex;
       // Record outgoing active item's playback position BEFORE pausing and
       // evicting controllers so returning to it resumes seamlessly.
       _recordItemPosition(
@@ -264,11 +274,13 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
     // Immediately abort any stale L1 prefetch so the new active page gets full bandwidth.
     _cancelDataPrefetch();
 
+    final effectiveAhead = _effectivePreloadAhead(clamped);
+    final effectiveBehind = _effectivePreloadBehind(clamped);
     final keep = <int>{clamped};
-    for (var i = 1; i <= preloadAhead; i++) {
+    for (var i = 1; i <= effectiveAhead; i++) {
       if (clamped + i < _items.length) keep.add(clamped + i);
     }
-    for (var i = 1; i <= preloadBehind; i++) {
+    for (var i = 1; i <= effectiveBehind; i++) {
       if (clamped - i >= 0) keep.add(clamped - i);
     }
 
@@ -317,7 +329,7 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
         : activeInit
               ?.timeout(const Duration(milliseconds: 600))
               .catchError((Object _) {});
-    for (var i = 1; i <= preloadAhead; i++) {
+    for (var i = 1; i <= effectiveAhead; i++) {
       final target = clamped + i;
       if (target < _items.length) {
         _ensureSlot(
@@ -330,12 +342,13 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
         );
       }
     }
-    for (var i = 1; i <= preloadBehind; i++) {
+    for (var i = 1; i <= effectiveBehind; i++) {
       final target = clamped - i;
       if (target >= 0) {
         _ensureSlot(
           target,
           shouldPlay: false,
+          restorePosition: _adaptiveBackwardNeighborRestorePosition(target),
           nativeStartOnlyPosition: _neighborNativeStartPosition(target),
           releaseFence: releaseFence,
           afterGate: activeReadyGate,
@@ -388,6 +401,28 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
     final key = _itemKey(_items[index]);
     if (key == null) return null;
     return _savedItemPositions[key];
+  }
+
+  bool _shouldPreloadBackward(int anchor) =>
+      adaptivePreloadDirection &&
+      preloadBehind == 0 &&
+      preloadAhead > 0 &&
+      _lastSwipeBackward &&
+      anchor > 0;
+
+  int _effectivePreloadAhead(int anchor) =>
+      _shouldPreloadBackward(anchor) ? 0 : preloadAhead;
+
+  int _effectivePreloadBehind(int anchor) =>
+      _shouldPreloadBackward(anchor) ? preloadAhead : preloadBehind;
+
+  /// Pre-seeks a newly created adaptive backward neighbor to its saved
+  /// position so consecutive return swipes start directly from the saved frame.
+  Duration? _adaptiveBackwardNeighborRestorePosition(int index) {
+    if (!adaptivePreloadDirection || _pool.containsKey(index)) return null;
+    final saved = _savedProgressAt(index)?.position;
+    if (saved == null || saved <= Duration.zero) return null;
+    return saved;
   }
 
   /// Returns a saved playback position to pre-seed a newly recreated iOS
@@ -555,7 +590,9 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
           generation,
           waitForProgress: shouldResume,
         );
-        for (var i = 1; i <= preloadAhead; i++) {
+        final effectiveAhead = _effectivePreloadAhead(_activeIndex);
+        final effectiveBehind = _effectivePreloadBehind(_activeIndex);
+        for (var i = 1; i <= effectiveAhead; i++) {
           final target = _activeIndex + i;
           if (target < _items.length) {
             _ensureSlot(
@@ -568,12 +605,13 @@ class BrightonFeedPrewarmPool<T> extends ChangeNotifier {
             );
           }
         }
-        for (var i = 1; i <= preloadBehind; i++) {
+        for (var i = 1; i <= effectiveBehind; i++) {
           final target = _activeIndex - i;
           if (target >= 0) {
             _ensureSlot(
               target,
               shouldPlay: false,
+              restorePosition: _adaptiveBackwardNeighborRestorePosition(target),
               nativeStartOnlyPosition: _neighborNativeStartPosition(target),
               releaseFence: releaseFence,
               afterGate: activeReadyGate,
