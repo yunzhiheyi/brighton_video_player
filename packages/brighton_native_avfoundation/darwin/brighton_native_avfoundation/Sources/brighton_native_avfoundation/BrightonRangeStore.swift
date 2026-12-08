@@ -1,4 +1,7 @@
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 final class BrightonRangeLease {
   let token: String
@@ -23,6 +26,19 @@ final class BrightonRangeLease {
 
 /// Transport and memory state belong to queue; persistent fragments use their own I/O queue.
 final class BrightonRangeStore: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+  struct DiagnosticHeaderSpec {
+    let header: String
+    let key: String
+    let pattern: String
+  }
+  /// Configurable allowlist of bounded CDN diagnostic response headers.
+  /// Hosts can customize or clear this list to match their CDN vendor.
+  static var diagnosticHeaderAllowlist: [DiagnosticHeaderSpec] = [
+    DiagnosticHeaderSpec(header: "X-Qnm-Cache", key: "qnmCache", pattern: "^[A-Za-z,_ -]{1,80}$"),
+    DiagnosticHeaderSpec(header: "X-Reqid", key: "qiniuRequestId", pattern: "^[A-Za-z0-9_-]{1,128}$"),
+    DiagnosticHeaderSpec(header: "X-M-Reqid", key: "qiniuMiddleRequestId", pattern: "^[A-Za-z0-9_-]{1,128}$"),
+    DiagnosticHeaderSpec(header: "X-Qiniu-Zone", key: "qiniuZone", pattern: "^[A-Za-z0-9_-]{1,16}$"),
+  ]
   static let shared = BrightonRangeStore()
   let queue = DispatchQueue(label: "brighton.ios.ranges")
   private let blockSize: Int64 = 64 * 1024
@@ -31,11 +47,28 @@ final class BrightonRangeStore: NSObject, URLSessionDataDelegate, @unchecked Sen
   private let disk: BrightonRangeDiskCache
   private let requestTimeout: TimeInterval
   private let resourceTimeout: TimeInterval
+  private var memoryWarningObserver: NSObjectProtocol?
   init(disk: BrightonRangeDiskCache = .shared, requestTimeout: TimeInterval = 8, resourceTimeout: TimeInterval = 15) {
     self.disk = disk; self.requestTimeout = requestTimeout; self.resourceTimeout = resourceTimeout; super.init()
+    #if os(iOS)
+    memoryWarningObserver = NotificationCenter.default.addObserver(
+      forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
+    ) { [weak self] _ in
+      self?.evictBodyCacheOnMemoryWarning()
+    }
+    #endif
+  }
+  deinit {
+    if let memoryWarningObserver {
+      NotificationCenter.default.removeObserver(memoryWarningObserver)
+    }
   }
   private var pendingReads: [UUID: (BrightonRangeLease, (Error?) -> Void)] = [:]
   private var cache: [String: (Data, Int64, Bool)] = [:]
+  private var metadataCacheCount = 0
+  private var metadataCacheBytes = 0
+  private var bodyCacheCount = 0
+  private var bodyCacheBytes = 0
   private var mp4Prefixes: [String: Int64] = [:]
   private var jobs: [String: Job] = [:]
   private var tasks: [ObjectIdentifier: Job] = [:]
@@ -161,7 +194,7 @@ final class BrightonRangeStore: NSObject, URLSessionDataDelegate, @unchecked Sen
                 try lease.access.check()
                 if let hit {
                   self.tick += 1
-                  self.cache[cacheKey] = (hit, self.tick, self.isMetadata(start, lease.descriptor.length))
+                  self.storeMemoryBlock(cacheKey, data: hit, tick: self.tick, isMetadata: self.isMetadata(start, lease.descriptor.length))
                   self.trimMemory()
                   lease.counters["diskReadBytes", default: 0] += Int64(hit.count)
                   if start == 0 { self.mp4Prefixes[lease.descriptor.cacheKey] = self.tick }
@@ -426,14 +459,9 @@ final class BrightonRangeStore: NSObject, URLSessionDataDelegate, @unchecked Sen
         if let raw = http.value(forHTTPHeaderField: "Age"), let age = Int64(raw), age >= 0, age <= 9_000_000_000_000 {
           cdn["ageSeconds"] = age
         }
-        for (header, key, pattern) in [
-          ("X-Qnm-Cache", "qnmCache", "^[A-Za-z,_ -]{1,80}$"),
-          ("X-Reqid", "qiniuRequestId", "^[A-Za-z0-9_-]{1,128}$"),
-          ("X-M-Reqid", "qiniuMiddleRequestId", "^[A-Za-z0-9_-]{1,128}$"),
-          ("X-Qiniu-Zone", "qiniuZone", "^[A-Za-z0-9_-]{1,16}$")
-        ] {
-          if let value = http.value(forHTTPHeaderField: header),
-            value.range(of: pattern, options: .regularExpression) != nil { cdn[key] = value }
+        for spec in BrightonRangeStore.diagnosticHeaderAllowlist {
+          if let value = http.value(forHTTPHeaderField: spec.header),
+            value.range(of: spec.pattern, options: .regularExpression) != nil { cdn[spec.key] = value }
         }
         if !cdn.isEmpty { attempt.row["cdnResponse"] = cdn }
       }
@@ -463,7 +491,7 @@ final class BrightonRangeStore: NSObject, URLSessionDataDelegate, @unchecked Sen
       let offset = job.start + job.published
       let bytes = job.buffer.subdata(in: Int(job.published)..<Int(end))
       let metadata = isMetadata(offset, job.source.length)
-      cache["\(job.source.cacheKey):\(offset)"] = (bytes, tick, metadata)
+      storeMemoryBlock("\(job.source.cacheKey):\(offset)", data: bytes, tick: tick, isMetadata: metadata)
       disk.store(bytes, source: job.source, offset: offset, metadata: metadata)
       job.published = end
     }
@@ -528,17 +556,49 @@ final class BrightonRangeStore: NSObject, URLSessionDataDelegate, @unchecked Sen
   private func isMetadata(_ offset: Int64, _ length: Int64) -> Bool {
     offset < 1024 * 1024 || offset + blockSize > length - 256 * 1024
   }
+  private func storeMemoryBlock(_ key: String, data: Data, tick: Int64, isMetadata: Bool) {
+    if let prev = cache[key] {
+      if prev.2 {
+        metadataCacheCount -= 1; metadataCacheBytes -= prev.0.count
+      } else {
+        bodyCacheCount -= 1; bodyCacheBytes -= prev.0.count
+      }
+    }
+    cache[key] = (data, tick, isMetadata)
+    if isMetadata {
+      metadataCacheCount += 1; metadataCacheBytes += data.count
+    } else {
+      bodyCacheCount += 1; bodyCacheBytes += data.count
+    }
+  }
+  private func removeMemoryBlock(_ key: String) {
+    guard let prev = cache.removeValue(forKey: key) else { return }
+    if prev.2 {
+      metadataCacheCount -= 1; metadataCacheBytes -= prev.0.count
+    } else {
+      bodyCacheCount -= 1; bodyCacheBytes -= prev.0.count
+    }
+  }
+  func evictBodyCacheOnMemoryWarning() {
+    queue.async {
+      let bodyKeys = self.cache.compactMap { $0.value.2 ? nil : $0.key }
+      for key in bodyKeys { self.removeMemoryBlock(key) }
+    }
+  }
   private func trimMemory() {
     // Keep MP4 startup and tail metadata separate from rolling body data.
     // The combined bound remains 512 blocks / 32 MiB (20 MiB + 12 MiB).
-    for metadata in [true, false] {
-      var tier = cache.filter { $0.value.2 == metadata }
-      let countLimit = metadata ? 320 : 192
-      let byteLimit = (metadata ? 20 : 12) * 1024 * 1024
-      while tier.count > countLimit || tier.values.reduce(0, { $0 + $1.0.count }) > byteLimit {
-        guard let oldest = tier.min(by: { $0.value.1 < $1.value.1 }) else { break }
-        cache.removeValue(forKey: oldest.key); tier.removeValue(forKey: oldest.key)
-      }
+    let metadataCountLimit = 320
+    let metadataByteLimit = 20 * 1024 * 1024
+    while metadataCacheCount > metadataCountLimit || metadataCacheBytes > metadataByteLimit {
+      guard let oldest = cache.filter({ $0.value.2 }).min(by: { $0.value.1 < $1.value.1 }) else { break }
+      removeMemoryBlock(oldest.key)
+    }
+    let bodyCountLimit = 192
+    let bodyByteLimit = 12 * 1024 * 1024
+    while bodyCacheCount > bodyCountLimit || bodyCacheBytes > bodyByteLimit {
+      guard let oldest = cache.filter({ !$0.value.2 }).min(by: { $0.value.1 < $1.value.1 }) else { break }
+      removeMemoryBlock(oldest.key)
     }
   }
   func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {

@@ -117,8 +117,9 @@ void main() {
         Uri.parse(samples.first.url).resolve('/_stats'),
       );
       return jsonDecode(
-        await (await request.close()).transform(utf8.decoder).join(),
-      ) as Map<String, dynamic>;
+            await (await request.close()).transform(utf8.decoder).join(),
+          )
+          as Map<String, dynamic>;
     } finally {
       client.close(force: true);
     }
@@ -280,7 +281,8 @@ void main() {
       expect(
         after,
         before,
-        reason: 'complete fragments must be reused without downloading their prefix again',
+        reason:
+            'complete fragments must be reused without downloading their prefix again',
       );
       row.addAll({
         'requestsBefore': before,

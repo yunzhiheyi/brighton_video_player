@@ -34,8 +34,9 @@ void main() {
       ),
       uri: const bool.fromEnvironment('REAL_HIGH_RATE_SOURCE')
           ? Uri.parse(sample.url)
-          : Uri.parse(sample.url)
-                .replace(queryParameters: {'mode': 'window_headers'}),
+          : Uri.parse(
+              sample.url,
+            ).replace(queryParameters: {'mode': 'window_headers'}),
       expectedETag: sample.etag,
     );
     final feed = await BrightonIOSFeedSession.open(allowL3: false);

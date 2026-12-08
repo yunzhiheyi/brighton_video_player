@@ -30,6 +30,7 @@ private enum QueueableEvent {
 
   /// The event channel registration, for later unregistering.
   private var eventChannel: VideoEventsEventChannel?
+  var onInitializationEventDelivered: ((Bool) -> Void)?
 
   init(messenger: FlutterBinaryMessenger, channelSuffix: String) {
     super.init()
@@ -54,6 +55,9 @@ private enum QueueableEvent {
           switch event {
           case .event(let videoEvent):
             sink.success(videoEvent)
+            if videoEvent is InitializationEvent {
+              onInitializationEventDelivered?(true)
+            }
           case .error(let errorEvent):
             sink.error(
               code: errorEvent.code, message: errorEvent.message, details: errorEvent.details)
@@ -121,6 +125,9 @@ private enum QueueableEvent {
   private func sendOrQueueEvent(_ event: PlatformVideoEvent) {
     if let eventSink {
       eventSink.success(event)
+      if event is InitializationEvent {
+        onInitializationEventDelivered?(false)
+      }
     } else {
       self.queuedEvents?.append(.event(event))
     }

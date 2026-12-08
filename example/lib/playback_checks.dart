@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:brighton_video_player/brighton_video_player.dart';
 
 typedef PlaybackCheckActivator = BrightonFeedActivation? Function(int index);
-typedef PlaybackPositionReader = Future<Duration?> Function(
-  BrightonVideoController player,
-);
+typedef PlaybackPositionReader =
+    Future<Duration?> Function(BrightonVideoController player);
 
 /// Runs inside the demo on the actual player. Native position observations are
 /// deliberately separate from decoded, submitted, or visible frame evidence.

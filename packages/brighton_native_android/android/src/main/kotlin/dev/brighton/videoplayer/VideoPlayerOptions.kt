@@ -9,9 +9,15 @@ internal class VideoPlayerOptions(
      * The duration of the back buffer in milliseconds, used to configure ExoPlayer's load control.
      */
     @JvmField var backBufferDurationMs: Long? = null,
-    @JvmField var nativeFeed: Boolean = false
+    @JvmField var nativeFeed: Boolean = false,
+    @JvmField var startPositionMs: Long? = null
 ) {
 
   /** Copy constructor to ensure all options are reliably copied. */
-  constructor(other: VideoPlayerOptions) : this(other.mixWithOthers, other.backBufferDurationMs, other.nativeFeed)
+  constructor(other: VideoPlayerOptions) :
+      this(
+          other.mixWithOthers,
+          other.backBufferDurationMs,
+          other.nativeFeed,
+          other.startPositionMs)
 }

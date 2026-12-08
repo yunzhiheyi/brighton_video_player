@@ -188,7 +188,17 @@ public final class BrightonVideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundat
             !loader.authorized || args["resourceDigest"] as? String != loader.lease.descriptor.digest {
             result(false); return
           }
-          result(player.brightonFrameProbe.arm(args))
+          let armed = player.brightonFrameProbe.arm(args)
+          if armed {
+            player.brightonFrameProbe.onEvent = { [weak self] event in
+              DispatchQueue.main.async {
+                self?.frameChannel?.invokeMethod("frame", arguments: ["playerId": playerId, "event": event])
+              }
+            }
+            let targetMs = (args["targetMs"] as? NSNumber)?.doubleValue
+            player.replayVerifiedSampledFrameIfMatching(targetMs: targetMs)
+          }
+          result(armed)
         case "read": result(player.brightonFrameProbe.snapshot())
         case "disarm":
           if let ticket = (args["ticket"] as? NSNumber)?.int64Value {
@@ -263,8 +273,13 @@ public final class BrightonVideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundat
     async throws -> Int64
   {
     guard feedCoordinator == nil else { throw BrightonRangeError(reason: "feed_requires_texture") }
-    let (item, loader) = try playerItem(with: creationOptions)
-    let player = VideoPlayer(playerItem: item, avFactory: avFactory, viewProvider: viewProvider)
+    let (item, loader, startPositionMs, _) = try playerItem(with: creationOptions)
+    let player = VideoPlayer(
+      playerItem: item,
+      avFactory: avFactory,
+      viewProvider: viewProvider,
+      initialStartPositionMs: startPositionMs
+    )
     player.brightonResourceLoader = loader
     return try await configurePlayer(player, extraDisposeHandler: nil)
   }
@@ -287,7 +302,7 @@ public final class BrightonVideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundat
       pendingFeedCreations += 1
     }
     defer { if inFeed { pendingFeedCreations -= 1 } }
-    let (item, loader) = try playerItem(with: creationOptions)
+    let (item, loader, startPositionMs, isLoopbackProxy) = try playerItem(with: creationOptions)
     let frameUpdater = FrameUpdater(registry: textureRegistry)
     let displayLink = displayLinkFactory.displayLink(with: viewProvider) {
       frameUpdater.displayLinkFired()
@@ -298,7 +313,9 @@ public final class BrightonVideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundat
       frameUpdater: frameUpdater,
       displayLink: displayLink,
       avFactory: avFactory,
-      viewProvider: viewProvider
+      viewProvider: viewProvider,
+      initialStartPositionMs: startPositionMs,
+      isLoopbackProxy: isLoopbackProxy
     )
 
     let textureId = textureRegistry.register(player)
@@ -394,24 +411,29 @@ public final class BrightonVideoPlayerPlugin: NSObject, FlutterPlugin, AVFoundat
       messenger: binaryMessenger,
       channelSuffix: channelSuffix
     )
+    eventBridge.onInitializationEventDelivered = { [weak player] queued in
+      player?.markInitializationEventDelivered(queued: queued)
+    }
     await player.setEventListener(eventBridge)
 
     return playerId
   }
 
-  @MainActor private func playerItem(with options: CreationOptions) throws -> (WrappedAVPlayerItem, BrightonAssetLoader?) {
+  @MainActor private func playerItem(with options: CreationOptions) throws -> (WrappedAVPlayerItem, BrightonAssetLoader?, Int64?, Bool) {
+    let (sanitizedHeaders, startPositionMs) = brightonExtractStartPositionHeader(options.httpHeaders)
     if options.uri.hasPrefix("brighton-ios-range:") {
-      guard options.httpHeaders.isEmpty, let rangeManager else { throw BrightonRangeError(reason: "invalid_source") }
+      guard sanitizedHeaders.isEmpty, let rangeManager else { throw BrightonRangeError(reason: "invalid_source") }
       let (asset, loader) = try rangeManager.asset(uri: options.uri)
-      return (avFactory.playerItem(with: DefaultAVAsset(asset: asset)), loader)
+      return (avFactory.playerItem(with: DefaultAVAsset(asset: asset)), loader, startPositionMs, false)
     }
-    let headers = options.httpHeaders
-    let itemOptions = headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers]
+    let itemOptions = sanitizedHeaders.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": sanitizedHeaders]
     guard let url = URL(string: options.uri) else {
       throw PigeonError(code: "video_player", message: "Invalid URI", details: nil)
     }
+    let host = url.host?.lowercased()
+    let isLoopbackProxy = host == "127.0.0.1" || host == "localhost" || host == "::1"
     let asset = avFactory.urlAsset(with: url, options: itemOptions)
-    return (avFactory.playerItem(with: asset), nil)
+    return (avFactory.playerItem(with: asset), nil, startPositionMs, isLoopbackProxy)
   }
 }
 

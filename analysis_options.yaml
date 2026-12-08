@@ -1,7 +1,16 @@
 analyzer:
   exclude:
     - build/**
+    - packages/**
+  errors:
+    # Local path dependency for monorepo development before publishing
+    # brighton_video_player_platform_interface to pub.dev.
+    invalid_dependency: ignore
 include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    - cancel_subscriptions
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options

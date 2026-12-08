@@ -10,7 +10,8 @@ import 'package:pigeon/pigeon.dart';
   PigeonOptions(
     dartOut: 'lib/src/messages.g.dart',
     dartPackageName: 'brighton_native_avfoundation',
-    swiftOut: 'darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/Messages.g.swift',
+    swiftOut:
+        'darwin/brighton_native_avfoundation/Sources/brighton_native_avfoundation/Messages.g.swift',
     copyrightHeader: 'pigeons/copyright.txt',
   ),
 )

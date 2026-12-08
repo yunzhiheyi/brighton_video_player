@@ -137,7 +137,8 @@ void main() {
         controller.videoPlayerControllerOrNull!,
         const BrightonFrameRequest(
           ticket: 999999,
-          resourceDigest: 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+          resourceDigest:
+              'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
           sessionId: 1,
           generation: 1,
           operationId: 1,

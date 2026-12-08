@@ -14,14 +14,43 @@ Brighton is a Flutter video player for Android and iOS. Embed it as a single pla
 | Optional MP4 cache | Brighton’s Dart engine uses HTTP Range requests, a loopback proxy, and a disk cache for byte ranges. Enable it with `RangeVideoCacheAdapter`. |
 | Optional native Feed adapters | The repository includes Android Media3 and iOS AVFoundation adapters that keep up to three players for the current and neighboring videos. |
 
+## Architecture
+
+Brighton uses a 4-layer modular architecture so apps can adopt the full player, swap skins, or reuse individual primitives (cache engine, history, playlist, or Feed prewarm pool) independently:
+
+```mermaid
+flowchart TB
+  subgraph UI["UI Layer (lib/src/ui/)"]
+    Skins["Skins: Modern · LiquidGlass · StreamingPro"]
+    Atoms["Atoms: SeekBar · Actions · Motion · Tokens"]
+    Overlays["Overlays: GestureHUD · NetworkStatus · DiagnosticsOverlay"]
+  end
+  subgraph Interaction["Interaction Layer (lib/src/interaction/)"]
+    Gestures["PlayerGestureLayer · KeyboardHandler · SystemUiCoordinator"]
+    Bridge["BrightonSystemBridge · CallbackBrightonSystemBridge"]
+  end
+  subgraph CoreFeed["Core & Feed Layer (lib/src/core/ & lib/src/feed/)"]
+    Controller["BrightonVideoController + Metrics · CacheCoordinator · FrameTracker"]
+    Extras["PlaybackHistoryStore · PlaylistController"]
+    Feed["BrightonFeedPrewarmPool (L2/L1) · BrightonPrewarmFeedView"]
+  end
+  subgraph Engine["Engine Layer (lib/src/engine/)"]
+    Range["Mp4RangeLoader · Mp4LoopbackProxy · prefetchMp4Head"]
+    Cache["FileSpanCache (LRU · TTL · Stats · Clear)"]
+  end
+
+  UI --> Interaction --> CoreFeed --> Engine
+```
+
 ## Features
 
 - **Play network and local video** from HTTP(S) URLs with optional request headers, local files, `file:` URIs, bundled Flutter assets, and readable Android `content://` URIs.
-- **Control playback** with play, pause, seek, and loop. Switch between embedded and fullscreen playback. The host app can configure portrait and landscape behavior.
-- **Configure the player UI** with the built-in controls, a poster image, and `BoxFit` for video and poster layout. Pass a UI delegate to customize controls and error feedback.
-- **Choose a network route** among automatic, direct-only, or proxy-preferred playback. Proxy playback can fall back to the origin when it fails.
-- **Cache videos for offline playback.** Pre-cache initial segments, queue or cancel background downloads, check cache coverage, and remove cached data. Check the full cache before showing a video as available offline.
-- **Build a vertical short-video Feed.** Swipe between full-page videos, add Flutter overlays, scrub playback, pull to refresh, and load the next page with a cursor. See the [Feed integration guide](docs/flutter-feed-integration.md).
+- **Built-in skins & pure-icon adaptive UI**: Choose from `ModernUIDelegate`, `LiquidGlassUIDelegate`, or `StreamingProUIDelegate`, or pass a custom `BrightonVideoUiDelegate`. Supports reactive `volume`, `isMuted`, `playbackSpeed`, `videoFit`, and pluggable `overlays` (`PlayerNetworkStatusOverlay`, `BrightonDiagnosticsOverlay`).
+- **Full gesture & keyboard suite**: Horizontal scrub-to-seek, left/right brightness & volume swipes, 3-zone double-tap seek (`-10s` / play-pause / `+10s`), long-press `2.0x` boost, desktop keyboard shortcuts, and optional `BrightonSystemBridge` / `CallbackBrightonSystemBridge` for OS brightness, volume, wake-lock, PiP, and audio focus.
+- **Douyin-style vertical Feed prewarming**: `BrightonFeedPrewarmPool` + `BrightonPrewarmFeedView` combine an L2 3-slot sliding-window decoder pool with L1 head-byte prefetch (`prefetchMp4Head`, active-page bandwidth priority), seamless poster fallback, background neighbor release, and `didHaveMemoryPressure` auto-trimming.
+- **Bounded LRU disk cache**: `FileSpanCache` enforces persistent cross-restart LRU storage/entry budgets and optional `maxAge` TTL, with `stats()`, `clear()`, `pruneTo()`, and `pruneExpired()`.
+- **Standalone history & playlist modules**: Persist resume positions with `MemoryPlaybackHistoryStore`, `FilePlaybackHistoryStore`, and `BrightonPlaybackHistoryBinder`, or coordinate multi-item playback with `BrightonPlaylistController`.
+- **Runtime telemetry & developer diagnostics**: Inspect `controller.metrics` (TTFF, init latency, buffer stall count/ratio, route fallbacks) or mount `BrightonDiagnosticsOverlay` to view live playback, disk cache, and Feed L1/L2 prewarm stats.
 
 ## Demo
 
@@ -380,6 +409,78 @@ class SimpleUiDelegate extends BrightonVideoUiDelegate {
     return Container(color: Colors.black);
   }
 }
+```
+
+## Quick Recipes (Skins, Prewarmed Feed, Cache, Bridge & Diagnostics)
+
+### Douyin-style vertical Feed (L2 3-slot decoder pool + L1 head-byte prefetch)
+
+```dart
+final pool = BrightonFeedPrewarmPool<MyVideoItem>(
+  dataPrefetchAhead: 4,
+  dataPrefetcher: (item, token) => prefetchMp4Head(
+    rangeLoader,
+    item.toMediaSource(),
+    chunks: 2,
+    registerCancel: token.onCancel,
+    isCancelled: () => token.isCancelled,
+  ),
+  controllerBuilder: (item, autoPlay) => BrightonVideoController(
+    sourceUrl: item.url,
+    autoPlay: autoPlay,
+    loop: true,
+    playbackStrategy: BrightonPlaybackStrategy.proxyPreferred,
+    cacheAdapter: RangeVideoCacheAdapter(
+      source: item.toMediaSource(),
+      loader: rangeLoader,
+      proxy: loopbackProxy,
+    ),
+  ),
+);
+
+BrightonPrewarmFeedView<MyVideoItem>(
+  pool: pool,
+  fit: BoxFit.contain,
+  posterUrlBuilder: (item) => item.posterUrl,
+  overlayBuilder: (context, item, index, controller, isActive) =>
+      MyFeedOverlay(item: item, controller: controller, isActive: isActive),
+);
+```
+
+### Skins, System Bridge & Developer Diagnostics Overlay
+
+```dart
+BrightonVideoPlayer(
+  controller: controller,
+  uiDelegate: LiquidGlassUIDelegate(title: 'Demo Video'),
+  systemBridge: CallbackBrightonSystemBridge(
+    onSetScreenBrightness: (v) async => /* screen_brightness */,
+    onSetSystemVolume: (v) async => /* volume_controller */,
+    onSetKeepScreenOn: (on) async => /* wakelock_plus */,
+    onRequestAudioFocus: () async => true,
+  ),
+  overlays: [
+    PlayerNetworkStatusOverlay(controller: controller, status: networkStatus),
+    BrightonDiagnosticsOverlay(
+      controller: controller,
+      visible: showDiagnostics,
+      cacheStatsLoader: spanCache.stats,
+    ),
+  ],
+);
+```
+
+### Bounded LRU Disk Cache Management
+
+```dart
+final cache = FileSpanCache(
+  cacheDir,
+  maxStorageBytes: 512 * 1024 * 1024,
+  maxEntries: 1024,
+  maxAge: const Duration(days: 7),
+);
+final stats = await cache.stats();
+final freedBytes = await cache.clear();
 ```
 
 ## Notes

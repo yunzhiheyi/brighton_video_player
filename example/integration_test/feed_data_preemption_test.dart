@@ -85,8 +85,9 @@ void main() {
         );
         await tester.pump();
         await until(() => !feed.switching && playback.activeItemId == 'item-0');
-        final statsUrl = Uri.parse(sample.url)
-            .replace(path: '/_stats', query: '');
+        final statsUrl = Uri.parse(
+          sample.url,
+        ).replace(path: '/_stats', query: '');
         var requested = false;
         final w = Stopwatch()..start();
         while (!requested && w.elapsedMilliseconds < 2500) {

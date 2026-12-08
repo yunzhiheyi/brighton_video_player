@@ -3,7 +3,10 @@
 // found in the LICENSE file.
 package dev.brighton.videoplayer
 
+import android.app.Activity
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.LongSparseArray
 import androidx.annotation.VisibleForTesting
 import androidx.core.util.size
@@ -12,6 +15,9 @@ import io.flutter.FlutterInjector
 import io.flutter.Log
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.FlutterPlugin.FlutterPluginBinding
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import java.lang.ref.WeakReference
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.BinaryMessenger
 import dev.brighton.videoplayer.AndroidVideoPlayerApi.Companion.setUp
@@ -40,11 +46,13 @@ internal typealias TexturePlayerConstructor =
 /** Android platform implementation of the BrightonVideoPlayerPlugin. */
 class BrightonVideoPlayerPlugin
 /** Register this with the v2 embedding for the plugin to respond to lifecycle callbacks. */
-: FlutterPlugin, AndroidVideoPlayerApi {
+: FlutterPlugin, ActivityAware, AndroidVideoPlayerApi {
   private val videoPlayers = LongSparseArray<VideoPlayer>()
+  private val mainHandler = Handler(Looper.getMainLooper())
   private var frameChannel: MethodChannel? = null
   private var feedChannel: MethodChannel? = null
   private var feed: BrightonFeedCoordinator? = null
+  private var hostActivity: WeakReference<Activity>? = null
   private val sources = mutableMapOf<Long, BrightonCacheDescriptor>()
   private var cacheChannel: MethodChannel? = null
   private var sharedCache: BrightonSharedCache? = null
@@ -67,7 +75,7 @@ class BrightonVideoPlayerPlugin
   }
 
   override fun onAttachedToEngine(binding: FlutterPluginBinding) {
-    sharedCache = BrightonSharedCache(binding.applicationContext)
+    sharedCache = BrightonSharedCache(binding.applicationContext).also { it.warmUp() }
     cacheChannel = MethodChannel(binding.binaryMessenger, "brighton.dev/android_shared_cache").also {
       it.setMethodCallHandler(sharedCache)
     }
@@ -78,7 +86,11 @@ class BrightonVideoPlayerPlugin
             check(feed == null && videoPlayers.isEmpty()) { "feed_busy" }
             val limit = (call.arguments as? Map<*, *>)?.get("maxPlayers") as? Int ?: 2
             check(limit in 2..3)
-            val coordinator = BrightonFeedCoordinator(binding.applicationContext, limit) { token, state ->
+            val coordinator = BrightonFeedCoordinator(
+              binding.applicationContext,
+              limit,
+              hostActivity = hostActivity?.get(),
+            ) { token, state ->
               channel.invokeMethod("stateChanged", mapOf("feedToken" to token, "state" to state))
             }
             feed = coordinator
@@ -106,7 +118,15 @@ class BrightonVideoPlayerPlugin
           "arm" -> {
             val source = sources[id]
             val authorized = source == null || try { source.checkAccess(System.currentTimeMillis()); source.digest == args["resourceDigest"] } catch (_: BrightonCacheRejected) { false }
-            result.success(authorized && player.brightonFrameProbe.arm(args))
+            val armed = authorized && player.brightonFrameProbe.arm(args)
+            if (armed) {
+              player.brightonFrameProbe.onEvent = { event ->
+                mainHandler.post {
+                  frameChannel?.invokeMethod("frame", mapOf("playerId" to id, "event" to event))
+                }
+              }
+            }
+            result.success(armed)
           }
           "read" -> result.success(player.brightonFrameProbe.snapshot())
           "disarm" -> {
@@ -150,7 +170,28 @@ class BrightonVideoPlayerPlugin
     sharedCache = null
     flutterState?.stopListening(binding.binaryMessenger)
     flutterState = null
+    hostActivity = null
     onDestroy()
+  }
+
+  override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+    hostActivity = WeakReference(binding.activity)
+    feed?.setHostActivity(binding.activity)
+  }
+
+  override fun onDetachedFromActivityForConfigChanges() {
+    hostActivity = null
+    feed?.setHostActivity(null)
+  }
+
+  override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
+    hostActivity = WeakReference(binding.activity)
+    feed?.setHostActivity(binding.activity)
+  }
+
+  override fun onDetachedFromActivity() {
+    hostActivity = null
+    feed?.setHostActivity(null)
   }
 
   private fun disposeAllPlayers() {
@@ -182,12 +223,14 @@ class BrightonVideoPlayerPlugin
     val flutterState =
         this.flutterState
             ?: throw IllegalStateException("Cannot create a player when no engine is attached")
-    val videoAsset = videoAssetWithOptions(options)
+    val (startPositionMs, cleanHeaders) = extractStartPositionMs(options.httpHeaders)
+    val videoAsset = videoAssetWithOptions(options, cleanHeaders)
 
     val id = nextPlayerIdentifier++
     val streamInstance = id.toString()
     val playerOptions = VideoPlayerOptions(sharedOptions)
     playerOptions.backBufferDurationMs = options.backBufferDurationMs
+    playerOptions.startPositionMs = startPositionMs
 
     val videoPlayer: VideoPlayer =
         createPlatformViewPlayer(
@@ -206,7 +249,8 @@ class BrightonVideoPlayerPlugin
     val flutterState =
         this.flutterState
             ?: throw IllegalStateException("Cannot create a player when no engine is attached")
-    val videoAsset = videoAssetWithOptions(options)
+    val (startPositionMs, cleanHeaders) = extractStartPositionMs(options.httpHeaders)
+    val videoAsset = videoAssetWithOptions(options, cleanHeaders)
 
     val id = nextPlayerIdentifier++
     val streamInstance = id.toString()
@@ -214,6 +258,7 @@ class BrightonVideoPlayerPlugin
     val playerOptions = VideoPlayerOptions(sharedOptions)
     playerOptions.backBufferDurationMs = options.backBufferDurationMs
     playerOptions.nativeFeed = coordinator != null
+    playerOptions.startPositionMs = startPositionMs
 
     val videoPlayer: VideoPlayer =
         createTexturePlayer(
@@ -229,10 +274,13 @@ class BrightonVideoPlayerPlugin
     return TexturePlayerIds(id, handle.id())
   }
 
-  private fun videoAssetWithOptions(options: CreationOptions): VideoAsset {
+  private fun videoAssetWithOptions(
+      options: CreationOptions,
+      httpHeaders: Map<String, String>
+  ): VideoAsset {
     val uri = options.uri
     if (uri.startsWith("brighton-cache:")) {
-      require(options.httpHeaders.isEmpty() && options.formatHint == null) { "Cache source must use its registered MP4 descriptor" }
+      require(httpHeaders.isEmpty() && options.formatHint == null) { "Cache source must use its registered MP4 descriptor" }
       return checkNotNull(sharedCache).asset(uri)
     }
     if (uri.startsWith("asset:")) {
@@ -247,7 +295,7 @@ class BrightonVideoPlayerPlugin
             PlatformVideoFormat.HLS -> VideoAsset.StreamingFormat.HTTP_LIVE
             null -> VideoAsset.StreamingFormat.UNKNOWN
           }
-      return VideoAsset.fromRemoteUrl(uri, streamingFormat, options.httpHeaders, options.userAgent)
+      return VideoAsset.fromRemoteUrl(uri, streamingFormat, httpHeaders, options.userAgent)
     }
   }
 
@@ -318,5 +366,31 @@ class BrightonVideoPlayerPlugin
 
   companion object {
     private const val TAG = "BrightonVideoPlayerPlugin"
+    internal const val START_POSITION_MS_HEADER = "X-Brighton-Start-Position-Ms"
+
+    internal fun extractStartPositionMs(
+        headers: Map<String, String>
+    ): Pair<Long?, Map<String, String>> {
+      var startMs: Long? = null
+      var filtered: MutableMap<String, String>? = null
+      for ((key, value) in headers) {
+        if (key.equals(START_POSITION_MS_HEADER, ignoreCase = true)) {
+          val parsed = value.trim().toLongOrNull()
+          if (parsed != null && parsed > 0L) {
+            startMs = parsed
+          }
+          if (filtered == null) {
+            filtered = LinkedHashMap(headers.size)
+            for ((prevKey, prevVal) in headers) {
+              if (prevKey == key) break
+              filtered[prevKey] = prevVal
+            }
+          }
+        } else {
+          filtered?.put(key, value)
+        }
+      }
+      return startMs to (filtered ?: headers)
+    }
   }
 }

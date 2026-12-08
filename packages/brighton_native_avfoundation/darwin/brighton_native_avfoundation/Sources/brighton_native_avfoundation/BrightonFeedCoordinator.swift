@@ -24,6 +24,7 @@ final class BrightonFeedCoordinator {
   private var closed = false
   private var activatedAudio = false
   private var preparation: (id: Int64, generation: Int64, reply: FlutterResult)?
+  private var preparationTask: Task<Void, Never>?
   private var prepared: (id: Int64, target: Int64, item: AVPlayerItem, level: String)?
   private var transaction: (id: Int64, old: Int64?, generation: Int64, reply: FlutterResult, level: String)?
   private var timer: DispatchWorkItem?
@@ -47,20 +48,20 @@ final class BrightonFeedCoordinator {
     self.maxPlayers = maxPlayers
     #if os(iOS)
     let center = NotificationCenter.default
-    for name in [UIApplication.willResignActiveNotification, AVAudioSession.interruptionNotification] {
-      observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
-        // Never automatically resume after an interruption ends.
-        if name == AVAudioSession.interruptionNotification,
-          (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) != AVAudioSession.InterruptionType.began.rawValue { return }
-        Task { @MainActor in self?.suspend(reason: "lifecycle_or_interruption") }
-      })
-    }
+    observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+      Task { @MainActor in self?.suspend(reason: "lifecycle", backgrounded: true) }
+    })
+    observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+      // Never automatically resume after an interruption ends.
+      guard (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue else { return }
+      Task { @MainActor in self?.suspend(reason: "audio_interruption", backgrounded: false) }
+    })
     observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
       Task { @MainActor in self?.foreground = true }
     })
     observers.append(center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
       guard (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-      Task { @MainActor in self?.suspend(reason: "audio_route_lost") }
+      Task { @MainActor in self?.suspend(reason: "audio_route_lost", backgrounded: false) }
     })
     for name in [UIApplication.didReceiveMemoryWarningNotification, ProcessInfo.thermalStateDidChangeNotification] {
       observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -197,6 +198,8 @@ final class BrightonFeedCoordinator {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
   }
   private func cancelPreparation() {
+    preparationTask?.cancel()
+    preparationTask = nil
     guard let pending = preparation else { return }
     preparation = nil; timer?.cancel(); timer = nil
     setSupply(pending.id, false)
@@ -228,8 +231,9 @@ final class BrightonFeedCoordinator {
     tx.reply(["outcome": "rolled_back", "generation": tx.generation,
       "activePlayerId": active as Any? ?? NSNull(), "reason": reason])
   }
-  private func suspend(reason: String) {
-    foreground = false; desiredPlay = false
+  private func suspend(reason: String, backgrounded: Bool = true) {
+    if backgrounded { foreground = false }
+    desiredPlay = false
     refreshBufferWatch()
     cancelPreparation(); rollback(reason, restore: false)
     for (id, p) in players { setSupply(id, false); p.brightonFeedOutput(playing: false, audible: false); p.brightonInvalidatePrepared() }
@@ -260,6 +264,11 @@ final class BrightonFeedCoordinator {
       result(FlutterError(code: "feed_closed", message: "Feed lease unavailable", details: nil)); return
     }
     if call.method == "snapshot" { result(snapshot()); return }
+    if call.method == "dataWater" {
+      let supply = dataSupplyState()
+      result(["mayPrefetchData": supply["allowed"] ?? false, "dataBuffer": supply])
+      return
+    }
     if call.method == "close" { close(); result(nil); return }
     guard ["resume", "intent", "budget", "prepare", "take"].contains(call.method) else { result(FlutterMethodNotImplemented); return }
     guard let gen = BrightonRangeDescriptor.integer(args["generation"]), gen > generation else {
@@ -282,7 +291,7 @@ final class BrightonFeedCoordinator {
       guard let play = args["playing"] as? Bool else { result(nil); return }
       desiredPlay = play; holdActive = args["holdActive"] as? Bool == true
       cancelPreparation(); rollback("new_intent", restore: true)
-      if args["suspended"] as? Bool == true { suspend(reason: "client_suspended") }
+      if args["suspended"] as? Bool == true { suspend(reason: "client_suspended", backgrounded: true) }
       else if foreground, let id = active, let p = usable(id) {
         // Paused active items still need supply for an explicit seek. Held old
         // selections and inactive pool members must not compete with the target.
@@ -314,8 +323,8 @@ final class BrightonFeedCoordinator {
       // Cold first-frame preparation should not wait for the steady-state
       // buffer. After a real texture take commits, the active target becomes 6s.
       item.preferredForwardBufferDuration = deep ? 2 : 0.5
-      Task { @MainActor [weak self, weak p] in
-        guard self?.preparation?.generation == gen, self?.foreground == true,
+      preparationTask = Task { @MainActor [weak self, weak p] in
+        guard !Task.isCancelled, self?.preparation?.generation == gen, self?.foreground == true,
           p?.player.currentItem === item else { return }
         do {
           // A very fast reversal can return to an already-consumed time-zero
@@ -336,7 +345,7 @@ final class BrightonFeedCoordinator {
             try await p?.seek(to: target)
           }
         } catch { self?.finishPreparation(id: id, gen: gen, outcome: "unavailable"); return }
-        guard let self, let p, self.preparation?.generation == gen, p.player.currentItem === item else { return }
+        guard !Task.isCancelled, let self, let p, self.preparation?.generation == gen, p.player.currentItem === item else { return }
         let coldDeadline = ProcessInfo.processInfo.systemUptime + 8
         p.brightonPrerollDriver?.begin(ticket: gen, target: target, playerID: id,
           digest: p.brightonResourceLoader!.lease.descriptor.digest) { [weak self] receipt in

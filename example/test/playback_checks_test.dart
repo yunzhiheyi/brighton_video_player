@@ -140,32 +140,35 @@ void main() {
     },
   );
 
-  test('pending initialization cancellation waits for actual release before finishing', () async {
-    final initialized = Completer<void>();
-    final release = Completer<void>();
-    final made = Completer<void>();
-    create = (url) {
-      final player = _Player(url)
-        ..initializeGate = initialized
-        ..releaseGate = release;
-      made.complete();
-      return player;
-    };
-    final run = checks();
-    var finished = false;
-    final done = run.run().then((_) => finished = true);
-    await made.future;
-    run.cancel();
-    await Future<void>.delayed(Duration.zero);
-    expect(finished, isFalse);
-    expect(run.snapshot()['releaseStatus'], 'pending');
-    initialized.complete();
-    release.complete();
-    await done;
-    expect(created.single.plays, 0);
-    expect(run.snapshot()['releaseStatus'], 'released');
-    expect(run.snapshot()['notRun'], 9);
-  });
+  test(
+    'pending initialization cancellation waits for actual release before finishing',
+    () async {
+      final initialized = Completer<void>();
+      final release = Completer<void>();
+      final made = Completer<void>();
+      create = (url) {
+        final player = _Player(url)
+          ..initializeGate = initialized
+          ..releaseGate = release;
+        made.complete();
+        return player;
+      };
+      final run = checks();
+      var finished = false;
+      final done = run.run().then((_) => finished = true);
+      await made.future;
+      run.cancel();
+      await Future<void>.delayed(Duration.zero);
+      expect(finished, isFalse);
+      expect(run.snapshot()['releaseStatus'], 'pending');
+      initialized.complete();
+      release.complete();
+      await done;
+      expect(created.single.plays, 0);
+      expect(run.snapshot()['releaseStatus'], 'released');
+      expect(run.snapshot()['notRun'], 9);
+    },
+  );
 
   test(
     'release failure is sticky and prevents the next source from opening',
@@ -200,27 +203,33 @@ void main() {
     },
   );
 
-  test('missing native position capability fails instead of using controller state', () async {
-    sources = [sources.first];
-    final run = checks(native: true);
-    await run.run();
-    expect(run.snapshot()['passed'], 0);
-    expect(run.snapshot()['failed'], 1);
-    expect(run.snapshot()['skipped'], 4);
-    expect(run.snapshot()['allChecksPassed'], isFalse);
-    expect(run.snapshot()['visibleFrameEvidence'], 'unavailable');
-  });
-  test('final cleanup failure cannot turn five successful checks into a passed run', () async {
-    sources = [sources.first];
-    create = (url) => _Player(url)..failRelease = created.length == 1;
-    final run = checks();
-    await run.run();
-    final report = run.snapshot();
-    expect(report['passed'], 5);
-    expect(report['releaseStatus'], 'failed');
-    expect(report['allChecksPassed'], isFalse);
-    expect(report['runOutcome'], 'failed');
-  });
+  test(
+    'missing native position capability fails instead of using controller state',
+    () async {
+      sources = [sources.first];
+      final run = checks(native: true);
+      await run.run();
+      expect(run.snapshot()['passed'], 0);
+      expect(run.snapshot()['failed'], 1);
+      expect(run.snapshot()['skipped'], 4);
+      expect(run.snapshot()['allChecksPassed'], isFalse);
+      expect(run.snapshot()['visibleFrameEvidence'], 'unavailable');
+    },
+  );
+  test(
+    'final cleanup failure cannot turn five successful checks into a passed run',
+    () async {
+      sources = [sources.first];
+      create = (url) => _Player(url)..failRelease = created.length == 1;
+      final run = checks();
+      await run.run();
+      final report = run.snapshot();
+      expect(report['passed'], 5);
+      expect(report['releaseStatus'], 'failed');
+      expect(report['allChecksPassed'], isFalse);
+      expect(report['runOutcome'], 'failed');
+    },
+  );
 
   test('advancing positions cannot hide a concurrent playback error', () async {
     sources = [sources.first];

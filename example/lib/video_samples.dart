@@ -2,12 +2,26 @@ import 'dart:convert';
 
 import 'package:brighton_video_player/brighton_playback_engine.dart';
 
+const defaultNetworkDemoSamples = [
+  VideoSample(
+    id: 'sintel',
+    title: 'Sintel trailer',
+    url: 'https://media.w3.org/2010/05/sintel/trailer.mp4',
+  ),
+  VideoSample(
+    id: 'big-buck-bunny',
+    title: 'Big Buck Bunny trailer',
+    url: 'https://media.w3.org/2010/05/bunny/trailer.mp4',
+  ),
+];
+
 class VideoSample {
   const VideoSample({
     required this.id,
     required this.title,
     required this.url,
     this.posterUrl,
+    this.posterAsset,
     this.etag,
     this.contentLength,
   });
@@ -15,8 +29,11 @@ class VideoSample {
   final String title;
   final String url;
   final String? posterUrl;
+  final String? posterAsset;
   final String? etag;
   final int? contentLength;
+
+  bool get isNetworkSource => _networkUri(url) != null;
 
   /// Demo-only public scope. Business code must supply its own authorized scope.
   MediaSource toDemoSource() => MediaSource(
@@ -32,6 +49,17 @@ class VideoSample {
     uri: Uri.parse(url),
     expectedETag: etag != null && isStrongETag(etag!) ? etag : null,
   );
+}
+
+Uri? _networkUri(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null ||
+      !['http', 'https'].contains(uri.scheme) ||
+      uri.host.isEmpty ||
+      uri.userInfo.isNotEmpty) {
+    return null;
+  }
+  return uri;
 }
 
 /// Exact URLs, including query parameters, are preserved for signed resources.
@@ -51,11 +79,7 @@ List<VideoSample> decodeVideoSamples(String value) {
         (size is! int || size <= 0 || size > 512 * 1024 * 1024)) {
       throw const FormatException('Invalid media content length');
     }
-    final uri = Uri.tryParse(url);
-    if (uri == null ||
-        !['http', 'https'].contains(uri.scheme) ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty) {
+    if (_networkUri(url) == null) {
       throw const FormatException('Expected an HTTP(S) media URL');
     }
     if (!urls.add(url)) continue;
@@ -70,6 +94,7 @@ List<VideoSample> decodeVideoSamples(String value) {
             : 'Video ${result.length + 1}',
         url: url,
         posterUrl: row['posterUrl'] as String?,
+        posterAsset: row['posterAsset'] as String?,
         etag: row['etag'] as String?,
         contentLength: size as int?,
       ),

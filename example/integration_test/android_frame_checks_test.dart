@@ -6,7 +6,6 @@ import 'package:brighton_native_android/brighton_native_android.dart'
 import 'package:brighton_native_android/frame_source.dart';
 import 'package:brighton_video_player/brighton_playback_engine.dart';
 import 'package:brighton_video_player/brighton_video_player.dart';
-import 'package:brighton_video_player_example/feed_demo_page.dart';
 import 'package:brighton_video_player_example/video_samples.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:video_player/video_player.dart';
+
+import 'feed_frame_checks_fixture.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +42,8 @@ void main() {
           player,
           const BrightonFrameRequest(
             ticket: 1,
-            resourceDigest: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            resourceDigest:
+                'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
             sessionId: 1,
             generation: 1,
             operationId: 0,
@@ -73,11 +75,7 @@ void main() {
     );
     final proxy = Mp4LoopbackProxy(loader);
     try {
-      for (final route in [
-        FeedDemoRoute.direct,
-        FeedDemoRoute.rangeProxy,
-        FeedDemoRoute.legacyProxy,
-      ]) {
+      for (final route in [FeedDemoRoute.direct, FeedDemoRoute.rangeProxy]) {
         Map<String, Object?>? report;
         await tester.pumpWidget(
           MaterialApp(

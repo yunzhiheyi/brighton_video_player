@@ -3,6 +3,7 @@ import 'dart:async';
 import 'range_loader.dart';
 import 'range_transport.dart';
 import 'resource.dart';
+import 'span_cache.dart';
 
 enum PlaybackScene { single, feed }
 
@@ -225,5 +226,76 @@ class FeedPrefetchCoordinator {
     await settled;
     await _events.cancel();
     _ownedRequests.clear();
+  }
+}
+
+/// Prefetches the leading [chunks] bounded range windows (each
+/// `loader.maxRangeBytes`, default 2 chunks = ~512 KB when maxRangeBytes is
+/// 256 KB) for [source] using [RangePriority.prefetch].
+///
+/// Skips chunks already present in `loader.cache` and aborts immediately when
+/// [isCancelled] becomes true or [registerCancel] triggers cancellation.
+Future<void> prefetchMp4Head(
+  Mp4RangeLoader loader,
+  MediaSource source, {
+  int chunks = 2,
+  void Function(void Function() cancel)? registerCancel,
+  bool Function()? isCancelled,
+}) async {
+  final lowerPath = source.uri.path.toLowerCase();
+  if (chunks <= 0 ||
+      !source.mayPersist ||
+      loader.cache == null ||
+      source.key.resourceKind != 'progressive' ||
+      lowerPath.endsWith('.m3u8') ||
+      lowerPath.endsWith('.m3u') ||
+      lowerPath.endsWith('.mpd')) {
+    return;
+  }
+  final chunkSize = loader.maxRangeBytes;
+  int? totalLength;
+
+  for (var i = 0; i < chunks; i++) {
+    if (isCancelled?.call() ?? false) return;
+    final start = i * chunkSize;
+    if (totalLength != null && start >= totalLength) return;
+    final end = totalLength != null && start + chunkSize > totalLength
+        ? totalLength
+        : start + chunkSize;
+    if (end <= start) return;
+
+    final range = ByteRange(start, end);
+    final cache = loader.cache!;
+    if (cache is SpanPresenceCache) {
+      final hit = await (cache as SpanPresenceCache).hasSpan(source, range);
+      if (isCancelled?.call() ?? false) return;
+      if (hit != null) {
+        totalLength ??= hit.totalLength;
+        if (hit.length < range.length) return;
+        continue;
+      }
+    } else {
+      final cached = await cache.read(source, range);
+      if (isCancelled?.call() ?? false) return;
+      if (cached != null) {
+        totalLength ??= cached.info.totalLength;
+        if (cached.bytes.length < range.length) return;
+        continue;
+      }
+    }
+
+    RangeReadLease? lease;
+    try {
+      lease = loader.read(source, range, priority: RangePriority.prefetch);
+      registerCancel?.call(lease.cancel);
+      final info = await lease.headers;
+      totalLength ??= info.totalLength;
+      await lease.stream.drain<void>();
+      await lease.settled;
+    } catch (_) {
+      return;
+    } finally {
+      lease?.cancel();
+    }
   }
 }

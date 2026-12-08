@@ -18,7 +18,9 @@ class RangeVideoCacheAdapter
         VideoCachePlaybackHint,
         VideoCacheLifecycleAdapter,
         VideoCachePlaybackHeaders,
-        VideoCachePlaybackPolicy {
+        VideoCachePlaybackPolicy,
+        VideoCacheProxyHealth,
+        VideoCachePriorityAdapter {
   RangeVideoCacheAdapter({
     required this.source,
     required this.loader,
@@ -71,6 +73,27 @@ class RangeVideoCacheAdapter
   }
 
   @override
+  bool hasActiveUpstreamRequest(String original) =>
+      !_released &&
+      (loader.hasActiveUpstreamRead(source.key) ||
+          proxy.hasActiveRequest(source.key));
+
+  @override
+  int activeUpstreamBytes(String original) =>
+      _released ? 0 : loader.receivedBytesFor(source.key);
+
+  @override
+  void setActivePlayback(bool active) {
+    if (_released) return;
+    if (active) {
+      loader.setActiveResource(source.key);
+      proxy.setActiveResource(source.key);
+    } else {
+      loader.clearActiveResource(source.key);
+    }
+  }
+
+  @override
   Map<String, String> playbackHeaders(
     Uri uri,
     Map<String, String> originHeaders,
@@ -99,8 +122,15 @@ class RangeVideoCacheAdapter
   }
 
   @override
-  bool hasFullCacheHint(String original, {Map<String, String>? headers}) =>
-      false; // Full coverage must be checked against the current cache, including eviction.
+  bool hasFullCacheHint(String original, {Map<String, String>? headers}) {
+    if (!_full || _released) return false;
+    try {
+      _check(original, headers);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<int> _read(
     ByteRange range,
@@ -191,12 +221,21 @@ class RangeVideoCacheAdapter
   Future<bool> _coverage(int total) async {
     final cache = loader.cache;
     if (cache == null) return false;
+    final presenceCache = cache is SpanPresenceCache
+        ? cache as SpanPresenceCache
+        : null;
     for (var offset = 0; offset < total; offset += loader.maxRangeBytes) {
-      final hit = await cache.read(
-        source,
-        ByteRange(offset, min(total, offset + loader.maxRangeBytes)),
+      final range = ByteRange(
+        offset,
+        min(total, offset + loader.maxRangeBytes),
       );
-      if (hit == null || hit.info.totalLength != total) return false;
+      if (presenceCache != null) {
+        final hit = await presenceCache.hasSpan(source, range);
+        if (hit == null || hit.totalLength != total) return false;
+      } else {
+        final hit = await cache.read(source, range);
+        if (hit == null || hit.info.totalLength != total) return false;
+      }
     }
     return true;
   }
@@ -210,10 +249,21 @@ class RangeVideoCacheAdapter
     _check(original, headers);
     final cache = loader.cache;
     if (cache == null || !source.mayPersist) return false;
-    final first = await cache.read(source, ByteRange(0, preloadBytes));
-    if (first == null) return false;
+    final int totalLength;
+    if (cache is SpanPresenceCache) {
+      final first = await (cache as SpanPresenceCache).hasSpan(
+        source,
+        ByteRange(0, preloadBytes),
+      );
+      if (first == null) return false;
+      totalLength = first.totalLength;
+    } else {
+      final first = await cache.read(source, ByteRange(0, preloadBytes));
+      if (first == null) return false;
+      totalLength = first.info.totalLength;
+    }
     if (!checkFull) return true;
-    _full = await _coverage(first.info.totalLength);
+    _full = await _coverage(totalLength);
     return _full;
   }
 
@@ -246,6 +296,7 @@ class RangeVideoCacheAdapter
   Future<void> releasePlayback() async {
     if (_released) return;
     _released = true;
+    loader.clearActiveResource(source.key);
     await cancelDownloads(source.uri.toString());
     final route = _route;
     if (route != null) {

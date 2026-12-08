@@ -17,9 +17,85 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('aspect preview animates both dimensions on the same player', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(376, 830);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DemoPage(
+          controllerFactory: (sample, _) => _Controller(sample.url),
+        ),
+      ),
+    );
+    final player = find.byType(BrightonVideoPlayer);
+    final toggle = find.byTooltip('Toggle 16:9 / 9:16');
+    final controller = tester.widget<BrightonVideoPlayer>(player).controller;
+    final wide = tester.getSize(player);
+    const tall = Size(270, 480);
+    expect(wide.aspectRatio, closeTo(16 / 9, 0.001));
+
+    for (final (start, end) in [(wide, tall), (tall, wide)]) {
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(tester.getSize(player), start);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+      final intermediate = tester.getSize(player);
+      expect(intermediate.width, inExclusiveRange(tall.width, wide.width));
+      expect(intermediate.height, inExclusiveRange(wide.height, tall.height));
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(tester.getSize(player), end);
+      expect(
+        tester.widget<BrightonVideoPlayer>(player).controller,
+        same(controller),
+      );
+    }
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Chinese demo controls fit on a narrow phone', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(314, 700);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DemoPage(
+          controllerFactory: (sample, _) => _Controller(sample.url),
+        ),
+      ),
+    );
+    await tester.tap(find.text('中文'));
+    await _settle(tester);
+    await tester.scrollUntilVisible(find.text('Streaming'), 150);
+    await tester.tap(find.text('Streaming'));
+    await _settle(tester);
+    await tester.scrollUntilVisible(find.byType(BrightonVideoPlayer), -150);
+    expect(
+      tester
+          .widget<BrightonVideoPlayer>(find.byType(BrightonVideoPlayer))
+          .uiDelegate,
+      isA<StreamingProUIDelegate>(),
+    );
+    await tester.scrollUntilVisible(find.textContaining('音频焦点 '), 150);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('sample and strategy changes release the previous session', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(430, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     final created = <_Controller>[];
     final strategies = <BrightonPlaybackStrategy>[];
     await tester.pumpWidget(
@@ -62,8 +138,8 @@ void main() {
     expect(created, hasLength(3));
     expect(created[1].isDisposed, isTrue);
     expect(created.last.sourceUrl, 'https://cdn.example/b.mp4');
-    await tester.scrollUntilVisible(find.text('Reopen same video'), 200);
-    await tester.tap(find.text('Reopen same video'));
+    await tester.scrollUntilVisible(find.text('Reopen (Resume)'), 200);
+    await tester.tap(find.text('Reopen (Resume)'));
     await _settle(tester);
     expect(created, hasLength(4));
     expect(created[2].isDisposed, isTrue);
@@ -77,6 +153,10 @@ void main() {
     testWidgets('replacement waits for native release: $result', (
       tester,
     ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(430, 1000);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       final gate = Completer<void>();
       final created = <_Controller>[];
       await tester.pumpWidget(

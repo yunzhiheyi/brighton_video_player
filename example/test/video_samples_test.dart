@@ -41,4 +41,11 @@ void main() {
       }
     },
   );
+  test('optional posterAsset metadata is preserved when present', () {
+    final uri = Uri(scheme: 'https', host: 'cdn.example', path: '/v7.mp4');
+    final samples = decodeVideoSamples(
+      '[{"id":"v7","url":"$uri","posterAsset":"assets/douyin-qiniu-7-cover.jpg"}]',
+    );
+    expect(samples.single.posterAsset, 'assets/douyin-qiniu-7-cover.jpg');
+  });
 }

@@ -2,21 +2,16 @@ import 'cache_adapter.dart';
 
 /// Package-level bootstrap utilities.
 class BrightonVideoBootstrap {
-  /// Load small advisory routing hints without starting the proxy or scanning
-  /// media files. Call at host startup to enable cold-start auto cache routing.
-  /// Later proxy initialization must use the same cache configuration.
+  /// Kept as a compatibility no-op now that direct playback is the default and
+  /// range/native caching adapters initialize per-controller or via explicit
+  /// engine instances.
   static Future<void> restorePlaybackHints({
     BrightonVideoCacheConfig config = const BrightonVideoCacheConfig(),
-  }) => FlutterVideoCacheAdapter.restorePlaybackHints(config: config);
+  }) async {}
 
-  /// Initialize local video proxy once at app startup.
-  ///
-  /// Recommended usage in `main()`:
-  /// `WidgetsFlutterBinding.ensureInitialized();`
-  /// `await BrightonVideoBootstrap.ensureInitialized();`
+  /// Kept as a compatibility no-op now that the third-party global proxy has
+  /// been retired in favor of [DirectVideoCacheAdapter] and [RangeVideoCacheAdapter].
   static Future<void> ensureInitialized({
     BrightonVideoCacheConfig config = const BrightonVideoCacheConfig(),
-  }) async {
-    await FlutterVideoCacheAdapter.ensureProxyInitialized(config: config);
-  }
+  }) async {}
 }

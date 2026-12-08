@@ -171,12 +171,75 @@ class VideoPlayer: NSObject {
   private var textureRotationCorrection: Int64 = 0
   private var texturePresentationSize: CGSize?
   private var outputConfiguration: Task<Void, Never>?
+  private static var nextBrightonTimingId: Int64 = 1
+  private let brightonTimingId: Int64
+  private let brightonInitTimingLogEnabled: Bool
   private let brightonInitStarted = ProcessInfo.processInfo.systemUptime
   private(set) var brightonInitializationTiming: [String: Double] = [:]
-  private func markInitialization(_ key: String) {
+  private func brightonElapsedMs() -> Double {
+    (ProcessInfo.processInfo.systemUptime - brightonInitStarted) * 1000
+  }
+  private func brightonLogInitStage(_ stage: String, elapsedMs: Double? = nil, detail: String? = nil) {
+    guard brightonInitTimingLogEnabled else { return }
+    let t = elapsedMs ?? brightonElapsedMs()
+    let target = initialStartPositionMs.map(String.init) ?? "none"
+    let suffix = (detail?.isEmpty == false) ? " " + detail! : ""
+    NSLog(
+      "[BrightonInitTiming] p=%lld targetMs=%@ stage=%@ t=%.1fms%@",
+      brightonTimingId, target, stage, t, suffix)
+  }
+  private func markInitialization(_ key: String, stage: String? = nil, detail: String? = nil) {
     if !disposed && brightonInitializationTiming[key] == nil {
-      brightonInitializationTiming[key] = (ProcessInfo.processInfo.systemUptime - brightonInitStarted) * 1000
+      let elapsed = brightonElapsedMs()
+      brightonInitializationTiming[key] = elapsed
+      if let stage {
+        brightonLogInitStage(stage, elapsedMs: elapsed, detail: detail)
+      }
     }
+  }
+  func markInitializationEventDelivered(queued: Bool) {
+    markInitialization("initEventDeliveredMs", stage: "flutterEventDelivered", detail: "queued=\(queued ? 1 : 0)")
+  }
+  func markFirstTextureFrame(ptsMs: Double) {
+    hasObservedFirstTextureFrame = true
+    let restoredCap = markPlaybackAdvancedIfNeeded()
+    let ptsText = ptsMs.isFinite ? String(Int64(ptsMs.rounded())) : "nan"
+    markInitialization(
+      "initFirstFrameMs",
+      stage: "firstFrame",
+      detail:
+        "ptsMs=\(ptsText) curMs=\(getPosition()) tcs=\(brightonTimeControlSummary()) fwdBufCapRestored=\(restoredCap ? 1 : 0)"
+    )
+  }
+  @discardableResult
+  private func markPlaybackAdvancedIfNeeded() -> Bool {
+    guard !disposed, let startMs = initialStartPositionMs, startMs > 0 else {
+      return false
+    }
+    guard isPlaying, player.timeControlStatus == .playing else {
+      return false
+    }
+    let curMs = convertCMTimeToMillis(player.currentTime())
+    let advanced = (curMs >= startMs + 100) || (curMs >= 0 && curMs + 1000 < startMs)
+    guard advanced else { return false }
+    hasObservedPlaybackAdvance = true
+    initialStartSeekEndedEmpty = false
+    cancelEmptyBufferStallRecovery()
+    let restored = restorePreFirstFrameForwardBufferCapIfNeeded()
+    if restored {
+      brightonLogInitStage(
+        "fwdBufCapRestored",
+        detail: "curMs=\(curMs) tcs=\(brightonTimeControlSummary())"
+      )
+    }
+    return restored
+  }
+  func logFrameEvidenceStage(_ stage: String, ptsMs: Double) {
+    let ptsText = ptsMs.isFinite ? String(Int64(ptsMs.rounded())) : "nan"
+    brightonLogInitStage(
+      stage,
+      detail: "ptsMs=\(ptsText) curMs=\(getPosition()) tcs=\(brightonTimeControlSummary())"
+    )
   }
   /// The target playback speed requested by the plugin client.
   private var targetPlaybackSpeed: Double?
@@ -189,18 +252,45 @@ class VideoPlayer: NSObject {
   /// This flag is set to true when the "initialized" message is first sent, and is never set to
   /// false again.
   private var isInitialized = false
+  private var isReportingInitialization = false
+  private var isSeeking = false
+  private(set) var seekGeneration: UInt64 = 0
+  private var reportedBuffering: Bool?
+  private var lastPlayImmediatelyUptime: TimeInterval = 0
+  let initialStartPositionMs: Int64?
+  let isLoopbackProxy: Bool
+  private var forwardBufferCapApplied = false
+  private var initialStartSeekEndedEmpty = false
+  private var hasObservedFirstTextureFrame = false
+  private var hasObservedPlaybackAdvance = false
+  private var emptyBufferStallRecoveryTask: Task<Void, Never>?
+  private var emptyBufferStallRecoveryGeneration: UInt64 = 0
+  private var emptyBufferStallRecoveryUsed = false
+  private var brightonTcsLogCount = 0
+  private var brightonLastLoggedTcsKey: String?
+  private var brightonBufLogCount = 0
+  private var brightonLastLoggedBufKey: String?
 
   private var keyValueObservations: [NSKeyValueObservation] = []
   private var playToEndObserver: NSObjectProtocol?
+  private var playbackStalledObserver: NSObjectProtocol?
+  private var errorLogEntryObserver: NSObjectProtocol?
 
   /// Initializes a new instance of VideoPlayer with the given AVPlayerItem, AV factory, and view
   /// provider.
   init(
     playerItem: WrappedAVPlayerItem,
     avFactory: WrappedAVObjectFactory,
-    viewProvider: ViewProvider
+    viewProvider: ViewProvider,
+    initialStartPositionMs: Int64? = nil,
+    isLoopbackProxy: Bool = false
   ) {
+    self.brightonTimingId = VideoPlayer.nextBrightonTimingId
+    VideoPlayer.nextBrightonTimingId += 1
+    self.brightonInitTimingLogEnabled = brightonIsInitTimingLogEnabled()
     self.viewProvider = viewProvider
+    self.initialStartPositionMs = initialStartPositionMs
+    self.isLoopbackProxy = isLoopbackProxy
 
     let asset = playerItem.asset
 
@@ -227,23 +317,39 @@ class VideoPlayer: NSObject {
     // pixel buffer attributes, where AVFoundation silently ignores it) so that HDR sources are
     // tone-mapped to BT.709 SDR for the Flutter texture.
     // See https://github.com/flutter/flutter/issues/91241
+    #if os(iOS)
+      // Prefer bi-planar NV12 (420v) on iOS for zero-copy Metal/Impeller sampling
+      // (~62% less pixel buffer memory bandwidth than 32BGRA) while preserving BT.709 tone-mapping.
+      let pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+    #else
+      let pixelFormat = kCVPixelFormatType_32BGRA
+    #endif
     let outputSettings: [String: Any] = [
       AVVideoColorPropertiesKey: [
         AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
         AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
         AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
       ],
-      kCVPixelBufferPixelFormatTypeKey as String: NSNumber(value: kCVPixelFormatType_32BGRA),
+      kCVPixelBufferPixelFormatTypeKey as String: NSNumber(value: pixelFormat),
       kCVPixelBufferIOSurfacePropertiesKey as String: [:],
     ]
     pixelBufferSource = avFactory.videoOutput(outputSettings: outputSettings)
 
     super.init()
+    brightonLogInitStage("created", elapsedMs: 0)
 
     hostApiBridge = VideoPlayerInstanceBridge(player: self)
 
     outputConfiguration = Task { @MainActor [weak self] in
-      defer { self?.markInitialization("initMetadataMs") }
+      defer {
+        if let self {
+          self.markInitialization(
+            "initMetadataMs",
+            stage: "metadata",
+            detail: "rot=\(self.textureRotationCorrection)"
+          )
+        }
+      }
       do {
         let tracks = try await asset.load(.tracks, isolation: #isolation)
         let videoTracks = tracks.filter { $0.mediaType == .video }
@@ -261,8 +367,10 @@ class VideoPlayer: NSObject {
             let rotation = brightonTextureRotation(self.preferredTransform) {
             let size = try await videoTrack.load(.naturalSize)
             self.textureRotationCorrection = rotation
-            self.texturePresentationSize = rotation == 90 || rotation == 270
-              ? CGSize(width: size.height, height: size.width) : size
+            if size.width > 0 && size.height > 0 {
+              self.texturePresentationSize = rotation == 90 || rotation == 270
+                ? CGSize(width: size.height, height: size.width) : size
+            }
             return
           }
           // Do not use video composition when it is not needed.
@@ -286,11 +394,21 @@ class VideoPlayer: NSObject {
     if let playToEndObserver {
       NotificationCenter.default.removeObserver(playToEndObserver)
     }
+    if let playbackStalledObserver {
+      NotificationCenter.default.removeObserver(playbackStalledObserver)
+    }
+    if let errorLogEntryObserver {
+      NotificationCenter.default.removeObserver(errorLogEntryObserver)
+    }
   }
 
   func setEventListener(_ eventListener: VideoEventListener) async {
     self.eventListener = eventListener
-    markInitialization("initListenerMs")
+    markInitialization(
+      "initListenerMs",
+      stage: "listener",
+      detail: "itemStatus=\(brightonItemStatusSummary(player.currentItem))"
+    )
     // The first time an event listener is set, set up video event listeners to relay status changes
     // changes to the event listener.
     if keyValueObservations.isEmpty && !disposed,
@@ -321,6 +439,10 @@ class VideoPlayer: NSObject {
               )
             }
             self.eventListener?.videoPlayerDidUpdateBufferRegions(values)
+            _ = self.markPlaybackAdvancedIfNeeded()
+            self.brightonLogBufferChangeIfEnabled(for: object)
+            self.maybeResumeFromMinimizeStallsIfBuffered(for: object)
+            self.updateEmptyBufferStallRecovery(for: object)
           }
         }
       )
@@ -332,11 +454,30 @@ class VideoPlayer: NSObject {
           Task { @MainActor in
             guard let self = self, !self.disposed, self.player.currentItem === object else { return }
             self.updatePlayingState()
-            if object.isPlaybackLikelyToKeepUp && self.brightonFeedBufferingSince == nil {
-              self.eventListener?.videoPlayerDidEndBuffering()
+            if self.brightonFeedManaged {
+              if object.isPlaybackLikelyToKeepUp && self.brightonFeedBufferingSince == nil {
+                self.eventListener?.videoPlayerDidEndBuffering()
+              } else {
+                self.eventListener?.videoPlayerDidStartBuffering()
+              }
             } else {
-              self.eventListener?.videoPlayerDidStartBuffering()
+              self.syncBufferingState(for: object)
+              self.maybeResumeFromMinimizeStallsIfBuffered(for: object)
             }
+          }
+        }
+      )
+      keyValueObservations.append(
+        item.observe(
+          \.isPlaybackBufferEmpty,
+          options: [.new]
+        ) { [weak self] object, _ in
+          Task { @MainActor in
+            guard let self, !self.disposed, !self.brightonFeedManaged,
+              self.player.currentItem === object else { return }
+            self.syncBufferingState(for: object)
+            self.maybeResumeFromMinimizeStallsIfBuffered(for: object)
+            self.updateEmptyBufferStallRecovery(for: object)
           }
         }
       )
@@ -347,6 +488,39 @@ class VideoPlayer: NSObject {
         ) { [weak self] object, _ in
           Task { @MainActor in
             await self?.reportStatus(playerItem: object as AVPlayerItem)
+          }
+        }
+      )
+      keyValueObservations.append(
+        player.observe(
+          \.timeControlStatus,
+          options: [.new]
+        ) { [weak self] object, _ in
+          Task { @MainActor in
+            guard let self, !self.disposed else { return }
+            if object.timeControlStatus == .playing {
+              self.lastPlayImmediatelyUptime = 0
+              self.cancelEmptyBufferStallRecovery()
+            }
+            if let currentItem = object.currentItem {
+              self.brightonLogTimeControlIfEnabled(for: currentItem)
+              self.syncBufferingState(for: currentItem)
+              self.maybeResumeFromMinimizeStallsIfBuffered(for: currentItem)
+              self.updateEmptyBufferStallRecovery(for: currentItem)
+            }
+          }
+        }
+      )
+      keyValueObservations.append(
+        player.observe(
+          \.reasonForWaitingToPlay,
+          options: [.new]
+        ) { [weak self] object, _ in
+          Task { @MainActor in
+            guard let self, !self.disposed, let currentItem = object.currentItem else { return }
+            self.brightonLogTimeControlIfEnabled(for: currentItem)
+            self.maybeResumeFromMinimizeStallsIfBuffered(for: currentItem)
+            self.updateEmptyBufferStallRecovery(for: currentItem)
           }
         }
       )
@@ -368,6 +542,33 @@ class VideoPlayer: NSObject {
         MainActor.assumeIsolated {
           guard let item = notification.object as? AVPlayerItem else { return }
           self?.itemDidPlayToEndTime(item)
+        }
+      }
+      playbackStalledObserver = NotificationCenter.default.addObserver(
+        forName: .AVPlayerItemPlaybackStalled, object: item, queue: .main
+      ) { [weak self] notification in
+        MainActor.assumeIsolated {
+          guard let self, !self.disposed, let item = notification.object as? AVPlayerItem,
+            self.player.currentItem === item else { return }
+          self.brightonLogInitStage(
+            "itemStalled",
+            detail:
+              "curMs=\(self.getPosition()) loaded=\(self.brightonLoadedRangesSummary(for: item)) tcs=\(self.brightonTimeControlSummary()) wait=\(self.brightonWaitReasonSummary())"
+          )
+          self.updateEmptyBufferStallRecovery(for: item)
+        }
+      }
+      errorLogEntryObserver = NotificationCenter.default.addObserver(
+        forName: .AVPlayerItemNewErrorLogEntry, object: item, queue: .main
+      ) { [weak self] notification in
+        MainActor.assumeIsolated {
+          guard let self, !self.disposed, let item = notification.object as? AVPlayerItem,
+            self.player.currentItem === item, let entry = item.errorLog()?.events.last else { return }
+          let domain = entry.errorDomain.replacingOccurrences(of: " ", with: "_")
+          self.brightonLogInitStage(
+            "itemErrorLog",
+            detail: "code=\(entry.errorStatusCode) domain=\(domain) curMs=\(self.getPosition())"
+          )
         }
       }
     }
@@ -400,33 +601,65 @@ class VideoPlayer: NSObject {
     if brightonFeedManaged && !brightonFeedMayPlay { return }
     brightonPrerollDriver?.invalidate()
     isPlaying = true
+    markInitialization(
+      "initFirstPlayMs",
+      stage: "play",
+      detail:
+        "isInit=\(isInitialized ? 1 : 0) isSeeking=\(isSeeking ? 1 : 0) curMs=\(getPosition()) loaded=\(brightonLoadedRangesSummary(for: player.currentItem)) tcs=\(brightonTimeControlSummary()) wait=\(brightonWaitReasonSummary())"
+    )
     updatePlayingState()
   }
 
   func getPosition() -> Int64 {
+    if forwardBufferCapApplied {
+      _ = markPlaybackAdvancedIfNeeded()
+    }
     return convertCMTimeToMillis(player.currentTime())
   }
 
   func seek(to position: Int64) async throws {
     guard !disposed else { return }
+    initialStartSeekEndedEmpty = false
+    _ = restorePreFirstFrameForwardBufferCapIfNeeded()
+    cancelEmptyBufferStallRecovery()
+    seekGeneration &+= 1
+    let mySeekGeneration = seekGeneration
+    (self as? TextureBasedVideoPlayer)?.beginSampledFrameSeek(generation: mySeekGeneration)
+    isSeeking = true
+    lastPlayImmediatelyUptime = 0
     brightonSeekWillBegin?()
-    defer { brightonSeekDidEnd?() }
+    defer {
+      if seekGeneration == mySeekGeneration {
+        isSeeking = false
+      }
+      (self as? TextureBasedVideoPlayer)?.endSampledFrameSeek(generation: mySeekGeneration)
+      brightonSeekDidEnd?()
+    }
     brightonInvalidatePrepared()
     brightonPrerollDriver?.invalidate()
     let targetCMTime = CMTime(value: position, timescale: 1000)
     var duration: Int64 = 0
     if let asset = player.currentItem?.asset {
-      duration = try await asset.load(.duration).value
+      duration = convertCMTimeToMillis(try await asset.load(.duration))
     }
     if disposed { return }
     // Without adding tolerance when seeking to duration,
     // seek(to:) will never complete, and this call will hang.
     // see issue https://github.com/flutter/flutter/issues/124475.
-    let tolerance = position == duration ? CMTime(value: 1, timescale: 1000) : .zero
+    let tolerance = duration > 0 && position >= duration ? CMTime(value: 1, timescale: 1000) : .zero
     await player.seek(to: targetCMTime, toleranceBefore: tolerance, toleranceAfter: tolerance)
+    if seekGeneration == mySeekGeneration {
+      isSeeking = false
+    }
+    (self as? TextureBasedVideoPlayer)?.endSampledFrameSeek(generation: mySeekGeneration)
+    if !disposed, let item = player.currentItem {
+      syncBufferingState(for: item)
+      maybeResumeFromMinimizeStallsIfBuffered(for: item)
+    }
   }
 
   func pause() {
+    cancelEmptyBufferStallRecovery()
     brightonPrerollDriver?.invalidate()
     isPlaying = false
     updatePlayingState()
@@ -435,7 +668,19 @@ class VideoPlayer: NSObject {
   func dispose() {
     // In some hot restart scenarios, dispose can be called twice, so no-op after the first time.
     if disposed { return }
+    _ = restorePreFirstFrameForwardBufferCapIfNeeded()
+    cancelEmptyBufferStallRecovery()
+    if !isInitialized {
+      let recorded = brightonInitializationTiming.keys.sorted().joined(separator: ",")
+      brightonLogInitStage(
+        "disposeBeforeInit",
+        detail:
+          "isSeeking=\(isSeeking ? 1 : 0) itemStatus=\(brightonItemStatusSummary(player.currentItem)) curMs=\(getPosition()) loaded=\(brightonLoadedRangesSummary(for: player.currentItem)) recorded=\(recorded)"
+      )
+    }
     disposed = true
+    outputConfiguration?.cancel()
+    outputConfiguration = nil
     brightonInvalidatePrepared()
     brightonPrerollDriver?.invalidate()
     brightonPrerollDriver = nil
@@ -447,6 +692,14 @@ class VideoPlayer: NSObject {
     if let playToEndObserver {
       NotificationCenter.default.removeObserver(playToEndObserver)
       self.playToEndObserver = nil
+    }
+    if let playbackStalledObserver {
+      NotificationCenter.default.removeObserver(playbackStalledObserver)
+      self.playbackStalledObserver = nil
+    }
+    if let errorLogEntryObserver {
+      NotificationCenter.default.removeObserver(errorLogEntryObserver)
+      self.errorLogEntryObserver = nil
     }
     keyValueObservations.removeAll()
 
@@ -586,13 +839,29 @@ class VideoPlayer: NSObject {
       // version) so last set playback speed must be set here if any instead.
       // https://github.com/flutter/flutter/issues/71264
       // https://github.com/flutter/flutter/issues/73643
-      if targetPlaybackSpeed != nil {
+      if forwardBufferCapApplied, initialStartSeekEndedEmpty, !hasObservedPlaybackAdvance,
+        let rate = resolvedPlaybackRate(), rate > 0 {
+        // Let a pre-positioned loopback item start as soon as AVPlayer has samples.
+        if player.timeControlStatus != .playing {
+          brightonLogInitStage("emptyStartPlayImmediately", detail: "curMs=\(getPosition())")
+          player.playImmediately(atRate: rate)
+        }
+      } else if targetPlaybackSpeed != nil {
         updateRate()
       } else {
         player.play()
       }
+      if !brightonFeedManaged, let item = player.currentItem {
+        syncBufferingState(for: item)
+        maybeResumeFromMinimizeStallsIfBuffered(for: item)
+        updateEmptyBufferStallRecovery(for: item)
+      }
     } else {
+      lastPlayImmediatelyUptime = 0
       player.pause()
+      if !brightonFeedManaged, let item = player.currentItem {
+        syncBufferingState(for: item)
+      }
     }
   }
 
@@ -687,6 +956,11 @@ class VideoPlayer: NSObject {
   /// Synchronizes the player's playback rate with targetPlaybackSpeed, constrained by the playback
   /// rate capabilities of the player's current item.
   private func updateRate() {
+    guard let rate = resolvedPlaybackRate() else { return }
+    player.rate = rate
+  }
+
+  private func resolvedPlaybackRate() -> Float? {
     // See https://developer.apple.com/library/archive/qa/qa1772/_index.html for an explanation of
     // these checks.
     // If status is not AVPlayerItemStatusReadyToPlay then both canPlayFastForward
@@ -696,14 +970,219 @@ class VideoPlayer: NSObject {
     var speed = targetPlaybackSpeed ?? 1.0
     let readyToPlay = player.currentItem?.status == .readyToPlay
     if speed > 2.0 && !(player.currentItem?.canPlayFastForward ?? false) {
-      if !readyToPlay { return }
+      if !readyToPlay { return nil }
       speed = 2.0
     }
     if speed < 1.0 && !(player.currentItem?.canPlaySlowForward ?? false) {
-      if !readyToPlay { return }
+      if !readyToPlay { return nil }
       speed = 1.0
     }
-    player.rate = Float(speed)
+    return Float(speed)
+  }
+
+  private func bufferedAheadMilliseconds(for item: AVPlayerItem) -> Double {
+    let position = player.currentTime().seconds
+    guard position.isFinite else { return 0 }
+    return item.loadedTimeRanges.compactMap { value -> Double? in
+      let range = value.timeRangeValue
+      let start = range.start.seconds
+      let end = CMTimeRangeGetEnd(range).seconds
+      guard start.isFinite, end.isFinite, start <= position + 0.05, end >= position else {
+        return nil
+      }
+      return max(0, (end - position) * 1000)
+    }.max() ?? 0
+  }
+
+  private func syncBufferingState(for item: AVPlayerItem) {
+    guard !disposed, !brightonFeedManaged, isInitialized, player.currentItem === item else { return }
+    let isBuffering: Bool
+    switch player.timeControlStatus {
+    case .playing:
+      isBuffering = false
+    case .waitingToPlayAtSpecifiedRate:
+      isBuffering = true
+    case .paused:
+      isBuffering = !item.isPlaybackLikelyToKeepUp && item.isPlaybackBufferEmpty
+    @unknown default:
+      isBuffering = !item.isPlaybackLikelyToKeepUp
+    }
+    if reportedBuffering == isBuffering { return }
+    reportedBuffering = isBuffering
+    if isBuffering {
+      eventListener?.videoPlayerDidStartBuffering()
+    } else {
+      eventListener?.videoPlayerDidEndBuffering()
+    }
+  }
+
+  private func brightonLogTimeControlIfEnabled(for item: AVPlayerItem) {
+    guard brightonInitTimingLogEnabled, brightonTcsLogCount < 12 else { return }
+    let tcs = brightonTimeControlSummary()
+    let wait = brightonWaitReasonSummary()
+    let key = "\(tcs)|\(wait)"
+    if brightonLastLoggedTcsKey == key { return }
+    brightonLastLoggedTcsKey = key
+    brightonTcsLogCount += 1
+    brightonLogInitStage(
+      "tcs",
+      detail:
+        "tcs=\(tcs) wait=\(wait) curMs=\(getPosition()) loaded=\(brightonLoadedRangesSummary(for: item)) likelyKeepUp=\(item.isPlaybackLikelyToKeepUp ? 1 : 0) bufEmpty=\(item.isPlaybackBufferEmpty ? 1 : 0)"
+    )
+  }
+
+  private func brightonLogBufferChangeIfEnabled(for item: AVPlayerItem) {
+    guard brightonInitTimingLogEnabled, brightonBufLogCount < 10 else { return }
+    let loaded = brightonLoadedRangesSummary(for: item)
+    if brightonLastLoggedBufKey == loaded { return }
+    brightonLastLoggedBufKey = loaded
+    brightonBufLogCount += 1
+    brightonLogInitStage(
+      "buf",
+      detail:
+        "curMs=\(getPosition()) loaded=\(loaded) likelyKeepUp=\(item.isPlaybackLikelyToKeepUp ? 1 : 0) bufEmpty=\(item.isPlaybackBufferEmpty ? 1 : 0) tcs=\(brightonTimeControlSummary())"
+    )
+  }
+
+  @discardableResult
+  private func restorePreFirstFrameForwardBufferCapIfNeeded() -> Bool {
+    guard forwardBufferCapApplied else { return false }
+    forwardBufferCapApplied = false
+    player.currentItem?.preferredForwardBufferDuration = 0
+    return true
+  }
+
+  private func cancelEmptyBufferStallRecovery() {
+    emptyBufferStallRecoveryGeneration &+= 1
+    emptyBufferStallRecoveryTask?.cancel()
+    emptyBufferStallRecoveryTask = nil
+  }
+
+  /// Narrowly guards against iOS 16 AVPlayer completing a native pre-positioned
+  /// mid-video start seek with no playable data (`loadedTimeRanges` empty) and
+  /// remaining in `.waitingToPlayAtSpecifiedRate` without producing a first
+  /// frame after activation. Issues at most one exact re-seek per player after
+  /// 1.5s of continuous empty-buffer stall, with generation guards so a stale
+  /// or cancelled task never clears a newer task or overrides pause/seek/background.
+  private func updateEmptyBufferStallRecovery(for item: AVPlayerItem) {
+    #if os(iOS)
+      let aheadMs = bufferedAheadMilliseconds(for: item)
+      let eligible = brightonShouldArmEmptyStartSeekRecovery(
+        hasInitialStartPosition: (initialStartPositionMs ?? 0) > 0,
+        initialStartSeekEndedEmpty: initialStartSeekEndedEmpty,
+        hasObservedFirstFrame: hasObservedPlaybackAdvance,
+        alreadyRecovered: emptyBufferStallRecoveryUsed,
+        isInitialized: isInitialized,
+        isPlaying: isPlaying,
+        isSeeking: isSeeking,
+        isWaitingToPlay: player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
+        isBufferEmpty: item.isPlaybackBufferEmpty,
+        bufferedAheadMs: aheadMs
+      )
+      guard !disposed, !brightonFeedManaged, player.currentItem === item,
+        item.status == .readyToPlay, eligible else {
+        if emptyBufferStallRecoveryTask != nil {
+          cancelEmptyBufferStallRecovery()
+        }
+        return
+      }
+      guard emptyBufferStallRecoveryTask == nil else { return }
+      emptyBufferStallRecoveryGeneration &+= 1
+      let generation = emptyBufferStallRecoveryGeneration
+      let expectedSeekGen = seekGeneration
+      emptyBufferStallRecoveryTask = Task { @MainActor [weak self] in
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        guard let self else { return }
+        if self.emptyBufferStallRecoveryGeneration == generation {
+          self.emptyBufferStallRecoveryTask = nil
+        } else {
+          return
+        }
+        guard !Task.isCancelled, !self.disposed, !self.brightonFeedManaged,
+          self.seekGeneration == expectedSeekGen,
+          let currentItem = self.player.currentItem, currentItem === item,
+          currentItem.status == .readyToPlay,
+          brightonShouldArmEmptyStartSeekRecovery(
+            hasInitialStartPosition: (self.initialStartPositionMs ?? 0) > 0,
+            initialStartSeekEndedEmpty: self.initialStartSeekEndedEmpty,
+            hasObservedFirstFrame: self.hasObservedPlaybackAdvance,
+            alreadyRecovered: self.emptyBufferStallRecoveryUsed,
+            isInitialized: self.isInitialized,
+            isPlaying: self.isPlaying,
+            isSeeking: self.isSeeking,
+            isWaitingToPlay: self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
+            isBufferEmpty: currentItem.isPlaybackBufferEmpty,
+            bufferedAheadMs: self.bufferedAheadMilliseconds(for: currentItem)
+          ) else {
+          return
+        }
+        self.emptyBufferStallRecoveryUsed = true
+        self.initialStartSeekEndedEmpty = false
+        let currentMs = self.getPosition()
+        let targetMs = currentMs > 0 ? currentMs : (self.initialStartPositionMs ?? 0)
+        let targetCMTime = CMTime(value: max(0, targetMs), timescale: 1000)
+        self.brightonLogInitStage(
+          "emptyBufferKickBegin",
+          detail:
+            "targetMs=\(targetMs) loaded=\(self.brightonLoadedRangesSummary(for: currentItem)) tcs=\(self.brightonTimeControlSummary()) wait=\(self.brightonWaitReasonSummary())"
+        )
+        self.seekGeneration &+= 1
+        let recoverySeekGen = self.seekGeneration
+        (self as? TextureBasedVideoPlayer)?.beginSampledFrameSeek(generation: recoverySeekGen)
+        self.isSeeking = true
+        let finished = await self.player.seek(
+          to: targetCMTime,
+          toleranceBefore: .zero,
+          toleranceAfter: .zero
+        )
+        if self.seekGeneration == recoverySeekGen {
+          self.isSeeking = false
+        }
+        (self as? TextureBasedVideoPlayer)?.endSampledFrameSeek(generation: recoverySeekGen)
+        guard !self.disposed, self.player.currentItem === currentItem,
+          self.emptyBufferStallRecoveryGeneration == generation,
+          self.seekGeneration == recoverySeekGen,
+          self.isPlaying, !self.hasObservedPlaybackAdvance else {
+          return
+        }
+        self.brightonLogInitStage(
+          "emptyBufferKickEnd",
+          detail:
+            "targetMs=\(targetMs) finished=\(finished ? 1 : 0) curMs=\(self.getPosition()) loaded=\(self.brightonLoadedRangesSummary(for: currentItem)) tcs=\(self.brightonTimeControlSummary()) wait=\(self.brightonWaitReasonSummary())"
+        )
+        if finished {
+          (self as? TextureBasedVideoPlayer)?.expectFrame()
+        }
+        self.updatePlayingState()
+      }
+    #endif
+  }
+
+  /// Exits AVPlayer's conservative `.toMinimizeStalls` wait once real buffered
+  /// headroom is already available ahead of the current playhead, while keeping
+  /// `automaticallyWaitsToMinimizeStalling = true` for genuine empty-buffer stalls.
+  private func maybeResumeFromMinimizeStallsIfBuffered(for item: AVPlayerItem) {
+    guard !disposed, !brightonFeedManaged, isInitialized, isPlaying, !isSeeking,
+      player.currentItem === item, item.status == .readyToPlay,
+      player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
+      player.reasonForWaitingToPlay == .toMinimizeStalls else { return }
+    let aheadMs = bufferedAheadMilliseconds(for: item)
+    let durationSec = item.duration.seconds
+    let positionSec = player.currentTime().seconds
+    let remainingMs: Double? =
+      item.duration.isNumeric && durationSec.isFinite && durationSec > 0 && positionSec.isFinite
+      ? max(0, (durationSec - positionSec) * 1000)
+      : nil
+    guard brightonShouldPlayImmediatelyToExitStallWait(
+      bufferedAheadMs: aheadMs,
+      remainingMs: remainingMs,
+      isBufferEmpty: item.isPlaybackBufferEmpty
+    ) else { return }
+    let now = ProcessInfo.processInfo.systemUptime
+    guard now - lastPlayImmediatelyUptime >= 0.25 else { return }
+    guard let rate = resolvedPlaybackRate(), rate > 0 else { return }
+    lastPlayImmediatelyUptime = now
+    player.playImmediately(atRate: rate)
   }
 
   private func sendFailedToLoadVideoEvent() {
@@ -727,24 +1206,122 @@ class VideoPlayer: NSObject {
       withMessage: (details.array as! [String]).joined(separator: ": "))
   }
 
+  private func brightonLoadedRangesSummary(for item: AVPlayerItem?) -> String {
+    guard let ranges = item?.loadedTimeRanges, !ranges.isEmpty else { return "empty" }
+    return ranges.prefix(4).map { value in
+      let range = value.timeRangeValue
+      let startMs = convertCMTimeToMillis(range.start)
+      let endMs = convertCMTimeToMillis(CMTimeRangeGetEnd(range))
+      return "\(startMs)..\(endMs)"
+    }.joined(separator: ",")
+  }
+
+  private func brightonItemStatusSummary(_ item: AVPlayerItem?) -> String {
+    guard let item else { return "nil" }
+    switch item.status {
+    case .unknown: return "unknown"
+    case .readyToPlay: return "ready"
+    case .failed: return "failed"
+    @unknown default: return "other"
+    }
+  }
+
+  private func brightonTimeControlSummary() -> String {
+    switch player.timeControlStatus {
+    case .paused: return "paused"
+    case .waitingToPlayAtSpecifiedRate: return "waiting"
+    case .playing: return "playing"
+    @unknown default: return "unknown"
+    }
+  }
+
+  private func brightonWaitReasonSummary() -> String {
+    guard let reason = player.reasonForWaitingToPlay else { return "none" }
+    switch reason {
+    case .toMinimizeStalls: return "minimizeStalls"
+    case .evaluatingBufferingRate: return "evalBufRate"
+    case .noItemToPlay: return "noItem"
+    default: return "other"
+    }
+  }
+
   private func reportInitialized(item: AVPlayerItem) async {
-    guard !disposed, eventListener != nil, !isInitialized,
+    guard !disposed, eventListener != nil, !isInitialized, !isReportingInitialization,
       player.currentItem === item, item.status == .readyToPlay else { return }
-    isInitialized = true
-    markInitialization("initItemReadyMs")
+    isReportingInitialization = true
+    defer { isReportingInitialization = false }
+    markInitialization(
+      "initItemReadyMs",
+      stage: "itemReady",
+      detail:
+        "loaded=\(brightonLoadedRangesSummary(for: item)) likelyKeepUp=\(item.isPlaybackLikelyToKeepUp ? 1 : 0) bufEmpty=\(item.isPlaybackBufferEmpty ? 1 : 0)"
+    )
     await outputConfiguration?.value
     guard !disposed, eventListener != nil, player.currentItem === item,
       item.status == .readyToPlay else { return }
-    item.add(pixelBufferSource.videoOutput)
-    markInitialization("initOutputMs")
+    if self is TextureBasedVideoPlayer {
+      item.add(pixelBufferSource.videoOutput)
+    }
+    markInitialization("initOutputMs", stage: "output")
     let duration = await duration()
     guard !disposed, eventListener != nil, player.currentItem === item,
       item.status == .readyToPlay else { return }
+    markInitialization("initDurationMs", stage: "duration", detail: "durationMs=\(duration)")
+    if !brightonFeedManaged, let requestedStartMs = initialStartPositionMs, requestedStartMs > 0 {
+      let targetMs = duration > 0 ? min(requestedStartMs, duration) : requestedStartMs
+      if targetMs > 0 {
+        #if os(iOS)
+          if isLoopbackProxy && !hasObservedFirstTextureFrame {
+            item.preferredForwardBufferDuration = 2.0
+            forwardBufferCapApplied = true
+          }
+        #endif
+        let targetCMTime = CMTime(value: targetMs, timescale: 1000)
+        let tolerance = duration > 0 && targetMs >= duration ? CMTime(value: 1, timescale: 1000) : .zero
+        markInitialization(
+          "initStartSeekBeginMs",
+          stage: "startSeekBegin",
+          detail:
+            "seekTargetMs=\(targetMs) curMs=\(getPosition()) loaded=\(brightonLoadedRangesSummary(for: item)) tcs=\(brightonTimeControlSummary()) wait=\(brightonWaitReasonSummary()) fwdBufCap=\(forwardBufferCapApplied ? "2.0" : "0")"
+        )
+        seekGeneration &+= 1
+        let startSeekGen = seekGeneration
+        (self as? TextureBasedVideoPlayer)?.beginSampledFrameSeek(generation: startSeekGen)
+        isSeeking = true
+        let finished = await player.seek(to: targetCMTime, toleranceBefore: tolerance, toleranceAfter: tolerance)
+        if seekGeneration == startSeekGen {
+          isSeeking = false
+        }
+        (self as? TextureBasedVideoPlayer)?.endSampledFrameSeek(generation: startSeekGen)
+        let seekEndDetail =
+          "seekTargetMs=\(targetMs) finished=\(finished ? 1 : 0) disposed=\(disposed ? 1 : 0) curMs=\(getPosition()) loaded=\(brightonLoadedRangesSummary(for: item)) tcs=\(brightonTimeControlSummary()) wait=\(brightonWaitReasonSummary())"
+        if disposed {
+          brightonLogInitStage("startSeekEnd", detail: seekEndDetail)
+          return
+        }
+        markInitialization("initStartSeekEndMs", stage: "startSeekEnd", detail: seekEndDetail)
+        guard eventListener != nil, player.currentItem === item,
+          item.status == .readyToPlay else { return }
+        initialStartSeekEndedEmpty =
+          finished &&
+          (item.isPlaybackBufferEmpty || bufferedAheadMilliseconds(for: item) <= 0)
+        if finished {
+          (self as? TextureBasedVideoPlayer)?.expectFrame()
+        }
+      }
+    }
     if brightonFeedManaged { brightonResourceLoader?.primeStartup(durationMs: duration) }
-    markInitialization("initCompleteMs")
+    isInitialized = true
+    markInitialization(
+      "initCompleteMs",
+      stage: "complete",
+      detail:
+        "durationMs=\(duration) curMs=\(getPosition()) loaded=\(brightonLoadedRangesSummary(for: item))"
+    )
     eventListener?.videoPlayerDidInitialize(
       withDuration: duration, size: texturePresentationSize ?? item.presentationSize,
       rotationCorrection: textureRotationCorrection)
+    markInitialization("initEventSentMs", stage: "flutterEventSent")
   }
 
   private func duration() async -> Int64 {
@@ -791,4 +1368,102 @@ private func createVideoTrackData(
     frameRate: frameRate > 0 ? frameRate : nil,
     codec: codec,
     isSelected: isSelected)
+}
+
+/// Returns true when AVPlayer is waiting in `.toMinimizeStalls` even though
+/// sufficient buffered media is already available ahead of the playhead.
+func brightonShouldPlayImmediatelyToExitStallWait(
+  bufferedAheadMs: Double,
+  remainingMs: Double?,
+  isBufferEmpty: Bool
+) -> Bool {
+  guard !isBufferEmpty, bufferedAheadMs.isFinite, bufferedAheadMs > 0 else {
+    return false
+  }
+  let requiredMs: Double
+  if let remainingMs, remainingMs.isFinite, remainingMs > 0 {
+    if remainingMs <= 250.0 {
+      requiredMs = max(50.0, remainingMs - 50.0)
+    } else {
+      requiredMs = min(1500.0, max(250.0, remainingMs - 50.0))
+    }
+  } else {
+    requiredMs = 1500.0
+  }
+  return bufferedAheadMs >= requiredMs
+}
+
+/// Strips `X-Brighton-Start-Position-Ms` (case-insensitively) from outbound
+/// HTTP headers and parses a positive start offset in milliseconds.
+func brightonExtractStartPositionHeader(
+  _ headers: [String: String]
+) -> (sanitizedHeaders: [String: String], startPositionMs: Int64?) {
+  guard !headers.isEmpty else { return (headers, nil) }
+  var sanitized: [String: String] = [:]
+  var parsedMs: Int64?
+  for (key, value) in headers {
+    if key.caseInsensitiveCompare("X-Brighton-Start-Position-Ms") == .orderedSame {
+      if let ms = Int64(value.trimmingCharacters(in: .whitespacesAndNewlines)), ms > 0 {
+        parsedMs = ms
+      }
+    } else {
+      sanitized[key] = value
+    }
+  }
+  return (sanitized, parsedMs)
+}
+
+/// Parses the explicit QA-only native initialization timing log toggle.
+/// Disabled by default in normal builds.
+func brightonParseInitTimingLogFlag(
+  environmentValue: String?,
+  userDefaultsEnabled: Bool,
+  infoPlistEnabled: Bool
+) -> Bool {
+  if userDefaultsEnabled || infoPlistEnabled {
+    return true
+  }
+  guard let raw = environmentValue?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+    !raw.isEmpty else {
+    return false
+  }
+  return raw == "1" || raw == "true" || raw == "yes" || raw == "on"
+}
+
+private func brightonIsInitTimingLogEnabled() -> Bool {
+  brightonParseInitTimingLogFlag(
+    environmentValue: ProcessInfo.processInfo.environment["BRIGHTON_IOS_INIT_TIMING_LOG"],
+    userDefaultsEnabled: UserDefaults.standard.bool(forKey: "BRIGHTON_IOS_INIT_TIMING_LOG"),
+    infoPlistEnabled: (Bundle.main.object(forInfoDictionaryKey: "BrightonIOSInitTimingLog") as? Bool) == true
+  )
+}
+
+/// Returns true only for the narrow iOS recovery case where a native
+/// pre-positioned mid-video start seek finished with no playable buffered data,
+/// playback has become active without producing a first texture frame yet, and
+/// this player has not already attempted recovery.
+func brightonShouldArmEmptyStartSeekRecovery(
+  hasInitialStartPosition: Bool,
+  initialStartSeekEndedEmpty: Bool,
+  hasObservedFirstFrame: Bool,
+  alreadyRecovered: Bool,
+  isInitialized: Bool,
+  isPlaying: Bool,
+  isSeeking: Bool,
+  isWaitingToPlay: Bool,
+  isBufferEmpty: Bool,
+  bufferedAheadMs: Double
+) -> Bool {
+  guard hasInitialStartPosition,
+    initialStartSeekEndedEmpty,
+    !hasObservedFirstFrame,
+    !alreadyRecovered,
+    isInitialized,
+    isPlaying,
+    !isSeeking,
+    isWaitingToPlay,
+    isBufferEmpty else {
+    return false
+  }
+  return bufferedAheadMs.isFinite && bufferedAheadMs <= 0
 }

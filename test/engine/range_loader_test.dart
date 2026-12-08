@@ -56,6 +56,64 @@ Future<List<int>> _consume(RangeReadLease lease) async {
 
 void main() {
   test(
+    'cached seek bypasses occupied upstream slots without adding a request',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'brighton-cached-seek-',
+      );
+      final cache = FileSpanCache(root);
+      final source = _source(etag: '"v1"');
+      final transport = _Transport(null);
+      final loader = Mp4RangeLoader(transport: transport, cache: cache);
+      final cached = ByteRange(8, 12);
+      final uncached = ByteRange(12, 16);
+      try {
+        await cache.commit(
+          source,
+          RangeResponseInfo(
+            range: cached,
+            totalLength: 100,
+            rangeIgnored: false,
+            etag: '"v1"',
+            mimeType: 'video/mp4',
+          ),
+          Uint8List.fromList([8, 9, 10, 11]),
+        );
+        final first = loader.read(source, ByteRange(0, 4));
+        loader.read(source, ByteRange(4, 8));
+        await _until(() => transport.operations.length == 2);
+
+        final hit = loader.read(source, cached, priority: RangePriority.seek);
+        expect(await _consume(hit).timeout(const Duration(seconds: 1)), [
+          8,
+          9,
+          10,
+          11,
+        ]);
+        expect(transport.operations.map((operation) => operation.cancels), [
+          0,
+          0,
+        ]);
+
+        final miss = loader.read(
+          source,
+          uncached,
+          priority: RangePriority.seek,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(transport.operations, hasLength(2));
+        first.cancel();
+        await _until(() => transport.operations.length == 3);
+        transport.operations.last.complete(_response(uncached));
+        expect(await _consume(miss), [12, 13, 14, 15]);
+      } finally {
+        await loader.close();
+        await root.delete(recursive: true);
+      }
+    },
+  );
+
+  test(
     'cancelled response cleanup settles without an unhandled iterator error',
     () async {
       final received = Completer<void>();
@@ -535,6 +593,69 @@ void main() {
     expect(transport.operations, isEmpty);
     await loader.close();
   });
+
+  test(
+    'preempted unconsumed leases release activeLeases immediately without exhausting maxLeases',
+    () async {
+      final transport = _Transport(null);
+      final loader = Mp4RangeLoader(
+        transport: transport,
+        maxConcurrent: 1,
+        maxLeases: 2,
+        prefetchYieldCooldown: Duration.zero,
+      );
+      final activeSource = _source(token: 'active');
+      final neighborSource = MediaSource(
+        key: ResourceKey(
+          tenant: 'demo',
+          permissionScope: 'public',
+          contentId: 'neighbor',
+          assetVersion: 'v1',
+        ),
+        uri: Uri(scheme: 'https', host: 'cdn.example', path: '/neighbor.mp4'),
+      );
+      loader.setActiveResource(activeSource.key);
+
+      for (var round = 0; round < 6; round++) {
+        final opsBefore = transport.operations.length;
+        // Start a non-active prefetch lease and await only headers (never
+        // listening to stream or calling cancel), matching ProgressiveRead.open.
+        final prefetch = loader.read(
+          neighborSource,
+          ByteRange(0, 4),
+          priority: RangePriority.prefetch,
+        );
+        final prefetchError = expectLater(
+          prefetch.headers,
+          throwsA(
+            isA<RangeRequestCancelled>().having(
+              (e) => e.preempted,
+              'preempted',
+              isTrue,
+            ),
+          ),
+        );
+        await _until(() => transport.operations.length == opsBefore + 1);
+
+        // Preempt with an active seek read; lease budget must never leak.
+        final seek = loader.read(
+          activeSource,
+          ByteRange(round * 4, round * 4 + 4),
+          priority: RangePriority.seek,
+        );
+        final seekData = _consume(seek);
+        await prefetchError;
+        await _until(() => transport.operations.length == opsBefore + 2);
+        transport.operations.last.complete(
+          _response(ByteRange(round * 4, round * 4 + 4)),
+        );
+        await seekData;
+        expect(loader.activeLeases, 0);
+      }
+
+      await loader.close();
+    },
+  );
 }
 
 Future<void> _until(bool Function() ready) async {

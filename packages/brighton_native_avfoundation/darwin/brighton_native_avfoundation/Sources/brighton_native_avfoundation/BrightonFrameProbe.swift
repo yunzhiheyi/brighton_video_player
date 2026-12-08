@@ -7,6 +7,7 @@ final class BrightonFrameProbe {
   private var context: [String: Any]?
   private var event: [String: Any]?
   private var lastTicket: Int64 = 0
+  var onEvent: (([String: Any]) -> Void)?
 
   func arm(_ args: [String: Any]) -> Bool {
     guard let ticket = (args["ticket"] as? NSNumber)?.int64Value, ticket > 0,
@@ -38,6 +39,7 @@ final class BrightonFrameProbe {
     lastTicket = ticket
     context = nil
     event = nil
+    onEvent = nil
   }
 
   func currentTicket() -> Int64? {
@@ -46,17 +48,27 @@ final class BrightonFrameProbe {
     return context?["ticket"] as? Int64
   }
 
-  func record(ptsMs: Double, ticket: Int64?) {
-    guard ptsMs.isFinite, ptsMs >= 0 else { return }
+  @discardableResult
+  func record(ptsMs: Double, ticket: Int64?) -> Bool {
+    guard ptsMs.isFinite, ptsMs >= 0 else { return false }
     lock.lock()
-    defer { lock.unlock() }
     guard let ticket, var captured = context,
-      captured["ticket"] as? Int64 == ticket, event == nil else { return }
-    if let target = captured["targetMs"] as? Double, abs(target - ptsMs) > 200 { return }
+      captured["ticket"] as? Int64 == ticket, event == nil else {
+      lock.unlock()
+      return false
+    }
+    if let target = captured["targetMs"] as? Double, abs(target - ptsMs) > 200 {
+      lock.unlock()
+      return false
+    }
     captured["ptsMs"] = ptsMs
     captured["nativeUptimeMs"] = ProcessInfo.processInfo.systemUptime * 1000
     captured["evidence"] = "texture_buffer_provided"
     event = captured
+    let callback = onEvent
+    lock.unlock()
+    callback?(captured)
+    return true
   }
 
   func snapshot() -> [String: Any]? {

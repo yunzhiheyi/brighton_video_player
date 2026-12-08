@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:brighton_video_player_platform_interface/brighton_video_player_platform_interface.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
@@ -25,7 +26,8 @@ Stream<PlatformVideoEvent> _productionVideoEventStreamProvider(
 
 /// An iOS implementation of [VideoPlayerPlatform] that uses the
 /// Pigeon-generated [VideoPlayerApi].
-class AVFoundationVideoPlayer extends VideoPlayerPlatform {
+class AVFoundationVideoPlayer extends VideoPlayerPlatform
+    implements BrightonStartPositionCapablePlatform {
   /// Creates a new AVFoundation-based video player implementation instance.
   AVFoundationVideoPlayer({
     @visibleForTesting AVFoundationVideoPlayerApi? pluginApi,
@@ -38,6 +40,9 @@ class AVFoundationVideoPlayer extends VideoPlayerPlatform {
        _playerApiProvider = playerApiProvider ?? _productionApiProvider,
        _videoEventStreamProvider =
            videoEventStreamProvider ?? _productionVideoEventStreamProvider;
+
+  @override
+  bool get supportsStartPositionHeader => true;
 
   final AVFoundationVideoPlayerApi _api;
   // A method to create VideoPlayerInstanceApi instances, which can be
@@ -238,8 +243,9 @@ class AVFoundationVideoPlayer extends VideoPlayerPlatform {
 
   @override
   Future<List<VideoTrack>> getVideoTracks(int playerId) async {
-    final NativeVideoTrackData nativeData = await _playerWith(id: playerId)
-        .getVideoTracks();
+    final NativeVideoTrackData nativeData = await _playerWith(
+      id: playerId,
+    ).getVideoTracks();
     final tracks = <VideoTrack>[];
 
     // Convert HLS variant tracks (iOS 15+)

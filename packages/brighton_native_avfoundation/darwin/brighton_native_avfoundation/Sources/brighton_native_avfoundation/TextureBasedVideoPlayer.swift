@@ -71,6 +71,16 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
   // (e.g., after a seek while paused). If true, the display link should continue to run until the next
   // frame is successfully provided.
   private var waitingForFrame = false
+  // Cross-thread state synchronized via brightonPreparedTexture.lock so copyPixelBuffer()
+  // on the Flutter raster thread never touches @MainActor properties or displayLink directly.
+  private var lockedIsPlaying = false
+  private var lockedDisplayLinkRunning = false
+  private var lockedDisposed = false
+  private var lockedLoggedFirstFrame = false
+  private var lockedSeekGeneration: UInt64 = 0
+  private var lockedSeekInFlight = false
+  private var lockedSampledPtsMs: Double?
+  private var lockedSampledSeekGeneration: UInt64 = 0
 
   /// The AVPlayerLayer used to display the video content.
   /// This is to fix 2 bugs: 1. blank video for encrypted video streams on iOS 16
@@ -87,12 +97,20 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     frameUpdater: FrameUpdater,
     displayLink: DisplayLink,
     avFactory: WrappedAVObjectFactory,
-    viewProvider: ViewProvider
+    viewProvider: ViewProvider,
+    initialStartPositionMs: Int64? = nil,
+    isLoopbackProxy: Bool = false
   ) {
     self.frameUpdater = frameUpdater
     self.displayLink = displayLink
     self.frameUpdater.displayLink = displayLink
-    super.init(playerItem: playerItem, avFactory: avFactory, viewProvider: viewProvider)
+    super.init(
+      playerItem: playerItem,
+      avFactory: avFactory,
+      viewProvider: viewProvider,
+      initialStartPositionMs: initialStartPositionMs,
+      isLoopbackProxy: isLoopbackProxy
+    )
 
     // This is to fix 2 bugs: 1. blank video for encrypted video streams on iOS 16
     // (https://github.com/flutter/flutter/issues/111457) and 2. swapped width and height for some
@@ -107,6 +125,15 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     #endif
     playerLayer = layer
     flutterLayer?.addSublayer(layer)
+    #if os(iOS)
+      self.frameUpdater.onDisplayLinkFired = { [weak self] in
+        if Thread.isMainThread {
+          MainActor.assumeIsolated {
+            self?.probeFirstFrameIfArmed()
+          }
+        }
+      }
+    #endif
   }
 
   /// Sets the texture Identifier for the frame updater. This method should be called once the texture
@@ -120,10 +147,23 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     expectFrame()
   }
 
+  @MainActor private func syncDisplayLinkRunning() {
+    brightonPreparedTexture.lock.lock()
+    let shouldRun = !lockedDisposed && lockedDisplayLinkRunning
+    brightonPreparedTexture.lock.unlock()
+    displayLink?.running = shouldRun
+  }
+
   /// Ensures that the frame updater runs until a frame is rendered, regardless of play/pause state.
-  private func expectFrame() {
+  func expectFrame() {
+    brightonPreparedTexture.lock.lock()
     waitingForFrame = true
-    displayLink?.running = true
+    if !lockedDisposed {
+      lockedDisplayLinkRunning = true
+    }
+    let shouldRun = !lockedDisposed
+    brightonPreparedTexture.lock.unlock()
+    displayLink?.running = shouldRun
   }
 
   // MARK: Overrides
@@ -132,7 +172,12 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     super.updatePlayingState()
     // If the texture is still waiting for an expected frame, the display link needs to keep
     // running until it arrives regardless of the play/pause state.
-    displayLink?.running = isPlaying || waitingForFrame
+    brightonPreparedTexture.lock.lock()
+    lockedIsPlaying = isPlaying
+    let shouldRun = !lockedDisposed && (isPlaying || waitingForFrame)
+    lockedDisplayLinkRunning = shouldRun
+    brightonPreparedTexture.lock.unlock()
+    displayLink?.running = shouldRun
   }
 
   @MainActor override func seek(to position: Int64) async throws {
@@ -149,7 +194,122 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     }
   }
 
+  @MainActor func beginSampledFrameSeek(generation: UInt64) {
+    brightonPreparedTexture.lock.lock()
+    lockedSeekGeneration = generation
+    lockedSeekInFlight = true
+    lockedSampledPtsMs = nil
+    brightonPreparedTexture.lock.unlock()
+  }
+
+  @MainActor func endSampledFrameSeek(generation: UInt64) {
+    brightonPreparedTexture.lock.lock()
+    if lockedSeekGeneration == generation {
+      lockedSeekInFlight = false
+    }
+    brightonPreparedTexture.lock.unlock()
+  }
+
+  /// Replays a previously sampled real pixel buffer to the armed frame probe
+  /// only for iOS loopback mid-video resumes with an explicit non-zero target,
+  /// when the buffer belongs to this player instance, no seek is in flight,
+  /// it matches the current seek generation, and its PTS matches target.
+  @MainActor func replayVerifiedSampledFrameIfMatching(targetMs: Double?) {
+    #if os(iOS)
+      guard !brightonFeedManaged, isLoopbackProxy,
+        (initialStartPositionMs ?? 0) > 0,
+        let targetMs, targetMs.isFinite, targetMs > 0 else { return }
+      brightonPreparedTexture.lock.lock()
+      let hasBuffer = !lockedDisposed && !lockedSeekInFlight && latestPixelBuffer != nil
+      let sampledPts = lockedSampledPtsMs
+      let matchesSeekGen = lockedSampledSeekGeneration == lockedSeekGeneration
+      brightonPreparedTexture.lock.unlock()
+      guard hasBuffer, matchesSeekGen, let sampledPts else { return }
+      let ticket = brightonFrameProbe.currentTicket()
+      if brightonFrameProbe.record(ptsMs: sampledPts, ticket: ticket) {
+        logFrameEvidenceStage("frameEvidenceReplay", ptsMs: sampledPts)
+      }
+    #endif
+  }
+
+  /// Samples the first real decoded pixel buffer directly from
+  /// `AVPlayerItemVideoOutput` on display-link ticks for an armed iOS loopback
+  /// mid-video resume while Flutter still holds the texture at `opacity: 0`.
+  /// Avoids waiting up to 500ms for Dart's position poll once AVPlayer starts
+  /// decoding, and caches the verified buffer in `latestPixelBuffer` so the
+  /// reveal frame renders immediately.
+  @MainActor func probeFirstFrameIfArmed() {
+    #if os(iOS)
+      guard !brightonFeedManaged, isLoopbackProxy,
+        let startMs = initialStartPositionMs, startMs > 0 else { return }
+      guard let ticket = brightonFrameProbe.currentTicket() else { return }
+      brightonPreparedTexture.lock.lock()
+      let shouldProbe = brightonShouldProbeArmedFirstFrame(
+        isFeedManaged: brightonFeedManaged,
+        isLoopbackProxy: isLoopbackProxy,
+        hasInitialStartPosition: startMs > 0,
+        isDisposed: lockedDisposed,
+        isSeekInFlight: lockedSeekInFlight,
+        hasLoggedFirstFrame: lockedLoggedFirstFrame,
+        isPlaying: lockedIsPlaying,
+        hasArmedTicket: true
+      )
+      guard shouldProbe else {
+        brightonPreparedTexture.lock.unlock()
+        return
+      }
+      let itemTime = pixelBufferSource.itemTime(forHostTime: CACurrentMediaTime())
+      guard itemTime.isValid, pixelBufferSource.hasNewPixelBuffer(forItemTime: itemTime) else {
+        brightonPreparedTexture.lock.unlock()
+        return
+      }
+      var displayTime = CMTime.invalid
+      guard let buffer = pixelBufferSource.copyPixelBuffer(
+        forItemTime: itemTime,
+        itemTimeForDisplay: &displayTime
+      ) else {
+        brightonPreparedTexture.lock.unlock()
+        return
+      }
+      let ptsMs = CMTimeGetSeconds(displayTime) * 1000
+      let seekGen = lockedSeekGeneration
+      brightonPreparedTexture.lock.unlock()
+
+      guard ptsMs.isFinite, ptsMs >= 0 else { return }
+      let recorded = brightonFrameProbe.record(ptsMs: ptsMs, ticket: ticket)
+      guard recorded else { return }
+
+      brightonPreparedTexture.lock.lock()
+      let stillValid = !lockedDisposed && !lockedSeekInFlight && lockedSeekGeneration == seekGen
+      if stillValid {
+        latestPixelBuffer = buffer
+        lockedSampledPtsMs = ptsMs
+        lockedSampledSeekGeneration = seekGen
+        lockedLoggedFirstFrame = true
+        waitingForFrame = false
+        brightonPreparedTexture.observeCold(buffer, ptsMs: ptsMs)
+      }
+      brightonPreparedTexture.lock.unlock()
+      guard stillValid else { return }
+      markFirstTextureFrame(ptsMs: ptsMs)
+      logFrameEvidenceStage("frameEvidenceProbed", ptsMs: ptsMs)
+      frameUpdater.registry?.textureFrameAvailable(frameUpdater.textureIdentifier)
+    #endif
+  }
+
   @MainActor override func dispose() {
+    frameUpdater.onDisplayLinkFired = nil
+    brightonPreparedTexture.lock.lock()
+    lockedDisposed = true
+    lockedIsPlaying = false
+    lockedDisplayLinkRunning = false
+    lockedLoggedFirstFrame = true
+    lockedSeekInFlight = false
+    lockedSampledPtsMs = nil
+    waitingForFrame = false
+    latestPixelBuffer = nil
+    brightonPreparedTexture.lock.unlock()
+
     brightonPreparedTexture.invalidate()
     brightonFrameProbe.disarm(through: Int64.max)
     super.dispose()
@@ -165,10 +325,17 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
   func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
     brightonPreparedTexture.lock.lock()
     defer { brightonPreparedTexture.lock.unlock() }
+    if lockedDisposed { return nil }
     if let prepared = brightonPreparedTexture.provide() {
       latestPixelBuffer = prepared
+      lockedSampledPtsMs = nil
       waitingForFrame = false
-      if !isPlaying { displayLink?.running = false }
+      if !lockedIsPlaying && lockedDisplayLinkRunning {
+        lockedDisplayLinkRunning = false
+        Task { @MainActor [weak self] in
+          self?.syncDisplayLinkRunning()
+        }
+      }
       return Unmanaged.passRetained(prepared)
     }
 
@@ -202,17 +369,36 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
         itemTimeForDisplay: &displayTime)
       if let buffer {
         latestPixelBuffer = buffer
-        brightonPreparedTexture.observeCold(buffer, ptsMs: CMTimeGetSeconds(displayTime) * 1000)
-        brightonFrameProbe.record(ptsMs: CMTimeGetSeconds(displayTime) * 1000, ticket: evidenceTicket)
+        let ptsMs = CMTimeGetSeconds(displayTime) * 1000
+        if !lockedSeekInFlight && ptsMs.isFinite && ptsMs >= 0 {
+          lockedSampledPtsMs = ptsMs
+          lockedSampledSeekGeneration = lockedSeekGeneration
+        } else {
+          lockedSampledPtsMs = nil
+        }
+        if !lockedLoggedFirstFrame {
+          lockedLoggedFirstFrame = true
+          Task { @MainActor [weak self] in
+            self?.markFirstTextureFrame(ptsMs: ptsMs)
+          }
+        }
+        brightonPreparedTexture.observeCold(buffer, ptsMs: ptsMs)
+        if brightonFrameProbe.record(ptsMs: ptsMs, ticket: evidenceTicket) {
+          Task { @MainActor [weak self] in
+            self?.logFrameEvidenceStage("frameEvidenceLive", ptsMs: ptsMs)
+          }
+        }
       }
     }
 
+    var shouldSyncDisplayLink = false
     if waitingForFrame && buffer != nil {
       waitingForFrame = false
       // If the display link was only running temporarily to pick up a new frame while the video was
       // paused, stop it again.
-      if !isPlaying {
-        displayLink?.running = false
+      if !lockedIsPlaying && lockedDisplayLinkRunning {
+        lockedDisplayLinkRunning = false
+        shouldSyncDisplayLink = true
       }
     }
 
@@ -222,7 +408,7 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     // TODO: Ideally FlutterTexture would support mode of operation where the copyPixelBuffer is
     // called always or some other alternative, instead of on demand by calling textureFrameAvailable.
     // https://github.com/flutter/flutter/issues/159162
-    if displayLink?.running ?? false && selfRefresh {
+    if lockedDisplayLinkRunning && selfRefresh {
       // The number of frames over which to measure average frame duration.
       let windowSize = 10
       // If measured average frame duration is shorter than this fraction of frame duration obtained
@@ -257,6 +443,12 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
       }
     }
 
+    if shouldSyncDisplayLink {
+      Task { @MainActor [weak self] in
+        self?.syncDisplayLinkRunning()
+      }
+    }
+
     if let buffer = latestPixelBuffer {
       // Add a retain for the engine, since the engine expects an owning reference.
       return Unmanaged.passRetained(buffer)
@@ -275,4 +467,27 @@ class TextureBasedVideoPlayer: VideoPlayer, FlutterTexture {
     }
   }
 
+}
+
+/// Returns true only when an iOS loopback mid-video resume has an armed frame
+/// probe and is actively playing without having observed its first texture
+/// frame yet.
+func brightonShouldProbeArmedFirstFrame(
+  isFeedManaged: Bool,
+  isLoopbackProxy: Bool,
+  hasInitialStartPosition: Bool,
+  isDisposed: Bool,
+  isSeekInFlight: Bool,
+  hasLoggedFirstFrame: Bool,
+  isPlaying: Bool,
+  hasArmedTicket: Bool
+) -> Bool {
+  !isFeedManaged &&
+    isLoopbackProxy &&
+    hasInitialStartPosition &&
+    !isDisposed &&
+    !isSeekInFlight &&
+    !hasLoggedFirstFrame &&
+    isPlaying &&
+    hasArmedTicket
 }

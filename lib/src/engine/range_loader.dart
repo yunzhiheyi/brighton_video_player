@@ -89,6 +89,7 @@ class RangeReadLease {
   /// Only the lease that created this shared operation owns its network cost.
   final bool startedRequest;
   int get requestId => _read.sequence;
+  bool get fromCache => _read._fromCache;
   final _headers = Completer<RangeResponseInfo>();
   final _done = Completer<void>();
   late final StreamController<List<int>> _controller;
@@ -150,10 +151,10 @@ class RangeReadLease {
         _ended = true;
         if (!_done.isCompleted) _done.complete();
         unawaited(_controller.close());
+        _release();
       }
     } catch (error, stack) {
       _fail(error, stack);
-      _release();
     }
   }
 
@@ -164,6 +165,7 @@ class RangeReadLease {
     if (!_done.isCompleted) _done.completeError(error, stack);
     _controller.addError(error, stack);
     unawaited(_controller.close());
+    _release();
   }
 }
 
@@ -179,13 +181,15 @@ class Mp4RangeLoader {
     this.maxLeases = 16,
     this.maxRangeBytes = 1024 * 1024,
     this.requestTimeout = const Duration(seconds: 30),
+    this.prefetchYieldCooldown = const Duration(milliseconds: 500),
     DateTime Function()? now,
   }) : now = now ?? DateTime.now {
     if (maxConcurrent <= 0 ||
         maxQueued <= 0 ||
         maxLeases <= 0 ||
         maxRangeBytes <= 0 ||
-        requestTimeout <= Duration.zero) {
+        requestTimeout <= Duration.zero ||
+        prefetchYieldCooldown < Duration.zero) {
       throw ArgumentError('Invalid range loader budgets');
     }
   }
@@ -196,24 +200,142 @@ class Mp4RangeLoader {
   final int maxLeases;
   final int maxRangeBytes;
   final Duration requestTimeout;
+  final Duration prefetchYieldCooldown;
   final DateTime Function() now;
   final _clock = Stopwatch()..start();
   final _events = StreamController<RangeLoadEvent>.broadcast();
   final _inflight = <String, _SharedRead>{};
+  final _runningReads = <_SharedRead>{};
   final _queue = <_SharedRead>[];
   final _leases = <RangeReadLease>{};
   final _representations = <String, RangeResponseInfo>{};
   final _quarantined = <String>{};
+  final _quarantineTasks = <String, Future<void>>{};
+  final _completedBytesByKey = <String, int>{};
   final _tasks = <Future<void>>{};
+  final _prefetchTurnWaiters = <_PrefetchTurnWaiter>{};
+  _SharedRead? _cachedSeekProbe;
   int _active = 0;
   int _sequence = 0;
   bool _closed = false;
+  String? _activeResourceDigest;
+  Duration? _prefetchYieldUntil;
+  Timer? _prefetchResumeTimer;
   Stream<RangeLoadEvent> get events => _events.stream;
   int get activeReads => _active;
   int get queuedReads => _queue.length;
   int get activeLeases => _leases.length;
 
+  /// Returns true when [key] is the active playback resource, or when no
+  /// explicit active resource has been designated.
+  bool isActiveResource(ResourceKey key) =>
+      _activeResourceDigest == null || _activeResourceDigest == key.digest;
+
+  /// Designates [key] as the active playback resource. Reads belonging to
+  /// other resources are demoted to [RangePriority.prefetch] so paused
+  /// prewarmed neighbors cannot starve the active player.
+  void setActiveResource(ResourceKey? key) {
+    final nextDigest = key?.digest;
+    final switched = _activeResourceDigest != nextDigest;
+    _activeResourceDigest = nextDigest;
+    if (switched) {
+      _prefetchYieldUntil = null;
+      _prefetchResumeTimer?.cancel();
+      _prefetchResumeTimer = null;
+      if (nextDigest == null) {
+        for (final waiter in _prefetchTurnWaiters.toList()) {
+          waiter.complete();
+        }
+      } else {
+        for (final waiter in _prefetchTurnWaiters.toList()) {
+          if (waiter.digest == nextDigest) waiter.complete();
+        }
+      }
+    }
+    if (_activeResourceDigest == null) {
+      if (switched && _queue.isNotEmpty) scheduleMicrotask(_schedule);
+      return;
+    }
+    var changed = switched;
+    for (final read in _inflight.values) {
+      if (read.source.key.digest == _activeResourceDigest) {
+        if (read.priority > read.originalPriority) {
+          read.priority = read.originalPriority;
+          changed = true;
+        }
+      } else if (read.priority < RangePriority.prefetch.index) {
+        read.priority = RangePriority.prefetch.index;
+        changed = true;
+      }
+    }
+    if (changed && _queue.isNotEmpty) {
+      scheduleMicrotask(_schedule);
+    }
+  }
+
+  /// Clears active-resource designation only if [key] currently holds it.
+  void clearActiveResource(ResourceKey key) {
+    if (_activeResourceDigest == key.digest) {
+      setActiveResource(null);
+    }
+  }
+
+  /// Waits for a bounded backoff and yield window before a preempted non-active
+  /// prefetch retries. Completes immediately if [key] becomes active, if the
+  /// loader closes, or when [cancelSignal] completes.
+  Future<void> waitForPrefetchTurn(
+    ResourceKey key, {
+    required Duration minDelay,
+    Future<void>? cancelSignal,
+  }) {
+    if (_closed || isActiveResource(key)) return Future<void>.value();
+    var delay = minDelay;
+    if (_prefetchYieldUntil != null) {
+      final remaining = _prefetchYieldUntil! - _clock.elapsed;
+      if (remaining > delay) delay = remaining;
+    }
+    if (delay <= Duration.zero) return Future<void>.value();
+    final completer = Completer<void>();
+    late final _PrefetchTurnWaiter waiter;
+    final timer = Timer(delay, () => waiter.complete());
+    waiter = _PrefetchTurnWaiter(
+      digest: key.digest,
+      complete: () {
+        timer.cancel();
+        _prefetchTurnWaiters.remove(waiter);
+        if (!completer.isCompleted) completer.complete();
+      },
+    );
+    _prefetchTurnWaiters.add(waiter);
+    cancelSignal?.whenComplete(waiter.complete);
+    return completer.future;
+  }
+
+  /// Returns true when [key] currently has a live, non-errored range read
+  /// in-flight or queued with active consumers.
+  bool hasActiveUpstreamRead(ResourceKey key) => _inflight.values.any(
+    (read) =>
+        read.source.key == key &&
+        !read._finished &&
+        read._error == null &&
+        read._leases.isNotEmpty,
+  );
+
+  /// Cumulative bytes delivered for [key] across active and completed reads.
+  int receivedBytesFor(ResourceKey key) {
+    var total = _completedBytesByKey[key.digest] ?? 0;
+    for (final read in _inflight.values) {
+      if (read.source.key == key && !read._finished) {
+        total += read._receivedBytes;
+      }
+    }
+    return total;
+  }
+
   void cancelResource(ResourceKey key) {
+    for (final waiter in _prefetchTurnWaiters.toList()) {
+      if (waiter.digest == key.digest) waiter.complete();
+    }
     for (final lease in _leases.toList()) {
       if (lease._source.key == key) lease.cancel();
     }
@@ -233,6 +355,9 @@ class Mp4RangeLoader {
     if (_leases.length >= maxLeases) {
       throw StateError('Media lease budget exhausted');
     }
+    final effectivePriority = isActiveResource(source.key)
+        ? priority
+        : RangePriority.prefetch;
     final id =
         '${source.requestFingerprint}:${range.start}:${range.endExclusive}';
     var shared = _inflight[id];
@@ -247,6 +372,7 @@ class Mp4RangeLoader {
         id,
         source,
         range,
+        effectivePriority.index,
         priority.index,
         _sequence++,
       );
@@ -254,24 +380,103 @@ class Mp4RangeLoader {
       _queue.add(shared);
       shared._record(RangeLoadEventType.queued);
     } else {
-      shared.priority = min(shared.priority, priority.index);
+      shared.originalPriority = min(shared.originalPriority, priority.index);
+      shared.priority = min(shared.priority, effectivePriority.index);
     }
     final lease = RangeReadLease._(shared, source, startedRequest);
     shared._leases.add(lease);
     _leases.add(lease);
     if (shared._info != null) lease._setInfo(shared._info!);
-    if (priority == RangePriority.seek && _active >= maxConcurrent) {
-      for (final candidate in _inflight.values.toList()) {
-        if (candidate.priority == RangePriority.prefetch.index &&
-            !candidate._finished &&
-            !_queue.contains(candidate)) {
-          candidate._abort();
-          break;
-        }
-      }
+    if (_active >= maxConcurrent &&
+        _shouldPreemptPrefetch(source, effectivePriority)) {
+      _preemptOnePrefetch();
     }
     scheduleMicrotask(_schedule);
     return lease;
+  }
+
+  bool _hasInFlightReadFor(ResourceKey key) =>
+      _runningReads.any((read) => read.source.key == key && !read._finished);
+
+  int _activeNonActiveCount() {
+    final activeDigest = _activeResourceDigest;
+    if (activeDigest == null) return 0;
+    var count = 0;
+    for (final read in _runningReads) {
+      if (read.source.key.digest != activeDigest) count++;
+    }
+    return count;
+  }
+
+  bool _shouldPreemptPrefetch(MediaSource source, RangePriority priority) {
+    if (priority == RangePriority.seek) return true;
+    if (priority == RangePriority.playback) {
+      return !_hasInFlightReadFor(source.key);
+    }
+    return false;
+  }
+
+  void _preemptOnePrefetch() {
+    for (final candidate in _runningReads.toList()) {
+      if (candidate.priority == RangePriority.prefetch.index &&
+          !candidate._finished) {
+        if (_activeResourceDigest != null &&
+            candidate.source.key.digest != _activeResourceDigest &&
+            prefetchYieldCooldown > Duration.zero) {
+          final until = _clock.elapsed + prefetchYieldCooldown;
+          if (_prefetchYieldUntil == null || until > _prefetchYieldUntil!) {
+            _prefetchYieldUntil = until;
+          }
+        }
+        candidate._abort(preempted: true);
+        break;
+      }
+    }
+  }
+
+  void _armPrefetchResumeTimer() {
+    final until = _prefetchYieldUntil;
+    if (until == null || _closed) return;
+    final remaining = until - _clock.elapsed;
+    if (remaining <= Duration.zero) {
+      _prefetchYieldUntil = null;
+      return;
+    }
+    if (_prefetchResumeTimer?.isActive ?? false) return;
+    _prefetchResumeTimer = Timer(remaining, () {
+      _prefetchResumeTimer = null;
+      if (!_closed) _schedule();
+    });
+  }
+
+  bool _canStart(_SharedRead read) {
+    final activeDigest = _activeResourceDigest;
+    if (activeDigest == null || read.source.key.digest == activeDigest) {
+      return true;
+    }
+    if (_prefetchYieldUntil != null) {
+      if (_clock.elapsed < _prefetchYieldUntil!) {
+        _armPrefetchResumeTimer();
+        return false;
+      }
+      _prefetchYieldUntil = null;
+    }
+    // Keep at least one concurrency slot available for the active resource so
+    // non-active neighbor prefetches (including cancelled requests awaiting
+    // upstream teardown) can never starve active playback or local cache hits.
+    if (maxConcurrent > 1 && _activeNonActiveCount() >= maxConcurrent - 1) {
+      return false;
+    }
+    return true;
+  }
+
+  int _nextRunnableIndex() {
+    for (var i = 0; i < _queue.length; i++) {
+      final read = _queue[i];
+      if (identical(read, _cachedSeekProbe)) continue;
+      if (read._leases.isEmpty || _canStart(read)) return i;
+    }
+    return -1;
   }
 
   void _schedule() {
@@ -281,15 +486,29 @@ class Mp4RangeLoader {
           ? a.sequence.compareTo(b.sequence)
           : a.priority.compareTo(b.priority),
     );
+    if (_active >= maxConcurrent && _queue.isNotEmpty) {
+      _probeCachedSeek();
+      final head = _queue.first;
+      if (_shouldPreemptPrefetch(
+        head.source,
+        RangePriority.values[head.priority],
+      )) {
+        _preemptOnePrefetch();
+      }
+    }
     while (_active < maxConcurrent && _queue.isNotEmpty) {
-      final read = _queue.removeAt(0);
+      final index = _nextRunnableIndex();
+      if (index < 0) break;
+      final read = _queue.removeAt(index);
       if (read._leases.isEmpty) {
         _remove(read);
         continue;
       }
       _active++;
+      _runningReads.add(read);
       late final Future<void> task;
       task = read._run().whenComplete(() {
+        _runningReads.remove(read);
         _active--;
         _remove(read);
         _tasks.remove(task);
@@ -297,6 +516,31 @@ class Mp4RangeLoader {
       });
       _tasks.add(task);
     }
+  }
+
+  void _probeCachedSeek() {
+    if (cache == null || _cachedSeekProbe != null) return;
+    final index = _queue.indexWhere(
+      (read) =>
+          read.priority == RangePriority.seek.index &&
+          read.source.mayPersist &&
+          read._leases.isNotEmpty &&
+          !read._cacheProbed,
+    );
+    if (index < 0) return;
+    final read = _queue[index];
+    _cachedSeekProbe = read;
+    late final Future<void> task;
+    task = read._probeCache().whenComplete(() {
+      _cachedSeekProbe = null;
+      if (read._finished) {
+        _remove(read);
+        if (!read._settled.isCompleted) read._settled.complete();
+      }
+      _tasks.remove(task);
+      _schedule();
+    });
+    _tasks.add(task);
   }
 
   void _remove(_SharedRead read) {
@@ -317,8 +561,9 @@ class Mp4RangeLoader {
     _representations[key] = info;
   }
 
-  Future<void> _quarantine(ResourceKey key, StackTrace stack) async {
-    _quarantined.add(key.digest);
+  Future<void> _quarantine(ResourceKey key, StackTrace stack) {
+    final digest = key.digest;
+    final first = _quarantined.add(digest);
     // Fail other ranges immediately; disk invalidation must not leave them
     // streaming bytes from a representation that can no longer be stitched.
     for (final read in _inflight.values.toList()) {
@@ -326,16 +571,27 @@ class Mp4RangeLoader {
         read._fail(RepresentationChanged(), stack);
       }
     }
-    try {
-      await cache?.invalidate(key);
-    } catch (_) {
-      // The in-memory quarantine still prevents further reads in this loader.
-    }
+    if (!first) return _quarantineTasks[digest] ?? Future<void>.value();
+    final task = () async {
+      try {
+        await cache?.invalidate(key);
+      } catch (_) {
+        // The in-memory quarantine still prevents further reads in this loader.
+      }
+    }();
+    _quarantineTasks[digest] = task;
+    return task;
   }
 
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    _prefetchYieldUntil = null;
+    _prefetchResumeTimer?.cancel();
+    _prefetchResumeTimer = null;
+    for (final waiter in _prefetchTurnWaiters.toList()) {
+      waiter.complete();
+    }
     for (final lease in _leases.toList()) {
       lease.cancel();
     }
@@ -346,6 +602,12 @@ class Mp4RangeLoader {
   }
 }
 
+class _PrefetchTurnWaiter {
+  _PrefetchTurnWaiter({required this.digest, required this.complete});
+  final String digest;
+  final void Function() complete;
+}
+
 class _SharedRead {
   _SharedRead(
     this.owner,
@@ -353,6 +615,7 @@ class _SharedRead {
     this.source,
     this.range,
     this.priority,
+    this.originalPriority,
     this.sequence,
   );
   final Mp4RangeLoader owner;
@@ -360,6 +623,7 @@ class _SharedRead {
   final MediaSource source;
   final ByteRange range;
   int priority;
+  int originalPriority;
   final int sequence;
   final _leases = <RangeReadLease>{};
   final _settled = Completer<void>();
@@ -369,6 +633,9 @@ class _SharedRead {
   StreamIterator<List<int>>? _iterator;
   Completer<void>? _demand;
   bool _finished = false;
+  bool _fromCache = false;
+  bool _cacheProbed = false;
+  int _receivedBytes = 0;
   Object? _error;
   StackTrace? _stack;
   Timer? _deadline;
@@ -467,11 +734,64 @@ class _SharedRead {
     }
   }
 
-  void _abort() {
-    _fail(RangeRequestCancelled(), StackTrace.current);
+  void _abort({bool preempted = false}) {
+    _fail(RangeRequestCancelled(preempted: preempted), StackTrace.current);
     if (owner._queue.contains(this)) {
       owner._remove(this);
       if (!_settled.isCompleted) _settled.complete();
+    }
+  }
+
+  Future<CachedRange?> _readCache() async {
+    try {
+      final cache = owner.cache;
+      if (cache is PrioritizedSpanCache) {
+        return await (cache as PrioritizedSpanCache).readWithPriority(
+          source,
+          range,
+          highPriority: priority != RangePriority.prefetch.index,
+        );
+      }
+      return await cache?.read(source, range);
+    } on MediaAccessExpired {
+      rethrow;
+    } on RepresentationChanged {
+      rethrow;
+    } catch (_) {
+      _record(RangeLoadEventType.cacheReadFailed);
+      return null;
+    }
+  }
+
+  void _completeCacheHit(CachedRange hit) {
+    _fromCache = true;
+    _setInfo(hit.info);
+    _history.add(hit.bytes);
+    _receivedBytes = hit.bytes.length;
+    owner._completedBytesByKey.update(
+      source.key.digest,
+      (bytes) => bytes + hit.bytes.length,
+      ifAbsent: () => hit.bytes.length,
+    );
+    _record(RangeLoadEventType.cacheHit, bytes: hit.bytes.length);
+    _finished = true;
+    _pump();
+  }
+
+  // Check one active seek locally when the network slots are busy. A miss
+  // stays queued and cannot open a connection until a slot becomes available.
+  Future<void> _probeCache() async {
+    _cacheProbed = true;
+    try {
+      _check();
+      final hit = await _readCache().timeout(owner.requestTimeout);
+      _check();
+      if (hit != null) _completeCacheHit(hit);
+    } catch (error, stack) {
+      if (error is RepresentationChanged) {
+        await owner._quarantine(source.key, stack);
+      }
+      _fail(error, stack);
     }
   }
 
@@ -481,25 +801,13 @@ class _SharedRead {
       () => _fail(TimeoutException('Media range deadline'), StackTrace.current),
     );
     var completedBody = false;
+    var received = 0;
     try {
       _check();
-      CachedRange? hit;
-      try {
-        hit = await owner.cache?.read(source, range);
-      } on MediaAccessExpired {
-        rethrow;
-      } on RepresentationChanged {
-        rethrow;
-      } catch (_) {
-        _record(RangeLoadEventType.cacheReadFailed);
-      }
+      final hit = await _readCache();
       _check();
       if (hit != null) {
-        _setInfo(hit.info);
-        _history.add(hit.bytes);
-        _record(RangeLoadEventType.cacheHit, bytes: hit.bytes.length);
-        _finished = true;
-        _pump();
+        _completeCacheHit(hit);
         return;
       }
       source.checkRequest(owner.now());
@@ -518,7 +826,6 @@ class _SharedRead {
       _record(RangeLoadEventType.headersReceived);
       final iterator = StreamIterator(response.body);
       _iterator = iterator;
-      var received = 0;
       var first = true;
       while (true) {
         await _awaitDemand();
@@ -547,6 +854,7 @@ class _SharedRead {
           )..setRange(0, take, bytes)).asUnmodifiableView();
           _history.add(chunk);
           received += take;
+          _receivedBytes = received;
           _pump();
         }
         if (info.rangeIgnored &&
@@ -558,11 +866,20 @@ class _SharedRead {
           break;
         }
       }
+      // Check cancellation/errors before validating body length: cancelling a
+      // Dart StreamIterator resolves moveNext() to false rather than throwing,
+      // which must be classified as RangeRequestCancelled (not truncated_body)
+      // so validated prefix bytes can be persisted to SpanCache.
+      _check();
       if (received != info.range.length) {
         throw RangeProtocolException('truncated_body');
       }
-      _check();
       _finished = true;
+      owner._completedBytesByKey.update(
+        source.key.digest,
+        (v) => v + received,
+        ifAbsent: () => received,
+      );
       _deadline?.cancel();
       _pump();
       _record(RangeLoadEventType.completed, bytes: received);
@@ -590,6 +907,45 @@ class _SharedRead {
         await owner._quarantine(source.key, stack);
       }
       _fail(error, stack);
+      // Persist any validated prefix bytes received before consumer/preemption
+      // cancellation (e.g. ExoPlayer probing ftyp/mdat header at offset 0 on
+      // moov-at-EOF MP4s before seeking to EOF) so future opens hit cache.
+      final info = _info;
+      if (error is RangeRequestCancelled &&
+          info != null &&
+          !info.rangeIgnored &&
+          received > 0 &&
+          received < info.range.length &&
+          owner.cache != null &&
+          source.mayPersist &&
+          !owner._closed &&
+          !owner._quarantined.contains(source.key.digest)) {
+        try {
+          source.checkAccess(owner.now());
+          final Uint8List payload;
+          if (_history.length == 1) {
+            payload = _history.first;
+          } else {
+            final builder = BytesBuilder(copy: false);
+            for (final chunk in _history) {
+              builder.add(chunk);
+            }
+            payload = builder.takeBytes();
+          }
+          if (payload.length == received) {
+            final prefixInfo = RangeResponseInfo(
+              range: ByteRange(info.range.start, info.range.start + received),
+              totalLength: info.totalLength,
+              rangeIgnored: false,
+              etag: info.etag,
+              mimeType: info.mimeType,
+            );
+            await owner.cache!.commit(source, prefixInfo, payload);
+          }
+        } catch (_) {
+          _record(RangeLoadEventType.cacheWriteFailed);
+        }
+      }
     } finally {
       _deadline?.cancel();
       final iterator = _iterator;

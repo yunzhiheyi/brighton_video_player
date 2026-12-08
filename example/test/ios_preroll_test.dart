@@ -146,40 +146,43 @@ void main() {
       await player.dispose();
     },
   );
-  test('late ready after lease release is rejected and current receipt is validated', () async {
-    final gate = Completer<Object?>();
-    Map? args;
-    Map<String, Object?>? current;
-    _mock((call) async {
-      if (call.method == 'register') {
-        return 'brighton-ios-range://${'d' * 48}/media.mp4';
-      }
-      if (call.method == 'preroll') {
-        args = call.arguments as Map;
-        return gate.future;
-      }
-      if (call.method == 'readPreroll') return current;
-      return null;
-    });
-    final lease = await _lease();
-    final player = _Player();
-    final api = BrightonIOSPreroll();
-    final task = api.prepare(
-      player,
-      lease: lease,
-      target: const Duration(seconds: 2),
-    );
-    await Future<void>.delayed(Duration.zero);
-    await lease.release();
-    final denied = expectLater(task.done, throwsStateError);
-    gate.complete(_ready(args!));
-    await denied;
-    current = {..._ready(args!), 'playerId': 99};
-    await expectLater(api.current(player), throwsStateError);
-    current = null;
-    expect(await api.current(player), isNull);
-    await player.dispose();
-  });
+  test(
+    'late ready after lease release is rejected and current receipt is validated',
+    () async {
+      final gate = Completer<Object?>();
+      Map? args;
+      Map<String, Object?>? current;
+      _mock((call) async {
+        if (call.method == 'register') {
+          return 'brighton-ios-range://${'d' * 48}/media.mp4';
+        }
+        if (call.method == 'preroll') {
+          args = call.arguments as Map;
+          return gate.future;
+        }
+        if (call.method == 'readPreroll') return current;
+        return null;
+      });
+      final lease = await _lease();
+      final player = _Player();
+      final api = BrightonIOSPreroll();
+      final task = api.prepare(
+        player,
+        lease: lease,
+        target: const Duration(seconds: 2),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await lease.release();
+      final denied = expectLater(task.done, throwsStateError);
+      gate.complete(_ready(args!));
+      await denied;
+      current = {..._ready(args!), 'playerId': 99};
+      await expectLater(api.current(player), throwsStateError);
+      current = null;
+      expect(await api.current(player), isNull);
+      await player.dispose();
+    },
+  );
 }
 
 class _Player extends VideoPlayerController {

@@ -26,8 +26,9 @@ internal class PlatformVideoView
  * @param context The context in which the view is running.
  * @param exoPlayer The ExoPlayer instance used to play the video.
  */
-constructor(context: Context, exoPlayer: ExoPlayer) : PlatformView {
+constructor(context: Context, private val exoPlayer: ExoPlayer) : PlatformView {
   private val surfaceView: SurfaceView = VideoSurfaceView(context, exoPlayer)
+  private var surfaceCallback: SurfaceHolder.Callback? = null
 
   init {
     setupSurfaceWithCallback(exoPlayer)
@@ -40,7 +41,7 @@ constructor(context: Context, exoPlayer: ExoPlayer) : PlatformView {
   }
 
   private fun setupSurfaceWithCallback(exoPlayer: ExoPlayer) {
-    surfaceView.holder.addCallback(
+    val callback =
         object : SurfaceHolder.Callback {
           override fun surfaceCreated(holder: SurfaceHolder) {
             bindPlayerToSurface(exoPlayer, holder.surface)
@@ -59,7 +60,9 @@ constructor(context: Context, exoPlayer: ExoPlayer) : PlatformView {
             // active.
             exoPlayer.clearVideoSurface(holder.surface)
           }
-        })
+        }
+    surfaceCallback = callback
+    surfaceView.holder.addCallback(callback)
   }
 
   /**
@@ -88,7 +91,9 @@ constructor(context: Context, exoPlayer: ExoPlayer) : PlatformView {
 
   /** Disposes of the resources used by this PlatformView. */
   override fun dispose() {
-    surfaceView.holder.surface.release()
+    surfaceCallback?.let { surfaceView.holder.removeCallback(it) }
+    surfaceCallback = null
+    exoPlayer.clearVideoSurface(surfaceView.holder.surface)
   }
 
   private companion object {

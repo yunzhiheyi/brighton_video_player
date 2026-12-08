@@ -67,12 +67,7 @@ class _FeedLoadingFeedbackState extends State<FeedLoadingFeedback> {
               widget.buffering
                   ? widget.strings.buffering
                   : widget.strings.preparing,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: .6),
-              ),
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
             ),
           ),
         ),

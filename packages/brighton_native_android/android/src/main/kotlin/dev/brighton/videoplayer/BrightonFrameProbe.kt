@@ -7,6 +7,7 @@ internal class BrightonFrameProbe(private val nowMs: () -> Long) {
   private var rendered: Map<String, Any>? = null
   private var lastTicket = 0L
   private var armedAt = 0L
+  var onEvent: ((Map<String, Any>) -> Unit)? = null
 
   @Synchronized fun arm(args: Map<*, *>): Boolean {
     val ticket = integer(args["ticket"]) ?: return false
@@ -42,26 +43,43 @@ internal class BrightonFrameProbe(private val nowMs: () -> Long) {
     context = null
     metadata = null
     rendered = null
+    onEvent = null
   }
 
-  @Synchronized fun recordMetadata(ticket: Long?, ptsUs: Long) {
-    val captured = context ?: return
-    if (ticket == null || captured["ticket"] != ticket || metadata != null || ptsUs < 0) return
-    val ptsMs = ptsUs / 1000.0
-    if (ptsMs > 9e12) return
-    val target = captured["targetMs"] as? Double
-    if (target != null && kotlin.math.abs(target - ptsMs) > 200) return
-    metadata = captured + mapOf("ptsMs" to ptsMs, "nativeUptimeMs" to nowMs().toDouble(),
-      "evidence" to "video_frame_about_to_render")
+  fun recordMetadata(ticket: Long?, ptsUs: Long) {
+    var created: Map<String, Any>? = null
+    var listener: ((Map<String, Any>) -> Unit)? = null
+    synchronized(this) {
+      val captured = context ?: return
+      if (ticket == null || captured["ticket"] != ticket || metadata != null || ptsUs < 0) return
+      val ptsMs = ptsUs / 1000.0
+      if (ptsMs > 9e12) return
+      val target = captured["targetMs"] as? Double
+      if (target != null && kotlin.math.abs(target - ptsMs) > 500) return
+      val event = captured + mapOf("ptsMs" to ptsMs, "nativeUptimeMs" to nowMs().toDouble(),
+        "evidence" to "video_frame_about_to_render")
+      metadata = event
+      created = event
+      listener = onEvent
+    }
+    created?.let { event -> listener?.invoke(event) }
   }
 
-  @Synchronized fun recordRendered(ticket: Long?, renderTimeMs: Long) {
-    val captured = context ?: return
-    // Media3 provides elapsedRealtime for the actual render. Reject old/ambiguous
-    // callbacks queued before arm; do not attach any nearby metadata PTS to it.
-    if (ticket == null || captured["ticket"] != ticket || rendered != null || renderTimeMs <= armedAt) return
-    rendered = captured + mapOf("nativeUptimeMs" to renderTimeMs.toDouble(),
-      "evidence" to "rendered_first_frame")
+  fun recordRendered(ticket: Long?, renderTimeMs: Long) {
+    var created: Map<String, Any>? = null
+    var listener: ((Map<String, Any>) -> Unit)? = null
+    synchronized(this) {
+      val captured = context ?: return
+      // Media3 provides elapsedRealtime for the actual render. Reject old/ambiguous
+      // callbacks queued before arm; do not attach any nearby metadata PTS to it.
+      if (ticket == null || captured["ticket"] != ticket || rendered != null || renderTimeMs <= armedAt) return
+      val event = captured + mapOf("nativeUptimeMs" to renderTimeMs.toDouble(),
+        "evidence" to "rendered_first_frame")
+      rendered = event
+      created = event
+      listener = onEvent
+    }
+    created?.let { event -> listener?.invoke(event) }
   }
 
   @Synchronized fun snapshot(): List<Map<String, Any>> = listOfNotNull(metadata, rendered)

@@ -22,6 +22,7 @@ import androidx.media3.common.util.UnstableApi
 import dev.brighton.videoplayer.texture.TextureVideoPlayer
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlin.math.abs
 
@@ -29,8 +30,20 @@ import kotlin.math.abs
  * Standby decodes paused into its retained Surface with Media3 focus disabled.
  * Flutter attachment ack is a binding declaration, not a GPU/visibility signal. */
 @OptIn(UnstableApi::class)
-internal class BrightonFeedCoordinator(private val context: Context, val maxPlayers: Int = 2,
-  private val onState: (String, Map<String, Any?>) -> Unit) {
+internal class BrightonFeedCoordinator(
+  private val context: Context,
+  val maxPlayers: Int = 2,
+  hostActivity: Activity? = null,
+  private val onState: (String, Map<String, Any?>) -> Unit,
+) {
+  private var hostActivityRef: WeakReference<Activity>? = hostActivity?.let { WeakReference(it) }
+  fun setHostActivity(activity: Activity?) {
+    hostActivityRef = activity?.let { WeakReference(it) }
+  }
+  private fun isHostActivity(activity: Activity): Boolean {
+    val host = hostActivityRef?.get()
+    return host == null || host === activity
+  }
   val token: String = UUID.randomUUID().toString()
   private val handler = Handler(Looper.getMainLooper())
   private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -81,8 +94,16 @@ internal class BrightonFeedCoordinator(private val context: Context, val maxPlay
       .setOnAudioFocusChangeListener(focusListener, handler).build()
   } else null
   private val lifecycle = object : Application.ActivityLifecycleCallbacks {
-    override fun onActivityPaused(activity: Activity) { activityForeground = false; if (!closed) pauseAll("activity_paused", true, true) }
-    override fun onActivityResumed(activity: Activity) { activityForeground = true; if (!closed) { foreground = true; publish() } }
+    override fun onActivityPaused(activity: Activity) {
+      if (!isHostActivity(activity)) return
+      activityForeground = false
+      if (!closed) pauseAll("activity_paused", true, true)
+    }
+    override fun onActivityResumed(activity: Activity) {
+      if (!isHostActivity(activity)) return
+      activityForeground = true
+      if (!closed) { foreground = true; publish() }
+    }
     override fun onActivityCreated(activity: Activity, state: Bundle?) {}
     override fun onActivityStarted(activity: Activity) {}
     override fun onActivityStopped(activity: Activity) {}

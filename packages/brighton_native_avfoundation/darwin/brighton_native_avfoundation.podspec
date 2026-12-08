@@ -3,17 +3,16 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'brighton_native_avfoundation'
-  s.version          = '0.0.1'
-  s.summary          = 'Flutter Video Player'
+  s.version          = '0.1.0'
+  s.summary          = 'Brighton AVFoundation video player backend'
   s.description      = <<-DESC
-A Flutter plugin for playing back video on a Widget surface.
-Downloaded by pub (not CocoaPods).
+AVFoundation texture, frame evidence, and range-cache backend for brighton_video_player.
                        DESC
-  s.homepage         = 'https://github.com/flutter/packages'
+  s.homepage         = 'https://github.com/yunzhiheyi/brighton_video_player'
   s.license          = { :type => 'BSD', :file => '../LICENSE' }
-  s.author           = { 'Flutter Dev Team' => 'flutter-dev@googlegroups.com' }
-  s.source           = { :http => 'https://github.com/flutter/packages/tree/main/packages/video_player/brighton_native_avfoundation' }
-  s.documentation_url = 'https://pub.dev/packages/video_player'
+  s.author           = { 'Brighton Maintainers' => 'opensource@brighton.dev' }
+  s.source           = { :path => '.' }
+  s.documentation_url = 'https://github.com/yunzhiheyi/brighton_video_player'
   s.source_files = 'brighton_native_avfoundation/Sources/brighton_native_avfoundation/**/*.swift'
   s.ios.dependency 'Flutter'
   s.osx.dependency 'FlutterMacOS'

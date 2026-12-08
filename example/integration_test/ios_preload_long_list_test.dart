@@ -253,8 +253,9 @@ void main() {
                 contentId: '$run-$i',
                 assetVersion: 'v1',
               ),
-              uri: Uri.parse(samples[i % 5].url)
-                  .replace(queryParameters: {'tag': 'long43-$run-$i'}),
+              uri: Uri.parse(
+                samples[i % 5].url,
+              ).replace(queryParameters: {'tag': 'long43-$run-$i'}),
               expectedETag: samples[i % 5].etag,
             ),
             contentLength: samples[i % 5].contentLength!,

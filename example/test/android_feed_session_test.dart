@@ -9,6 +9,7 @@ import 'package:brighton_video_player/brighton_feed.dart';
 import 'package:brighton_video_player/brighton_playback_engine.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:video_player/video_player.dart';
 // The optional adapter deliberately pins and tests this upstream boundary.
 // ignore: depend_on_referenced_packages
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
@@ -77,6 +78,7 @@ class _Harness {
   final blockInitialization = <int>{};
   final blockedStreams = <int, StreamController<wire.PlatformVideoEvent>>{};
   final liveStreams = <int, StreamController<wire.PlatformVideoEvent>>{};
+  final bufferPositionCalls = <int, int>{};
   bool keepEventStreamsOpen = false;
   Completer<Map<String, Object?>>? prefetchGate;
   bool rendererHasPTS = false;
@@ -301,7 +303,10 @@ class _PlayerAPI extends wire.VideoPlayerInstanceApi {
   @override
   Future<int> getCurrentPosition() async => 0;
   @override
-  Future<int> getBufferedPosition() async => 0;
+  Future<int> getBufferedPosition() async {
+    owner.bufferPositionCalls[id] = (owner.bufferPositionCalls[id] ?? 0) + 1;
+    return 0;
+  }
 }
 
 void main() {
@@ -373,82 +378,99 @@ void main() {
     },
   );
 
-  test('adapter exposes the shared budget after first selection and enforces selectWithin', () async {
-    final h = _Harness()..install();
-    final playback = BrightonAndroidFeedPlayback();
-    BrightonFeedMedia media(String id) {
-      final entry = _entry(id);
-      return BrightonFeedMedia(
-        source: entry.source,
-        contentLength: entry.contentLength,
+  test(
+    'adapter exposes the shared budget after first selection and enforces selectWithin',
+    () async {
+      final h = _Harness()..install();
+      final playback = BrightonAndroidFeedPlayback();
+      BrightonFeedMedia media(String id) {
+        final entry = _entry(id);
+        return BrightonFeedMedia(
+          source: entry.source,
+          contentLength: entry.contentLength,
+        );
+      }
+
+      expect(playback.selectionTimeout, isNull);
+      expect(await playback.select('a', media('a')), isTrue);
+      expect(playback.selectionTimeout, const Duration(seconds: 16));
+      h.blockInitialization.add(2);
+      await expectLater(
+        playback.selectWithin(
+          'b',
+          media('b'),
+          const Duration(milliseconds: 150),
+        ),
+        throwsA(isA<FeedSupplyFailure>()),
       );
-    }
+      expect(h.disposed, contains(2));
+      expect(playback.activeItemId, 'a');
+      expect(
+        await playback.selectWithin(
+          'c',
+          media('c'),
+          const Duration(seconds: 1),
+        ),
+        isTrue,
+      );
+      await playback.close();
+      playback.dispose();
+    },
+  );
 
-    expect(playback.selectionTimeout, isNull);
-    expect(await playback.select('a', media('a')), isTrue);
-    expect(playback.selectionTimeout, const Duration(seconds: 16));
-    h.blockInitialization.add(2);
-    await expectLater(
-      playback.selectWithin('b', media('b'), const Duration(milliseconds: 150)),
-      throwsA(isA<FeedSupplyFailure>()),
-    );
-    expect(h.disposed, contains(2));
-    expect(playback.activeItemId, 'a');
-    expect(
-      await playback.selectWithin('c', media('c'), const Duration(seconds: 1)),
-      isTrue,
-    );
-    await playback.close();
-    playback.dispose();
-  });
-
-  test('queue wait consumes the selection budget without skipping old cleanup', () async {
-    final h = _Harness()..install();
-    final feed = await BrightonAndroidFeedSession.open(maxPlayers: 3);
-    await feed.activate(_entry('a'));
-    final gate = h.createGate = Completer<void>();
-    final old = feed.activate(_entry('blocked'));
-    // Registration precedes the gated native create call.
-    while (h.sources < 2) {
+  test(
+    'queue wait consumes the selection budget without skipping old cleanup',
+    () async {
+      final h = _Harness()..install();
+      final feed = await BrightonAndroidFeedSession.open(maxPlayers: 3);
+      await feed.activate(_entry('a'));
+      final gate = h.createGate = Completer<void>();
+      final old = feed.activate(_entry('blocked'));
+      // Registration precedes the gated native create call.
+      while (h.sources < 2) {
+        await Future<void>.delayed(Duration.zero);
+      }
       await Future<void>.delayed(Duration.zero);
-    }
-    await Future<void>.delayed(Duration.zero);
-    final expired = feed.activate(
-      _entry('queued'),
-      selectionTimeout: const Duration(milliseconds: 50),
-    );
-    final failure = expectLater(expired, throwsA(isA<FeedSupplyFailure>()));
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    // The old create must finish and be disposed before the expired item exits.
-    h.createGate = null;
-    gate.complete();
-    await old;
-    await failure;
-    expect(h.sources, 2);
-    expect(h.disposed, contains(2));
-    expect(h.released, hasLength(1));
-    expect((await feed.activate(_entry('next')))?['outcome'], 'committed');
-    await feed.close();
-  });
+      final expired = feed.activate(
+        _entry('queued'),
+        selectionTimeout: const Duration(milliseconds: 50),
+      );
+      final failure = expectLater(expired, throwsA(isA<FeedSupplyFailure>()));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // The old create must finish and be disposed before the expired item exits.
+      h.createGate = null;
+      gate.complete();
+      await old;
+      await failure;
+      expect(h.sources, 2);
+      expect(h.disposed, contains(2));
+      expect(h.released, hasLength(1));
+      expect((await feed.activate(_entry('next')))?['outcome'], 'committed');
+      await feed.close();
+    },
+  );
 
-  test('seek is clamped, keeps pause, and a newer selection cancels a pending seek', () async {
-    final h = _Harness()..install();
-    final feed = await BrightonAndroidFeedSession.open(maxPlayers: 3);
-    await feed.activate(_entry('seek-a'));
-    await feed.setPlaying(false);
-    expect(await feed.seek(const Duration(seconds: 99)), isTrue);
-    expect(h.seeks.last, 7950);
-    expect(feed.playingIntent, isFalse);
-    h.seekGate = Completer<void>();
-    final stale = feed.seek(const Duration(seconds: 2));
-    await Future<void>.delayed(Duration.zero);
-    await feed.activate(_entry('seek-b'), holdPrevious: true);
-    expect(await stale, isFalse);
-    expect(h.holdActive, isTrue);
-    expect(feed.activeEntry!.source.key.contentId, 'seek-b');
-    h.seekGate!.complete();
-    await feed.close();
-  });
+  test(
+    'seek is clamped, keeps pause, and a newer selection cancels a pending seek',
+    () async {
+      final h = _Harness()..install();
+      final feed = await BrightonAndroidFeedSession.open(maxPlayers: 3);
+      await feed.activate(_entry('seek-a'));
+      await feed.setPlaying(false);
+      expect(await feed.seek(const Duration(seconds: 99)), isTrue);
+      expect(h.seeks.last, 7950);
+      expect(feed.playingIntent, isFalse);
+      h.seekGate = Completer<void>();
+      final stale = feed.seek(const Duration(seconds: 2));
+      await Future<void>.delayed(Duration.zero);
+      await feed.activate(_entry('seek-b'), holdPrevious: true);
+      expect(await stale, isFalse);
+      expect(h.holdActive, isTrue);
+      expect(feed.activeEntry!.source.key.contentId, 'seek-b');
+      h.seekGate!.complete();
+      await feed.close();
+    },
+  );
 
   test(
     'three slots retain both neighbours and reuse either prepared player',
@@ -482,24 +504,27 @@ void main() {
     },
   );
 
-  test('three-slot warm preserves the primary standby and evicts the stale reserve', () async {
-    final h = _Harness()..install();
-    final feed = await BrightonAndroidFeedSession.open(maxPlayers: 3);
-    final a = _entry('evict-a'),
-        b = _entry('evict-b'),
-        c = _entry('evict-c'),
-        d = _entry('evict-d');
-    await feed.activate(a);
-    await feed.activate(b);
-    await feed.warm(c);
-    await feed.warm(d);
-    expect(feed.isReady(c), isTrue);
-    expect(feed.isReady(d), isTrue);
-    expect(feed.isReady(a), isFalse);
-    expect(h.players.length, 3);
-    await feed.close();
-    expect(h.players, isEmpty);
-  });
+  test(
+    'three-slot warm preserves the primary standby and evicts the stale reserve',
+    () async {
+      final h = _Harness()..install();
+      final feed = await BrightonAndroidFeedSession.open(maxPlayers: 3);
+      final a = _entry('evict-a'),
+          b = _entry('evict-b'),
+          c = _entry('evict-c'),
+          d = _entry('evict-d');
+      await feed.activate(a);
+      await feed.activate(b);
+      await feed.warm(c);
+      await feed.warm(d);
+      expect(feed.isReady(c), isTrue);
+      expect(feed.isReady(d), isTrue);
+      expect(feed.isReady(a), isFalse);
+      expect(h.players.length, 3);
+      await feed.close();
+      expect(h.players, isEmpty);
+    },
+  );
 
   test(
     'three slot replacement obeys failed release and L2 reduction',
@@ -555,32 +580,35 @@ void main() {
     expect(native.blockedStreams.containsKey(2), isTrue);
   }
 
-  test('latest selection cancels stalled initialization and coalesces passed items', () async {
-    final feed = await BrightonAndroidFeedSession.open();
-    await feed.activate(_entry('a'));
-    native.blockInitialization.add(2);
-    final old = feed.warm(_entry('slow-b'));
-    await blocked(native);
-    final c = feed.activate(_entry('passed-c'));
-    final d = feed.activate(_entry('passed-d'));
-    final latest = feed.activate(_entry('final-e'));
-    expect(feed.toJson()['pendingWorkCount'], 1);
-    expect(await c, isNull);
-    expect(await d, isNull);
-    final result = await latest.timeout(const Duration(seconds: 1));
-    await old;
-    expect(result?['outcome'], 'committed');
-    expect(result?['resourceDigest'], _entry('final-e').source.key.digest);
-    expect(native.next, 3);
-    expect(native.sources, 3);
-    expect(native.disposed, contains(2));
-    expect(
-      feed.history.any((e) => e['type'] == 'initialization_cancelled'),
-      isTrue,
-    );
-    expect(native.players.length, 1);
-    await feed.close();
-  });
+  test(
+    'latest selection cancels stalled initialization and coalesces passed items',
+    () async {
+      final feed = await BrightonAndroidFeedSession.open();
+      await feed.activate(_entry('a'));
+      native.blockInitialization.add(2);
+      final old = feed.warm(_entry('slow-b'));
+      await blocked(native);
+      final c = feed.activate(_entry('passed-c'));
+      final d = feed.activate(_entry('passed-d'));
+      final latest = feed.activate(_entry('final-e'));
+      expect(feed.toJson()['pendingWorkCount'], 1);
+      expect(await c, isNull);
+      expect(await d, isNull);
+      final result = await latest.timeout(const Duration(seconds: 1));
+      await old;
+      expect(result?['outcome'], 'committed');
+      expect(result?['resourceDigest'], _entry('final-e').source.key.digest);
+      expect(native.next, 3);
+      expect(native.sources, 3);
+      expect(native.disposed, contains(2));
+      expect(
+        feed.history.any((e) => e['type'] == 'initialization_cancelled'),
+        isTrue,
+      );
+      expect(native.players.length, 1);
+      await feed.close();
+    },
+  );
   test('prediction cannot revoke an initializing selected item', () async {
     final feed = await BrightonAndroidFeedSession.open();
     await feed.activate(_entry('a'));
@@ -651,19 +679,22 @@ void main() {
     expect(feed.activeEntry!.source.key, _entry('c').source.key);
     await feed.close();
   });
-  test('matching binds permission version length and target while allowing renewed URL', () {
-    final a = _entry('a');
-    expect(a.matches(_entry('a', signature: 'renewed')), isTrue);
-    for (final mismatch in [
-      _entry('b'),
-      _entry('a', scope: 'other'),
-      _entry('a', etag: '"v2"'),
-      _entry('a', size: 999999),
-      _entry('a', target: 2000),
-    ]) {
-      expect(a.matches(mismatch), isFalse);
-    }
-  });
+  test(
+    'matching binds permission version length and target while allowing renewed URL',
+    () {
+      final a = _entry('a');
+      expect(a.matches(_entry('a', signature: 'renewed')), isTrue);
+      for (final mismatch in [
+        _entry('b'),
+        _entry('a', scope: 'other'),
+        _entry('a', etag: '"v2"'),
+        _entry('a', size: 999999),
+        _entry('a', target: 2000),
+      ]) {
+        expect(a.matches(mismatch), isFalse);
+      }
+    },
+  );
   test(
     'L3 takes existing player and texture without a new native initialization',
     () async {
@@ -722,25 +753,28 @@ void main() {
       await feed.close();
     },
   );
-  test('close waits for an in-flight creation and retires it without taking output', () async {
-    final feed = await BrightonAndroidFeedSession.open();
-    native.createGate = Completer<void>();
-    final warming = feed.warm(_entry('b'));
-    while (!native.calls.contains('register')) {
+  test(
+    'close waits for an in-flight creation and retires it without taking output',
+    () async {
+      final feed = await BrightonAndroidFeedSession.open();
+      native.createGate = Completer<void>();
+      final warming = feed.warm(_entry('b'));
+      while (!native.calls.contains('register')) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      var closed = false;
+      final closing = feed.close().then((_) {
+        closed = true;
+      });
       await Future<void>.delayed(Duration.zero);
-    }
-    var closed = false;
-    final closing = feed.close().then((_) {
-      closed = true;
-    });
-    await Future<void>.delayed(Duration.zero);
-    expect(closed, isFalse);
-    native.createGate!.complete();
-    await warming;
-    await closing;
-    expect(native.calls, isNot(contains('take')));
-    expect(native.players, isEmpty);
-  });
+      expect(closed, isFalse);
+      native.createGate!.complete();
+      await warming;
+      await closing;
+      expect(native.calls, isNot(contains('take')));
+      expect(native.players, isEmpty);
+    },
+  );
   test(
     'L2 policy keeps no standby player and does not relabel cold output as L3',
     () async {
@@ -777,48 +811,54 @@ void main() {
     expect(native.players, hasLength(1));
     await feed.close();
   });
-  test('native focus revocation updates intent retires standby and sends the new control revision', () async {
-    final feed = await BrightonAndroidFeedSession.open();
-    await feed.activate(_entry('a'));
-    await feed.warm(_entry('b'));
-    native.controlRevision = 1;
-    native.play = false;
-    final delivered = Completer<void>();
-    // Exercise an inbound native MethodChannel event, not an outbound mock.
-    // ignore: deprecated_member_use
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          _feed.name,
-          const StandardMethodCodec().encodeMethodCall(
-            MethodCall('stateChanged', {
-              'feedToken': 'private-capability',
-              'state': native.state(),
-            }),
-          ),
-          (_) => delivered.complete(),
-        );
-    await delivered.future;
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
-    expect(feed.playingIntent, isFalse);
-    expect(feed.standbyReady, isFalse);
-    await feed.setPlaying(true);
-    expect(native.lastIntentRevision, 1);
-    expect(feed.playingIntent, isTrue);
-    await feed.close();
-  });
-  test('a missed native revocation cancels queued old intent instead of retrying playback', () async {
-    final feed = await BrightonAndroidFeedSession.open();
-    await feed.activate(_entry('a'));
-    native.controlRevision = 1;
-    native.play = false;
-    expect(await feed.activate(_entry('b')), isNull);
-    expect(native.next, 1);
-    expect(feed.playingIntent, isFalse);
-    await feed.setPlaying(true);
-    expect(native.lastIntentRevision, 1);
-    await feed.close();
-  });
+  test(
+    'native focus revocation updates intent retires standby and sends the new control revision',
+    () async {
+      final feed = await BrightonAndroidFeedSession.open();
+      await feed.activate(_entry('a'));
+      await feed.warm(_entry('b'));
+      native.controlRevision = 1;
+      native.play = false;
+      final delivered = Completer<void>();
+      // Exercise an inbound native MethodChannel event, not an outbound mock.
+      // ignore: deprecated_member_use
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            _feed.name,
+            const StandardMethodCodec().encodeMethodCall(
+              MethodCall('stateChanged', {
+                'feedToken': 'private-capability',
+                'state': native.state(),
+              }),
+            ),
+            (_) => delivered.complete(),
+          );
+      await delivered.future;
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(feed.playingIntent, isFalse);
+      expect(feed.standbyReady, isFalse);
+      await feed.setPlaying(true);
+      expect(native.lastIntentRevision, 1);
+      expect(feed.playingIntent, isTrue);
+      await feed.close();
+    },
+  );
+  test(
+    'a missed native revocation cancels queued old intent instead of retrying playback',
+    () async {
+      final feed = await BrightonAndroidFeedSession.open();
+      await feed.activate(_entry('a'));
+      native.controlRevision = 1;
+      native.play = false;
+      expect(await feed.activate(_entry('b')), isNull);
+      expect(native.next, 1);
+      expect(feed.playingIntent, isFalse);
+      await feed.setPlaying(true);
+      expect(native.lastIntentRevision, 1);
+      await feed.close();
+    },
+  );
   test(
     'initial native capability fallback keeps the first selected activation',
     () async {
@@ -838,32 +878,92 @@ void main() {
     await expectLater(feed.snapshot(), throwsStateError);
     await feed.close();
   });
-  test('BrightonAndroidFeedPlayback publishes duration on select and surfaces mid-playback errors', () async {
-    native.keepEventStreamsOpen = true;
-    final playback = BrightonAndroidFeedPlayback();
-    final entry = _entry('android-err');
-    final media = BrightonFeedMedia(
-      source: entry.source,
-      contentLength: entry.contentLength,
-    );
-    expect(await playback.select('item-1', media), isTrue);
-    expect(playback.progress.value.itemId, 'item-1');
-    expect(
-      playback.progress.value.duration,
-      const Duration(milliseconds: 8000),
-    );
-    expect(playback.progress.value.error, isNull);
+  test(
+    'BrightonAndroidFeedPlayback publishes duration on select and surfaces mid-playback errors',
+    () async {
+      native.keepEventStreamsOpen = true;
+      final playback = BrightonAndroidFeedPlayback();
+      final entry = _entry('android-err');
+      final media = BrightonFeedMedia(
+        source: entry.source,
+        contentLength: entry.contentLength,
+      );
+      expect(await playback.select('item-1', media), isTrue);
+      expect(playback.progress.value.itemId, 'item-1');
+      expect(
+        playback.progress.value.duration,
+        const Duration(milliseconds: 8000),
+      );
+      expect(playback.progress.value.error, isNull);
 
-    native.liveStreams[1]!.addError(
-      PlatformException(
-        code: 'VideoError',
-        message: 'mid-playback decode error',
-      ),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(playback.progress.value.itemId, 'item-1');
-    expect(playback.progress.value.error, isNotNull);
-    await playback.close();
-    playback.dispose();
-  });
+      native.liveStreams[1]!.addError(
+        PlatformException(
+          code: 'VideoError',
+          message: 'mid-playback decode error',
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(playback.progress.value.itemId, 'item-1');
+      expect(playback.progress.value.error, isNotNull);
+      await playback.close();
+      playback.dispose();
+    },
+  );
+  test(
+    'BrightonAndroidFeedPlayback keeps identity when revisiting item after >8 selections',
+    () async {
+      final playback = BrightonAndroidFeedPlayback();
+      BrightonFeedMedia mediaFor(String id) {
+        final entry = _entry(id);
+        return BrightonFeedMedia(
+          source: entry.source,
+          contentLength: entry.contentLength,
+        );
+      }
+
+      for (var i = 0; i < 9; i++) {
+        expect(await playback.select('item-$i', mediaFor('video-$i')), isTrue);
+      }
+      expect(await playback.select('item-0', mediaFor('video-0')), isTrue);
+      expect(playback.activeItemId, 'item-0');
+      expect(playback.displayedItemId, 'item-0');
+      expect(playback.progress.value.itemId, 'item-0');
+
+      await playback.close();
+      playback.dispose();
+    },
+  );
+  test(
+    'AndroidVideoPlayer skips 1s buffer polling on paused/standby slots and polls only while playing',
+    () async {
+      native.keepEventStreamsOpen = true;
+      final controller = VideoPlayerController.networkUrl(
+        Uri.parse('https://cdn.example/standby.mp4'),
+      );
+      await controller.initialize();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final stream = native.liveStreams[1]!;
+      final afterInit = native.bufferPositionCalls[1] ?? 0;
+      expect(afterInit, 1);
+
+      // Idle/paused standby slot must not poll repeatedly every 1s.
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(native.bufferPositionCalls[1], afterInit);
+
+      // Active playback starts 1s polling.
+      stream.add(wire.IsPlayingStateEvent(isPlaying: true));
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      final whilePlaying = native.bufferPositionCalls[1]!;
+      expect(whilePlaying, greaterThan(afterInit));
+
+      // Pausing stops 1s polling again.
+      stream.add(wire.IsPlayingStateEvent(isPlaying: false));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final afterPause = native.bufferPositionCalls[1]!;
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(native.bufferPositionCalls[1], afterPause);
+
+      await controller.dispose();
+    },
+  );
 }

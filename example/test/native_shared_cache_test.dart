@@ -106,30 +106,33 @@ void main() {
     () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null),
   );
-  test('authorized descriptor preserves signature and produces credential-free stats', () async {
-    final media = source();
-    Map? registered;
-    mock((call) async {
-      if (call.method == 'register') {
-        registered = call.arguments as Map;
-        return 'brighton-cache://${'a' * 48}';
-      }
-      if (call.method == 'stats') {
-        return {...stats(media), 'ignoredPrivateField': 'private'};
-      }
-      return null;
-    });
-    final lease = await BrightonAndroidSharedCache().register(
-      media,
-      contentLength: 1000000,
-    );
-    expect(registered!['url'], media.uri.toString());
-    expect(registered!['headers'], media.headers);
-    final snapshot = await lease.stats();
-    expect(snapshot.playbackCachedBytes, 32768);
-    expect(snapshot.toJson().toString(), isNot(contains('private')));
-    await lease.release();
-  });
+  test(
+    'authorized descriptor preserves signature and produces credential-free stats',
+    () async {
+      final media = source();
+      Map? registered;
+      mock((call) async {
+        if (call.method == 'register') {
+          registered = call.arguments as Map;
+          return 'brighton-cache://${'a' * 48}';
+        }
+        if (call.method == 'stats') {
+          return {...stats(media), 'ignoredPrivateField': 'private'};
+        }
+        return null;
+      });
+      final lease = await BrightonAndroidSharedCache().register(
+        media,
+        contentLength: 1000000,
+      );
+      expect(registered!['url'], media.uri.toString());
+      expect(registered!['headers'], media.headers);
+      final snapshot = await lease.stats();
+      expect(snapshot.playbackCachedBytes, 32768);
+      expect(snapshot.toJson().toString(), isNot(contains('private')));
+      await lease.release();
+    },
+  );
   test(
     'unversioned or expired access and invalid budgets never reach native IO',
     () async {
@@ -257,45 +260,48 @@ void main() {
       await lease.release();
     },
   );
-  test('prewarm registers, prefetches leading bytes, releases lease, and honours cancellation', () async {
-    final calls = <MethodCall>[];
-    Completer<Map<String, Object?>>? prefetchGate;
-    mock((call) async {
-      calls.add(call);
-      if (call.method == 'register') return 'brighton-cache://${'b' * 48}';
-      if (call.method == 'prefetch') {
-        if (prefetchGate case final gate?) return gate.future;
-        return {'outcome': 'completed'};
-      }
-      return null;
-    });
-    final ok = await BrightonAndroidSharedCache().prewarm(
-      source(),
-      contentLength: 1000000,
-    );
-    expect(ok, isTrue);
-    expect(calls.map((c) => c.method), ['register', 'prefetch', 'release']);
-    final prefetchArgs = calls[1].arguments as Map;
-    expect(prefetchArgs['offset'], 0);
-    expect(prefetchArgs['length'], 256 * 1024);
+  test(
+    'prewarm registers, prefetches leading bytes, releases lease, and honours cancellation',
+    () async {
+      final calls = <MethodCall>[];
+      Completer<Map<String, Object?>>? prefetchGate;
+      mock((call) async {
+        calls.add(call);
+        if (call.method == 'register') return 'brighton-cache://${'b' * 48}';
+        if (call.method == 'prefetch') {
+          if (prefetchGate case final gate?) return gate.future;
+          return {'outcome': 'completed'};
+        }
+        return null;
+      });
+      final ok = await BrightonAndroidSharedCache().prewarm(
+        source(),
+        contentLength: 1000000,
+      );
+      expect(ok, isTrue);
+      expect(calls.map((c) => c.method), ['register', 'prefetch', 'release']);
+      final prefetchArgs = calls[1].arguments as Map;
+      expect(prefetchArgs['offset'], 0);
+      expect(prefetchArgs['length'], 256 * 1024);
 
-    calls.clear();
-    final gate = Completer<Map<String, Object?>>();
-    prefetchGate = gate;
-    final cancel = Completer<void>();
-    final cancelledRun = BrightonAndroidSharedCache().prewarm(
-      source(),
-      contentLength: 1000000,
-      cancelled: cancel.future,
-    );
-    while (!calls.any((c) => c.method == 'prefetch')) {
+      calls.clear();
+      final gate = Completer<Map<String, Object?>>();
+      prefetchGate = gate;
+      final cancel = Completer<void>();
+      final cancelledRun = BrightonAndroidSharedCache().prewarm(
+        source(),
+        contentLength: 1000000,
+        cancelled: cancel.future,
+      );
+      while (!calls.any((c) => c.method == 'prefetch')) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      cancel.complete();
       await Future<void>.delayed(Duration.zero);
-    }
-    cancel.complete();
-    await Future<void>.delayed(Duration.zero);
-    expect(calls.any((c) => c.method == 'cancel'), isTrue);
-    gate.complete({'outcome': 'cancelled'});
-    expect(await cancelledRun, isFalse);
-    expect(calls.last.method, 'release');
-  });
+      expect(calls.any((c) => c.method == 'cancel'), isTrue);
+      gate.complete({'outcome': 'cancelled'});
+      expect(await cancelledRun, isFalse);
+      expect(calls.last.method, 'release');
+    },
+  );
 }

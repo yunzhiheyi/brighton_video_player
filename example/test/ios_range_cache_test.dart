@@ -131,36 +131,39 @@ void main() {
       await lease.release();
     },
   );
-  test('persistent coverage and disk counters survive parsing without double counting memory', () async {
-    final media = source();
-    final value = stats(media)
-      ..addAll({
-        'cacheScope': 'memory_and_disk',
-        'cachedBytes': 131072,
-        'diskCachedBytes': 131072,
-        'memoryCachedBytes': 65536,
-        'diskReadBytes': 65536,
-        'diskResidentBytes': 150000,
+  test(
+    'persistent coverage and disk counters survive parsing without double counting memory',
+    () async {
+      final media = source();
+      final value = stats(media)
+        ..addAll({
+          'cacheScope': 'memory_and_disk',
+          'cachedBytes': 131072,
+          'diskCachedBytes': 131072,
+          'memoryCachedBytes': 65536,
+          'diskReadBytes': 65536,
+          'diskResidentBytes': 150000,
+        });
+      mock((call) async {
+        if (call.method == 'register') {
+          return 'brighton-ios-range://${'b' * 48}/media.mp4';
+        }
+        if (call.method == 'stats') return value;
+        return null;
       });
-    mock((call) async {
-      if (call.method == 'register') {
-        return 'brighton-ios-range://${'b' * 48}/media.mp4';
-      }
-      if (call.method == 'stats') return value;
-      return null;
-    });
-    final lease = await BrightonIOSRangeCache().register(
-      media,
-      contentLength: 1000000,
-    );
-    final snapshot = await lease.stats();
-    expect(snapshot.cachedBytes, 131072);
-    expect(snapshot.toJson()['cacheScope'], 'memory_and_disk');
-    expect(snapshot.toJson()['diskReadBytes'], 65536);
-    value['diskReadBytes'] = -1;
-    await expectLater(lease.stats(), throwsStateError);
-    await lease.release();
-  });
+      final lease = await BrightonIOSRangeCache().register(
+        media,
+        contentLength: 1000000,
+      );
+      final snapshot = await lease.stats();
+      expect(snapshot.cachedBytes, 131072);
+      expect(snapshot.toJson()['cacheScope'], 'memory_and_disk');
+      expect(snapshot.toJson()['diskReadBytes'], 65536);
+      value['diskReadBytes'] = -1;
+      await expectLater(lease.stats(), throwsStateError);
+      await lease.release();
+    },
+  );
   test(
     'controller adapter reports coverage without initializing a legacy proxy',
     () async {
@@ -192,30 +195,33 @@ void main() {
     () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null),
   );
-  test('authorized descriptor preserves signature and produces credential-free stats', () async {
-    final media = source();
-    Map? registered;
-    mock((call) async {
-      if (call.method == 'register') {
-        registered = call.arguments as Map;
-        return 'brighton-ios-range://${'a' * 48}/media.mp4';
-      }
-      if (call.method == 'stats') {
-        return {...stats(media), 'ignoredPrivateField': 'private'};
-      }
-      return null;
-    });
-    final lease = await BrightonIOSRangeCache().register(
-      media,
-      contentLength: 1000000,
-    );
-    expect(registered!['url'], media.uri.toString());
-    expect(registered!['headers'], media.headers);
-    final snapshot = await lease.stats();
-    expect(snapshot.playbackCachedBytes, 32768);
-    expect(snapshot.toJson().toString(), isNot(contains('private')));
-    await lease.release();
-  });
+  test(
+    'authorized descriptor preserves signature and produces credential-free stats',
+    () async {
+      final media = source();
+      Map? registered;
+      mock((call) async {
+        if (call.method == 'register') {
+          registered = call.arguments as Map;
+          return 'brighton-ios-range://${'a' * 48}/media.mp4';
+        }
+        if (call.method == 'stats') {
+          return {...stats(media), 'ignoredPrivateField': 'private'};
+        }
+        return null;
+      });
+      final lease = await BrightonIOSRangeCache().register(
+        media,
+        contentLength: 1000000,
+      );
+      expect(registered!['url'], media.uri.toString());
+      expect(registered!['headers'], media.headers);
+      final snapshot = await lease.stats();
+      expect(snapshot.playbackCachedBytes, 32768);
+      expect(snapshot.toJson().toString(), isNot(contains('private')));
+      await lease.release();
+    },
+  );
   test(
     'unversioned or expired access and invalid budgets never reach native IO',
     () async {
@@ -409,62 +415,65 @@ void main() {
       await lease.release();
     },
   );
-  test('prewarm registers, fetches leading bytes with metadata, releases lease, and honours cancellation', () async {
-    final calls = <MethodCall>[];
-    Completer<Map<String, Object?>>? prefetchGate;
-    mock((call) async {
-      calls.add(call);
-      if (call.method == 'register') {
-        return 'brighton-ios-range://${'a' * 48}/media.mp4';
-      }
-      if (call.method == 'prefetch') {
-        if (prefetchGate case final gate?) return gate.future;
-        return {'outcome': 'completed'};
-      }
-      return null;
-    });
-    final ok = await BrightonIOSRangeCache().prewarm(
-      source(),
-      contentLength: 1000000,
-    );
-    expect(ok, isTrue);
-    expect(calls.map((c) => c.method), ['register', 'prefetch', 'release']);
-    final prefetchArgs = calls[1].arguments as Map;
-    expect(prefetchArgs['offset'], 0);
-    expect(prefetchArgs['length'], 256 * 1024);
-    expect(prefetchArgs['includeMetadata'], isTrue);
-
-    calls.clear();
-    final gate = Completer<Map<String, Object?>>();
-    prefetchGate = gate;
-    final cancel = Completer<void>();
-    final cancelledRun = BrightonIOSRangeCache().prewarm(
-      source(),
-      contentLength: 1000000,
-      cancelled: cancel.future,
-    );
-    while (!calls.any((c) => c.method == 'prefetch')) {
-      await Future<void>.delayed(Duration.zero);
-    }
-    cancel.complete();
-    await Future<void>.delayed(Duration.zero);
-    expect(calls.any((c) => c.method == 'cancel'), isTrue);
-    gate.complete({'outcome': 'cancelled'});
-    expect(await cancelledRun, isFalse);
-    expect(calls.last.method, 'release');
-
-    calls.clear();
-    final preCancelled = Completer<void>()..complete();
-    expect(
-      await BrightonIOSRangeCache().prewarm(
+  test(
+    'prewarm registers, fetches leading bytes with metadata, releases lease, and honours cancellation',
+    () async {
+      final calls = <MethodCall>[];
+      Completer<Map<String, Object?>>? prefetchGate;
+      mock((call) async {
+        calls.add(call);
+        if (call.method == 'register') {
+          return 'brighton-ios-range://${'a' * 48}/media.mp4';
+        }
+        if (call.method == 'prefetch') {
+          if (prefetchGate case final gate?) return gate.future;
+          return {'outcome': 'completed'};
+        }
+        return null;
+      });
+      final ok = await BrightonIOSRangeCache().prewarm(
         source(),
         contentLength: 1000000,
-        cancelled: preCancelled.future,
-      ),
-      isFalse,
-    );
-    expect(calls, isEmpty);
-  });
+      );
+      expect(ok, isTrue);
+      expect(calls.map((c) => c.method), ['register', 'prefetch', 'release']);
+      final prefetchArgs = calls[1].arguments as Map;
+      expect(prefetchArgs['offset'], 0);
+      expect(prefetchArgs['length'], 256 * 1024);
+      expect(prefetchArgs['includeMetadata'], isTrue);
+
+      calls.clear();
+      final gate = Completer<Map<String, Object?>>();
+      prefetchGate = gate;
+      final cancel = Completer<void>();
+      final cancelledRun = BrightonIOSRangeCache().prewarm(
+        source(),
+        contentLength: 1000000,
+        cancelled: cancel.future,
+      );
+      while (!calls.any((c) => c.method == 'prefetch')) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      cancel.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(calls.any((c) => c.method == 'cancel'), isTrue);
+      gate.complete({'outcome': 'cancelled'});
+      expect(await cancelledRun, isFalse);
+      expect(calls.last.method, 'release');
+
+      calls.clear();
+      final preCancelled = Completer<void>()..complete();
+      expect(
+        await BrightonIOSRangeCache().prewarm(
+          source(),
+          contentLength: 1000000,
+          cancelled: preCancelled.future,
+        ),
+        isFalse,
+      );
+      expect(calls, isEmpty);
+    },
+  );
   test(
     'disk cache configuration validates bounds and forwards native failure',
     () async {

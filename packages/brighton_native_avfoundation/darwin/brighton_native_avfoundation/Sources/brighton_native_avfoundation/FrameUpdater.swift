@@ -43,6 +43,9 @@ class FrameUpdater {
     }
   }
 
+  /// Optional main-thread hook invoked after notifying the texture registry.
+  var onDisplayLinkFired: (() -> Void)?
+
   /// Called when the display link fires.
   func displayLinkFired() {
     let duration = displayLink?.duration ?? .zero
@@ -53,5 +56,6 @@ class FrameUpdater {
       frameDuration = duration
     }
     registry?.textureFrameAvailable(textureIdentifier)
+    onDisplayLinkFired?()
   }
 }

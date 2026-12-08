@@ -94,7 +94,12 @@ constructor(
       exoPlayer.volume = 0f
       exoPlayer.playWhenReady = false
     }
-    exoPlayer.setMediaItem(mediaItem)
+    val startPosMs = options.startPositionMs
+    if (startPosMs != null && startPosMs > 0L) {
+      exoPlayer.setMediaItem(mediaItem, startPosMs)
+    } else {
+      exoPlayer.setMediaItem(mediaItem)
+    }
     exoPlayer.setVideoFrameMetadataListener(brightonMetadataListener)
     exoPlayer.addAnalyticsListener(brightonAnalyticsListener)
     exoPlayer.prepare()

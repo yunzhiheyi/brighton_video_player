@@ -419,15 +419,14 @@ class _Single {
         lessThanOrEqualTo(200),
       );
     }
-    (row.putIfAbsent(
-      'seekObservations',
-      () => <Map<String, Object?>>[],
-    ) as List).add({
-      'targetMs': target.inMilliseconds,
-      'commandReturnedMs': commandReturned,
-      'targetFrameObservedMs': native ? timing.elapsedMilliseconds : null,
-      'positionQueriedMs': (await player.position)!.inMilliseconds,
-    });
+    (row.putIfAbsent('seekObservations', () => <Map<String, Object?>>[])
+            as List)
+        .add({
+          'targetMs': target.inMilliseconds,
+          'commandReturnedMs': commandReturned,
+          'targetFrameObservedMs': native ? timing.elapsedMilliseconds : null,
+          'positionQueriedMs': (await player.position)!.inMilliseconds,
+        });
   }
 
   Future<void> controls() async {
@@ -598,8 +597,9 @@ class _Fault {
     String path, [
     String? mode,
   ]) async {
-    final uri = Uri.parse('${const String.fromEnvironment('FAULT_BASE')}/$path')
-        .replace(queryParameters: {'group': group, 'mode': ?mode});
+    final uri = Uri.parse(
+      '${const String.fromEnvironment('FAULT_BASE')}/$path',
+    ).replace(queryParameters: {'group': group, 'mode': ?mode});
     final r = await (await client.getUrl(uri)).close();
     expect(r.statusCode, 200);
     return jsonDecode(await utf8.decoder.bind(r).join())
@@ -760,9 +760,9 @@ void main() {
             VideoSample(
               id: s.id,
               title: s.title,
-              url: Uri.parse(s.url)
-                  .replace(queryParameters: {'group': group})
-                  .toString(),
+              url: Uri.parse(
+                s.url,
+              ).replace(queryParameters: {'group': group}).toString(),
               etag: s.etag,
               contentLength: s.contentLength,
             ),

@@ -13,9 +13,9 @@ class BrightonFrameProbeTest {
     assertTrue(p.arm(request()))
     p.recordMetadata(p.ticket(), 1000000)
     assertTrue(p.snapshot().isEmpty())
-    p.recordMetadata(p.ticket(), 2000000)
+    p.recordMetadata(p.ticket(), 2350000)
     p.recordMetadata(p.ticket(), 2050000)
-    assertEquals(2000.0, p.snapshot().single()["ptsMs"])
+    assertEquals(2350000.0 / 1000.0, p.snapshot().single()["ptsMs"])
     assertEquals("video_frame_about_to_render", p.snapshot().single()["evidence"])
   }
   @Test fun oldAndAmbiguousRenderTimesAreRejected() {

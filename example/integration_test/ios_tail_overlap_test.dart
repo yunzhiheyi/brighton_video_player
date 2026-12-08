@@ -53,8 +53,9 @@ void main() {
                 contentId: '${DateTime.now().microsecondsSinceEpoch}',
                 assetVersion: 'v1',
               ),
-              uri: Uri.parse(sample.url)
-                  .replace(queryParameters: {'mode': 'slow_headers'}),
+              uri: Uri.parse(
+                sample.url,
+              ).replace(queryParameters: {'mode': 'slow_headers'}),
               expectedETag: sample.etag,
             ),
             contentLength: sample.contentLength!,

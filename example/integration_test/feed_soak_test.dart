@@ -299,8 +299,9 @@ class _Fault {
     String path, [
     String? mode,
   ]) async {
-    final uri = Uri.parse('$base/$path')
-        .replace(queryParameters: {'group': group, 'mode': ?mode});
+    final uri = Uri.parse(
+      '$base/$path',
+    ).replace(queryParameters: {'group': group, 'mode': ?mode});
     final r = await (await client.getUrl(uri)).close();
     expect(r.statusCode, 200);
     return jsonDecode(await utf8.decoder.bind(r).join())
@@ -320,9 +321,9 @@ class _Fault {
               title: s.title,
               contentLength: s.contentLength,
               etag: s.etag,
-              url: Uri.parse(s.url)
-                  .replace(queryParameters: {'group': group})
-                  .toString(),
+              url: Uri.parse(
+                s.url,
+              ).replace(queryParameters: {'group': group}).toString(),
             ),
           )
           .toList();

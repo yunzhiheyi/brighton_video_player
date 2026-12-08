@@ -7,6 +7,7 @@ class CompletionAwareVideoPlayerController extends VideoPlayerController {
     super.url, {
     super.httpHeaders,
     super.viewType,
+    super.formatHint,
   }) : super.networkUrl();
 
   CompletionAwareVideoPlayerController.file(

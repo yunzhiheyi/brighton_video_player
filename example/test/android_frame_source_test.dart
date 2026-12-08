@@ -142,6 +142,54 @@ void main() {
     await sub.cancel();
     await player.dispose();
   });
+
+  test(
+    'native frame push emits metadata and render events with zero read polls',
+    () async {
+      var reads = 0;
+      _mock((call) async {
+        if (call.method == 'arm') return true;
+        if (call.method == 'read') reads++;
+        return null;
+      });
+      final source = BrightonAndroidFrameSource();
+      final frames = <BrightonOutputFrame>[];
+      final player = _Player(24);
+      final sub = source.watch(player).listen(frames.add);
+      await source.arm(player, _request);
+
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      await messenger.handlePlatformMessage(
+        _channel.name,
+        _channel.codec.encodeMethodCall(
+          MethodCall('frame', {
+            'playerId': 24,
+            'event': _raw('video_frame_about_to_render'),
+          }),
+        ),
+        (_) {},
+      );
+      await messenger.handlePlatformMessage(
+        _channel.name,
+        _channel.codec.encodeMethodCall(
+          MethodCall('frame', {
+            'playerId': 24,
+            'event': _raw('rendered_first_frame'),
+          }),
+        ),
+        (_) {},
+      );
+      await _delay(120);
+      expect(frames.map((f) => f.evidence), [
+        BrightonFrameEvidence.aboutToRender,
+        BrightonFrameEvidence.renderedFirstFrame,
+      ]);
+      expect(reads, 0);
+      await sub.cancel();
+      await player.dispose();
+    },
+  );
 }
 
 class _Player extends VideoPlayerController {

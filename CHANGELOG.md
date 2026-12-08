@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (2.1.0-dev)
+
+- **Architecture & Controller Modularization**: Extracted playback metrics (`BrightonPlaybackMetrics` / `controller.metrics`), cache coordination (`BrightonPlaybackCacheCoordinator`), frame-evidence tracking (`BrightonFrameEvidenceTracker`), and native player factory helpers into `lib/src/core/`.
+- **Built-in Skins & Pure-Icon Controls**: Added `LiquidGlassUIDelegate` and `StreamingProUIDelegate` alongside refreshed compact icon-only `ModernUIDelegate`, reactive volume/speed/aspect-fit APIs, and `PlayerGestureLayer` (3-zone double-tap seek, horizontal seek, brightness/volume swipes, long-press 2.0x boost, keyboard shortcuts).
+- **Douyin-Style Feed Prewarming**: Added `BrightonFeedPrewarmPool` (L2 3-slot decoder pool + L1 active-page-priority head-byte prefetch via `prefetchMp4Head`) and `BrightonPrewarmFeedView` with poster fallback, background neighbor release, and `didHaveMemoryPressure` auto-trimming.
+- **Bounded LRU Disk Cache**: Added cross-restart `updatedAtMs` LRU ordering, optional `maxAge` TTL, `SpanCacheStats`, `stats()`, `clear()`, `pruneTo()`, and `pruneExpired()` to `FileSpanCache`.
+- **Integrations & Observability**: Added `BrightonSystemBridge` / `CallbackBrightonSystemBridge`, `PlayerNetworkStatusOverlay`, `BrightonDiagnosticsOverlay`, `BrightonPlaybackHistoryStore` / `BrightonPlaybackHistoryBinder`, and `BrightonPlaylistController`.
+
 ## 2.0.2
 
 - Add a player overview, technology stack, and feature list to the English and Chinese READMEs.

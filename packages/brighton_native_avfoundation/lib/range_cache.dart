@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:brighton_video_player/brighton_playback_engine.dart';
-import 'package:brighton_video_player/brighton_video_player.dart';
+import 'package:brighton_video_player_platform_interface/brighton_video_player_platform_interface.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 const _channel = MethodChannel('brighton.dev/ios_ranges');
+
+typedef BrightonIOSRangePrefetch = NativePrefetchHandle;
 
 /// MP4-only native data cache. Register the optional iOS backend first.
 /// An authorized strong validator and known object length are required.
@@ -15,48 +16,27 @@ class BrightonIOSRangeCache {
   /// Defaults to 256 MiB (64 MiB startup/metadata + 192 MiB body). Repeating the
   /// same budget is allowed; changing an initialized cache fails rather than
   /// replacing storage under active players.
-  Future<void> configure({int maxStorageBytes = 256 * 1024 * 1024}) async {
-    if (maxStorageBytes < 1024 * 1024 ||
-        maxStorageBytes > 2 * 1024 * 1024 * 1024) {
-      throw ArgumentError(
-        'Native cache budget must be between 1 MiB and 2 GiB',
+  Future<void> configure({int maxStorageBytes = 256 * 1024 * 1024}) =>
+      NativeCacheChannelHelper.configureBudget(
+        _channel,
+        maxStorageBytes: maxStorageBytes,
       );
-    }
-    await _channel
-        .invokeMethod<void>('configure', {'maxStorageBytes': maxStorageBytes})
-        .timeout(const Duration(seconds: 5));
-  }
 
   Future<BrightonIOSRangeLease> register(
     MediaSource source, {
     required int contentLength,
     bool selectedStartup = false,
   }) async {
-    source.checkAccess(DateTime.now());
-    if (source.key.resourceKind != 'progressive' ||
-        source.expectedETag == null ||
-        contentLength <= 0 ||
-        contentLength > 512 * 1024 * 1024 ||
-        source.headers.containsKey('if-match') ||
-        source.uri.hasFragment) {
-      throw ArgumentError(
-        'Native MP4 caching needs a strong ETag and known size',
-      );
-    }
+    NativeCacheChannelHelper.validateProgressiveSource(source, contentLength);
     final value = await _channel
-        .invokeMethod<String>('register', {
-          'resourceDigest': source.key.digest,
-          'url': source.uri.toString(),
-          'etag': source.expectedETag,
-          'length': contentLength,
-          'headers': source.headers,
-          if (selectedStartup) 'selectedStartup': true,
-          if (source.requestExpiresAt != null)
-            'requestExpiresAtMs':
-                source.requestExpiresAt!.millisecondsSinceEpoch,
-          if (source.accessExpiresAt != null)
-            'accessExpiresAtMs': source.accessExpiresAt!.millisecondsSinceEpoch,
-        })
+        .invokeMethod<String>(
+          'register',
+          NativeCacheChannelHelper.buildRegisterArgs(
+            source,
+            contentLength: contentLength,
+            extra: {if (selectedStartup) 'selectedStartup': true},
+          ),
+        )
         .timeout(const Duration(seconds: 5));
     final uri = Uri.tryParse(value ?? '');
     if (uri == null ||
@@ -76,54 +56,37 @@ class BrightonIOSRangeCache {
     int? length,
     bool includeMetadata = true,
     Future<void>? cancelled,
-  }) async {
-    var wasCancelled = false;
-    BrightonIOSRangePrefetch? task;
-    cancelled?.then<void>((_) async {
-      wasCancelled = true;
-      await task?.cancel();
-    }).ignore();
-    await Future<void>.value();
-    if (wasCancelled) return false;
-    final lease = await register(source, contentLength: contentLength);
-    try {
-      if (wasCancelled) return false;
-      final defaultTarget = min(256 * 1024, contentLength);
-      final target = min(length ?? defaultTarget, contentLength);
-      task = lease.prefetch(
+  }) {
+    final defaultTarget = min(256 * 1024, contentLength);
+    final target = min(length ?? defaultTarget, contentLength);
+    return NativeCacheChannelHelper.prewarmWithLease<BrightonIOSRangeLease>(
+      register: () => register(source, contentLength: contentLength),
+      startPrefetch: (lease) => lease.prefetch(
         length: target,
         includeMetadata: includeMetadata && target == defaultTarget,
-      );
-      if (wasCancelled) {
-        await task.cancel();
-        return false;
-      }
-      try {
-        await task.done;
-      } catch (_) {
-        if (wasCancelled) return false;
-        rethrow;
-      }
-      return !wasCancelled;
-    } finally {
-      task = null;
-      await lease.release();
-    }
+      ),
+      cancelled: cancelled,
+    );
   }
 }
 
-class BrightonIOSRangeLease {
+class BrightonIOSRangeLease implements NativeCacheLeaseHandle {
   BrightonIOSRangeLease._(this.playbackUri, this.source, this.contentLength);
 
   /// An opaque local capability, not an HTTP gateway. Never persist or log it.
+  @override
   final Uri playbackUri;
+  @override
   final MediaSource source;
+  @override
   final int contentLength;
   bool _released = false;
   Future<void>? _release;
-  final _tasks = <BrightonIOSRangePrefetch>{};
+  final _tasks = <NativePrefetchHandle>{};
   String get _token => playbackUri.host;
-  void _check() {
+
+  @override
+  void checkValid() {
     if (_released) throw StateError('Native source lease released');
     source.checkAccess(DateTime.now());
   }
@@ -131,12 +94,13 @@ class BrightonIOSRangeLease {
   /// Reads up to 256 KiB, publishing complete 64 KiB fragments. With
   /// [includeMetadata], a head may add one missing metadata window up to 256 KiB.
   /// This never claims playable media or decoded output.
+  @override
   BrightonIOSRangePrefetch prefetch({
     int offset = 0,
     int length = 256 * 1024,
     bool includeMetadata = false,
   }) {
-    _check();
+    checkValid();
     if (offset < 0 ||
         length <= 0 ||
         length > 256 * 1024 ||
@@ -147,42 +111,28 @@ class BrightonIOSRangeLease {
             (offset != 0 || length != min(256 * 1024, contentLength)))) {
       throw ArgumentError('Invalid native prefetch budget');
     }
-    final random = Random.secure();
-    final id = List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-    final task = BrightonIOSRangePrefetch._(_token, id);
-    _tasks.add(task);
-    task._done = _channel
-        .invokeMapMethod<String, Object?>('prefetch', {
-          'token': _token,
-          'jobId': id,
-          'offset': offset,
-          'length': length,
-          if (includeMetadata) 'includeMetadata': true,
-        })
-        .timeout(const Duration(seconds: 20))
-        .then((result) {
-          if (result?['outcome'] != 'completed') {
-            throw StateError('Native prefetch did not complete');
-          }
-        })
-        .onError<TimeoutException>((error, stack) {
-          unawaited(task.cancel());
-          Error.throwWithStackTrace(error, stack);
-        })
-        .whenComplete(() => _tasks.remove(task));
-    task._done.ignore();
-    return task;
+    final id = NativeCacheChannelHelper.generatePrefetchJobId();
+    return NativeCacheChannelHelper.startPrefetchJob(
+      channel: _channel,
+      token: _token,
+      jobId: id,
+      args: {
+        'offset': offset,
+        'length': length,
+        if (includeMetadata) 'includeMetadata': true,
+      },
+      track: _tasks.add,
+      untrack: _tasks.remove,
+    );
   }
 
+  @override
   Future<BrightonIOSRangeStats> stats() async {
-    _check();
+    checkValid();
     final value = await _channel
         .invokeMapMethod<String, Object?>('stats', {'token': _token})
         .timeout(const Duration(seconds: 10));
-    _check();
+    checkValid();
     final stats = BrightonIOSRangeStats._parse(value);
     if (stats.resourceDigest != source.key.digest ||
         stats.totalBytes != contentLength) {
@@ -193,7 +143,9 @@ class BrightonIOSRangeLease {
 
   /// Dispose the player before releasing its source. Cancellation only affects
   /// this lease's jobs/readers; other leases retain their cache and downloads.
+  @override
   Future<void> release() => _release ??= _close();
+
   Future<void> _close() async {
     _released = true;
     for (final task in _tasks.toList()) {
@@ -205,19 +157,7 @@ class BrightonIOSRangeLease {
   }
 }
 
-class BrightonIOSRangePrefetch {
-  BrightonIOSRangePrefetch._(this._token, this._id);
-  final String _token, _id;
-  late Future<void> _done;
-  Future<void>? _cancel;
-  Future<void> get done => _done;
-  Future<void> cancel() => _cancel ??= _channel
-      .invokeMethod<void>('cancel', {'token': _token, 'jobId': _id})
-      .timeout(const Duration(seconds: 5))
-      .catchError((Object _) {});
-}
-
-class BrightonIOSRangeStats {
+class BrightonIOSRangeStats implements NativeCacheStatsSnapshot {
   BrightonIOSRangeStats._(
     this.resourceDigest,
     this._values,
@@ -232,7 +172,9 @@ class BrightonIOSRangeStats {
   final List<Map<String, Object?>> transportRecords;
   final String resourceDigest;
   final Map<String, int> _values;
+  @override
   int get totalBytes => _values['totalBytes']!;
+  @override
   int get cachedBytes => _values['cachedBytes']!;
   int get playbackUpstreamBytes => _values['playbackUpstreamBytes']!;
   int get prefetchUpstreamBytes => _values['prefetchUpstreamBytes']!;
@@ -240,6 +182,8 @@ class BrightonIOSRangeStats {
   int get prefetchCachedBytes => _values['prefetchCachedBytes']!;
   int get providedBytes => _values['providedBytes']!;
   int get playbackSharedBytes => _values['playbackSharedBytes']!;
+
+  @override
   Map<String, Object?> toJson() => {
     'resourceDigest': resourceDigest,
     ..._values,
@@ -247,13 +191,12 @@ class BrightonIOSRangeStats {
     'transportRecords': transportRecords,
     'cacheScope': cacheScope,
   };
+
   static BrightonIOSRangeStats _parse(Map<String, Object?>? value) {
-    final digest = value?['resourceDigest'];
-    if (digest is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(digest)) {
-      throw StateError('Invalid native cache stats');
-    }
-    final values = <String, int>{};
-    for (final key in [
+    final (
+      digest,
+      values,
+    ) = NativeCacheChannelHelper.parseRequiredCounters(value, const [
       'totalBytes',
       'cachedBytes',
       'playbackUpstreamBytes',
@@ -265,13 +208,7 @@ class BrightonIOSRangeStats {
       'loadingRequests',
       'cancelledRequests',
       'droppedRangeRecords',
-    ]) {
-      final count = value?[key];
-      if (count is! int || count < 0 || count > 9e15) {
-        throw StateError('Invalid native cache counters');
-      }
-      values[key] = count;
-    }
+    ]);
     for (final key in [
       'playbackHttpRequests',
       'prefetchHttpRequests',
@@ -301,8 +238,7 @@ class BrightonIOSRangeStats {
       }
       values[key] = count;
     }
-    if (values['cachedBytes']! > values['totalBytes']! ||
-        (values['diskCachedBytes'] ?? 0) > values['totalBytes']! ||
+    if ((values['diskCachedBytes'] ?? 0) > values['totalBytes']! ||
         (values['memoryCachedBytes'] ?? 0) > values['totalBytes']!) {
       throw StateError('Invalid native cache coverage');
     }
@@ -448,97 +384,12 @@ class BrightonIOSRangeStats {
 /// Controller cache status/preload adapter for an existing native lease.
 /// The caller owns that lease and releases it after closing all its players.
 class BrightonIOSVideoCacheAdapter
-    implements
-        VideoCacheAdapter,
-        VideoCachePlaybackHeaders,
-        VideoCachePlaybackPolicy,
-        VideoCacheDownloadControl {
-  BrightonIOSVideoCacheAdapter(this.lease);
-  final BrightonIOSRangeLease lease;
-  final _tasks = <BrightonIOSRangePrefetch>{};
-  void _check(String original, Map<String, String>? headers) {
-    lease._check();
-    if (original != lease.playbackUri.toString() ||
-        (headers?.isNotEmpty ?? false)) {
-      throw ArgumentError(
-        'Use the registered native source without extra headers',
-      );
-    }
-  }
+    extends BaseNativeVideoCacheAdapter<BrightonIOSRangeLease> {
+  BrightonIOSVideoCacheAdapter(super.lease);
 
   @override
-  Future<void> init() async => lease._check();
-  @override
-  void validatePlaybackUri(Uri uri) => _check(uri.toString(), null);
-  @override
-  Map<String, String> playbackHeaders(
-    Uri uri,
-    Map<String, String> originHeaders,
-  ) {
-    _check(uri.toString(), originHeaders);
-    return const {};
-  }
-
-  @override
-  Future<Uri> resolvePlayableUri(
-    String original, {
-    Map<String, String>? headers,
-    bool? preferProxy,
-  }) async {
-    _check(original, headers);
-    return lease.playbackUri;
-  }
-
-  @override
-  Future<bool> isCached(
-    String original, {
-    Map<String, String>? headers,
-    bool checkFull = false,
-  }) async {
-    _check(original, headers);
-    final stats = await lease.stats();
-    return checkFull
-        ? stats.cachedBytes == stats.totalBytes
-        : stats.cachedBytes > 0;
-  }
-
-  @override
-  Future<void> preCache(
-    String original, {
-    Map<String, String>? headers,
-    bool downloadNow = true,
-  }) async {
-    _check(original, headers);
-    if (!downloadNow) return;
-    final task = lease.prefetch(length: min(256 * 1024, lease.contentLength));
-    _tasks.add(task);
-    try {
-      await task.done;
-    } finally {
-      _tasks.remove(task);
-    }
-  }
-
-  @override
-  Future<void> cancelDownloads(String original) async {
-    _check(original, null);
-    await Future.wait(_tasks.toList().map((task) => task.cancel()));
-  }
-
-  @override
-  Future<void> downloadInBackground(
-    String original, {
-    Map<String, String>? headers,
-  }) async {
-    _check(original, headers);
-    throw UnsupportedError('Use explicit bounded native prefetch tasks');
-  }
-
-  @override
-  Future<void> removeCache(String original, {bool singleFile = false}) async {
-    _check(original, null);
-    throw UnsupportedError('Native cache is managed by its shared LRU budgets');
-  }
+  String get removeCacheUnsupportedMessage =>
+      'Native cache is managed by its shared LRU budgets';
 }
 
 /// A preparation receipt has no output/visible-frame evidence and never plays.
@@ -555,7 +406,7 @@ class BrightonIOSPreroll {
     required BrightonIOSRangeLease lease,
     required Duration target,
   }) {
-    lease._check();
+    lease.checkValid();
     if (target < Duration.zero || target.inMilliseconds > 9e12) {
       throw ArgumentError('Invalid preroll target');
     }
@@ -596,7 +447,7 @@ class BrightonIOSPreroll {
                 raw.containsKey('ptsMs')) {
               throw StateError('Preroll reply does not match its request');
             }
-            lease._check();
+            lease.checkValid();
           }
           return Map<String, Object?>.unmodifiable({
             for (final key in [

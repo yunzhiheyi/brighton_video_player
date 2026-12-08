@@ -286,8 +286,9 @@ void main() {
             if (work != null) await work;
             row['closed'] = true;
             debugPrintSynchronously('BRIGHTON_COMPARE_ROW=${jsonEncode(row)}');
-            await File('${root.path}/rows.json')
-                .writeAsString(jsonEncode(rows));
+            await File(
+              '${root.path}/rows.json',
+            ).writeAsString(jsonEncode(rows));
           }
         }
       }

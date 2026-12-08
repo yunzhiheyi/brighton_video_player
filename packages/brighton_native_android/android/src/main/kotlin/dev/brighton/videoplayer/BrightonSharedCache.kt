@@ -73,8 +73,22 @@ internal class BrightonSharedCache(private val context: Context) : MethodChannel
   private val main = Handler(Looper.getMainLooper())
   private val random = SecureRandom()
   private val downloads = executor(2)
-  private val queries = executor(8)
+  private val queries = executor(64)
   private val closed = AtomicBoolean(false)
+
+  /** Warms up SimpleCache + SQLite index off the main thread at plugin attach. */
+  fun warmUp() {
+    if (closed.get()) return
+    try {
+      queries.execute {
+        if (!closed.get()) {
+          try {
+            BrightonCacheStore.get(context)
+          } catch (_: Exception) {}
+        }
+      }
+    } catch (_: Exception) {}
+  }
 
   private fun executor(queueSize: Int) = ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS,
       ArrayBlockingQueue<Runnable>(queueSize))

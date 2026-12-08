@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:brighton_native_avfoundation/brighton_native_avfoundation.dart'
     as backend;
+import 'package:brighton_native_avfoundation/feed_playback.dart';
 import 'package:brighton_native_avfoundation/feed_session.dart';
 import 'package:brighton_native_avfoundation/src/messages.g.dart' as wire;
+import 'package:brighton_video_player/brighton_feed.dart';
 import 'package:brighton_video_player/brighton_playback_engine.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +56,7 @@ class _Harness {
   Completer<void>? seekGate;
   final seeks = <int>[];
   bool holdActive = false;
+  bool mayPrefetchData = true;
   final blockInitialization = <int>{};
   final blockedStreams = <int, StreamController<wire.PlatformVideoEvent>>{};
   Completer<Map<String, Object?>>? prefetchGate;
@@ -72,6 +75,7 @@ class _Harness {
     'playingIntent': play,
     'foreground': true,
     'allowL3': allowL3,
+    'mayPrefetchData': mayPrefetchData,
     'players': [
       for (final id in players.keys)
         {
@@ -123,6 +127,9 @@ class _Harness {
       }
       if (call.method == 'budget') {
         allowL3 = false;
+      }
+      if (call.method == 'dataWater') {
+        return {'mayPrefetchData': mayPrefetchData};
       }
       if (call.method == 'snapshot' ||
           call.method == 'intent' ||
@@ -358,24 +365,27 @@ void main() {
     },
   );
 
-  test('seek is clamped, keeps pause, and a newer selection cancels a pending seek', () async {
-    final h = _Harness()..install();
-    final feed = await BrightonIOSFeedSession.open(maxPlayers: 3);
-    await feed.activate(_entry('seek-a'));
-    await feed.setPlaying(false);
-    expect(await feed.seek(const Duration(seconds: 99)), isTrue);
-    expect(h.seeks.last, 7950);
-    expect(feed.playingIntent, isFalse);
-    h.seekGate = Completer<void>();
-    final stale = feed.seek(const Duration(seconds: 2));
-    await Future<void>.delayed(Duration.zero);
-    await feed.activate(_entry('seek-b'), holdPrevious: true);
-    expect(await stale, isFalse);
-    expect(h.holdActive, isTrue);
-    expect(feed.activeEntry!.source.key.contentId, 'seek-b');
-    h.seekGate!.complete();
-    await feed.close();
-  });
+  test(
+    'seek is clamped, keeps pause, and a newer selection cancels a pending seek',
+    () async {
+      final h = _Harness()..install();
+      final feed = await BrightonIOSFeedSession.open(maxPlayers: 3);
+      await feed.activate(_entry('seek-a'));
+      await feed.setPlaying(false);
+      expect(await feed.seek(const Duration(seconds: 99)), isTrue);
+      expect(h.seeks.last, 7950);
+      expect(feed.playingIntent, isFalse);
+      h.seekGate = Completer<void>();
+      final stale = feed.seek(const Duration(seconds: 2));
+      await Future<void>.delayed(Duration.zero);
+      await feed.activate(_entry('seek-b'), holdPrevious: true);
+      expect(await stale, isFalse);
+      expect(h.holdActive, isTrue);
+      expect(feed.activeEntry!.source.key.contentId, 'seek-b');
+      h.seekGate!.complete();
+      await feed.close();
+    },
+  );
 
   test(
     'three slots retain both neighbours and reuse either prepared player',
@@ -484,32 +494,35 @@ void main() {
     expect(native.blockedStreams.containsKey(2), isTrue);
   }
 
-  test('latest selection cancels stalled initialization and coalesces passed items', () async {
-    final feed = await BrightonIOSFeedSession.open();
-    await feed.activate(_entry('a'));
-    native.blockInitialization.add(2);
-    final old = feed.warm(_entry('slow-b'));
-    await blocked(native);
-    final c = feed.activate(_entry('passed-c'));
-    final d = feed.activate(_entry('passed-d'));
-    final latest = feed.activate(_entry('final-e'));
-    expect(feed.toJson()['pendingWorkCount'], 1);
-    expect(await c, isNull);
-    expect(await d, isNull);
-    final result = await latest.timeout(const Duration(seconds: 1));
-    await old;
-    expect(result?['outcome'], 'committed');
-    expect(result?['resourceDigest'], _entry('final-e').source.key.digest);
-    expect(native.next, 3);
-    expect(native.sources, 3);
-    expect(native.disposed, contains(2));
-    expect(
-      feed.history.any((e) => e['type'] == 'initialization_cancelled'),
-      isTrue,
-    );
-    expect(native.players.length, 1);
-    await feed.close();
-  });
+  test(
+    'latest selection cancels stalled initialization and coalesces passed items',
+    () async {
+      final feed = await BrightonIOSFeedSession.open();
+      await feed.activate(_entry('a'));
+      native.blockInitialization.add(2);
+      final old = feed.warm(_entry('slow-b'));
+      await blocked(native);
+      final c = feed.activate(_entry('passed-c'));
+      final d = feed.activate(_entry('passed-d'));
+      final latest = feed.activate(_entry('final-e'));
+      expect(feed.toJson()['pendingWorkCount'], 1);
+      expect(await c, isNull);
+      expect(await d, isNull);
+      final result = await latest.timeout(const Duration(seconds: 1));
+      await old;
+      expect(result?['outcome'], 'committed');
+      expect(result?['resourceDigest'], _entry('final-e').source.key.digest);
+      expect(native.next, 3);
+      expect(native.sources, 3);
+      expect(native.disposed, contains(2));
+      expect(
+        feed.history.any((e) => e['type'] == 'initialization_cancelled'),
+        isTrue,
+      );
+      expect(native.players.length, 1);
+      await feed.close();
+    },
+  );
   test('prediction cannot revoke an initializing selected item', () async {
     final feed = await BrightonIOSFeedSession.open();
     await feed.activate(_entry('a'));
@@ -580,19 +593,22 @@ void main() {
     expect(feed.activeEntry!.source.key, _entry('c').source.key);
     await feed.close();
   });
-  test('matching binds permission version length and target while allowing renewed URL', () {
-    final a = _entry('a');
-    expect(a.matches(_entry('a', signature: 'renewed')), isTrue);
-    for (final mismatch in [
-      _entry('b'),
-      _entry('a', scope: 'other'),
-      _entry('a', etag: '"v2"'),
-      _entry('a', size: 999999),
-      _entry('a', target: 2000),
-    ]) {
-      expect(a.matches(mismatch), isFalse);
-    }
-  });
+  test(
+    'matching binds permission version length and target while allowing renewed URL',
+    () {
+      final a = _entry('a');
+      expect(a.matches(_entry('a', signature: 'renewed')), isTrue);
+      for (final mismatch in [
+        _entry('b'),
+        _entry('a', scope: 'other'),
+        _entry('a', etag: '"v2"'),
+        _entry('a', size: 999999),
+        _entry('a', target: 2000),
+      ]) {
+        expect(a.matches(mismatch), isFalse);
+      }
+    },
+  );
   test(
     'L3 takes existing player and texture without a new native initialization',
     () async {
@@ -693,25 +709,28 @@ void main() {
       await feed.close();
     },
   );
-  test('close waits for an in-flight creation and retires it without taking output', () async {
-    final feed = await BrightonIOSFeedSession.open();
-    native.createGate = Completer<void>();
-    final warming = feed.warm(_entry('b'));
-    while (!native.calls.contains('register')) {
+  test(
+    'close waits for an in-flight creation and retires it without taking output',
+    () async {
+      final feed = await BrightonIOSFeedSession.open();
+      native.createGate = Completer<void>();
+      final warming = feed.warm(_entry('b'));
+      while (!native.calls.contains('register')) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      var closed = false;
+      final closing = feed.close().then((_) {
+        closed = true;
+      });
       await Future<void>.delayed(Duration.zero);
-    }
-    var closed = false;
-    final closing = feed.close().then((_) {
-      closed = true;
-    });
-    await Future<void>.delayed(Duration.zero);
-    expect(closed, isFalse);
-    native.createGate!.complete();
-    await warming;
-    await closing;
-    expect(native.calls, isNot(contains('take')));
-    expect(native.players, isEmpty);
-  });
+      expect(closed, isFalse);
+      native.createGate!.complete();
+      await warming;
+      await closing;
+      expect(native.calls, isNot(contains('take')));
+      expect(native.players, isEmpty);
+    },
+  );
   test(
     'L2 policy keeps no standby player and does not relabel cold output as L3',
     () async {
@@ -816,4 +835,67 @@ void main() {
     await expectLater(feed.snapshot(), throwsStateError);
     await feed.close();
   });
+  test(
+    'BrightonIOSFeedPlayback keeps identity when revisiting item after >8 selections',
+    () async {
+      final playback = BrightonIOSFeedPlayback();
+      BrightonFeedMedia mediaFor(String id) {
+        final entry = _entry(id);
+        return BrightonFeedMedia(
+          source: entry.source,
+          contentLength: entry.contentLength,
+        );
+      }
+
+      for (var i = 0; i < 9; i++) {
+        expect(await playback.select('item-$i', mediaFor('video-$i')), isTrue);
+      }
+      expect(await playback.select('item-0', mediaFor('video-0')), isTrue);
+      expect(playback.activeItemId, 'item-0');
+      expect(playback.displayedItemId, 'item-0');
+      expect(playback.progress.value.itemId, 'item-0');
+
+      await playback.close();
+      playback.dispose();
+    },
+  );
+  test(
+    'BrightonIOSFeedPlayback prefetchData uses dataWater instead of snapshot and cancels on low water',
+    () async {
+      final playback = BrightonIOSFeedPlayback();
+      final activeEntry = _entry('active');
+      expect(
+        await playback.select(
+          'active-id',
+          BrightonFeedMedia(
+            source: activeEntry.source,
+            contentLength: activeEntry.contentLength,
+          ),
+        ),
+        isTrue,
+      );
+      native.calls.clear();
+      native.prefetchGate = Completer<Map<String, Object?>>();
+      final targetEntry = _entry('prefetch-target');
+      final prefetchFuture = playback.prefetchData(
+        BrightonFeedMedia(
+          source: targetEntry.source,
+          contentLength: targetEntry.contentLength,
+        ),
+        Completer<void>().future,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(native.calls, contains('dataWater'));
+      expect(native.calls, isNot(contains('snapshot')));
+
+      native.mayPrefetchData = false;
+      await Future<void>.delayed(const Duration(milliseconds: 260));
+      expect(native.calls, contains('cancel'));
+      native.prefetchGate!.complete({'outcome': 'cancelled'});
+      expect(await prefetchFuture, isFalse);
+
+      await playback.close();
+      playback.dispose();
+    },
+  );
 }

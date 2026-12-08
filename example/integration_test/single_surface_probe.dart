@@ -26,7 +26,8 @@ class _Probe extends StatefulWidget {
 class _ProbeState extends State<_Probe> {
   final _modes = const String.fromEnvironment(
     'SURFACE_MODES',
-    defaultValue: 'brighton_platform,official_bare,official_fitted,brighton_texture,official_bare,brighton_platform',
+    defaultValue:
+        'brighton_platform,official_bare,official_fitted,brighton_texture,official_bare,brighton_platform',
   ).split(',');
   static const _url = String.fromEnvironment(
     'SURFACE_URL',

@@ -106,6 +106,40 @@ void main() {
     expect(reads, 1);
     await player.dispose();
   });
+  test(
+    'native frame push emits frame immediately with zero read polls',
+    () async {
+      var reads = 0;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(_channel, (call) async {
+            if (call.method == 'arm') return true;
+            if (call.method == 'read') reads++;
+            return null;
+          });
+      final source = BrightonAVFrameSource();
+      final frames = <BrightonOutputFrame>[];
+      final player = _Player(10);
+      final sub = source.watch(player).listen(frames.add);
+      await source.arm(player, _r);
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            _channel.name,
+            _channel.codec.encodeMethodCall(
+              MethodCall('frame', {'playerId': 10, 'event': _raw()}),
+            ),
+            (_) {},
+          );
+      await _delay(120);
+      expect(frames, hasLength(1));
+      expect(
+        frames.single.evidence,
+        BrightonFrameEvidence.textureBufferProvided,
+      );
+      expect(reads, 0);
+      await sub.cancel();
+      await player.dispose();
+    },
+  );
 }
 
 class _Player extends VideoPlayerController {

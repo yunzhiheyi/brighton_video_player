@@ -4,9 +4,11 @@ import 'dart:math';
 import 'package:brighton_video_player/brighton_playback_engine.dart';
 
 class MemoryTransport implements RangeTransport {
-  MemoryTransport({this.total = 20, this.handler});
+  MemoryTransport({int? total, this.handler, this.bytes})
+    : total = total ?? bytes?.length ?? 20;
   final int total;
   final RawRangeResponse Function(ByteRange)? handler;
+  final List<int>? bytes;
   final ranges = <ByteRange>[];
   final sources = <MediaSource>[];
   int cancellations = 0;
@@ -34,10 +36,11 @@ class MemoryTransport implements RangeTransport {
                   'content-type': 'video/mp4',
                 },
                 body: Stream.value(
-                  List.generate(
-                    end - range.start,
-                    (i) => (i + range.start) % 256,
-                  ),
+                  bytes?.sublist(range.start, end) ??
+                      List.generate(
+                        end - range.start,
+                        (i) => (i + range.start) % 256,
+                      ),
                 ),
               ));
     return _Operation(

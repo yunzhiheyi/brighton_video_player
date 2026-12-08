@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../ui/atoms/player_motion.dart' show formatPlayerDuration;
 import 'feed_controller.dart';
 import 'feed_playback.dart';
 import 'feed_loading_feedback.dart';
@@ -54,12 +55,14 @@ class BrightonFeedView<T> extends StatefulWidget {
     this.posterBuilder,
     this.strings = const BrightonFeedStrings(),
     this.errorBuilder,
+    this.closeControllerOnDispose = true,
   });
   final BrightonFeedController<T> controller;
   final BrightonFeedOverlayBuilder<T> overlayBuilder;
   final BrightonFeedStrings strings;
   final BrightonFeedErrorBuilder? errorBuilder;
   final Widget Function(BuildContext context, T item)? posterBuilder;
+  final bool closeControllerOnDispose;
   @override
   State<BrightonFeedView<T>> createState() => _BrightonFeedViewState<T>();
 }
@@ -144,7 +147,11 @@ class _BrightonFeedViewState<T> extends State<BrightonFeedView<T>>
     feed.removeListener(_changed);
     _pages.dispose();
     final old = feed;
-    Future<void>.microtask(old.close).ignore();
+    if (widget.closeControllerOnDispose) {
+      Future<void>.microtask(old.close).ignore();
+    } else {
+      Future<void>.microtask(old.suspend).ignore();
+    }
     super.dispose();
   }
 
@@ -312,7 +319,10 @@ class _BrightonFeedViewState<T> extends State<BrightonFeedView<T>>
                                       feed.checkingTail
                                           ? strings.checking
                                           : strings.loadingNext,
-                                      style: TextStyle(fontSize: 12),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white70,
+                                      ),
                                     ),
                                   )
                                 else if (!feed.hasMore &&
@@ -323,7 +333,10 @@ class _BrightonFeedViewState<T> extends State<BrightonFeedView<T>>
                                       feed.tailChecked
                                           ? strings.noMore
                                           : strings.checkForMore,
-                                      style: TextStyle(fontSize: 12),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white70,
+                                      ),
                                     ),
                                   ),
                                 ValueListenableBuilder<BrightonFeedProgress>(
@@ -416,8 +429,7 @@ class _FeedSeekBarState<T> extends State<_FeedSeekBar<T>> {
   bool _dragged = false;
   int _gesture = 0;
   int? _revision;
-  String _time(Duration value) =>
-      '${value.inMinutes.toString().padLeft(2, '0')}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
+  String _time(Duration value) => formatPlayerDuration(value);
   @override
   Widget build(
     BuildContext context,
@@ -447,6 +459,7 @@ class _FeedSeekBarState<T> extends State<_FeedSeekBar<T>> {
             IgnorePointer(
               child: Text(
                 '${_time(Duration(milliseconds: value.round()))} / ${_time(progress.duration)}',
+                style: const TextStyle(color: Colors.white),
               ),
             ),
           SliderTheme(

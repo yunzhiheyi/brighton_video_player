@@ -10,6 +10,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import dev.brighton.videoplayer.BrightonFeedBufferRole
 import dev.brighton.videoplayer.BrightonFeedLoadControl
@@ -109,6 +110,7 @@ constructor(
 
   override fun dispose() {
     if (brightonDisposed) return
+    surfaceProducer?.setCallback(null)
     // Super must be called first to ensure the player is released before the surface.
     super.dispose()
 
@@ -139,7 +141,10 @@ constructor(
     ): TextureVideoPlayer {
       var owner: TextureVideoPlayer? = null
       val result = TextureVideoPlayer(events, surfaceProducer, asset.mediaItem, options) {
-        val builder = ExoPlayer.Builder(context)
+        val builder =
+            ExoPlayer.Builder(
+                context,
+                DefaultRenderersFactory(context).setEnableDecoderFallback(true))
         val backBufferDurationMs = options.backBufferDurationMs
         if (backBufferDurationMs != null) {
           require(backBufferDurationMs >= 0) { "backBufferDurationMs must be at least 0" }

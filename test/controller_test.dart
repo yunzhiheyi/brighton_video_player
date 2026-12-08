@@ -149,15 +149,15 @@ void main() {
 
     await showControls();
     expect(back, findsNothing);
-    expect(tester.widget<IconButton>(enter).iconSize, 18);
-    expect(tester.getCenter(enter).dy, 844 - 30);
+    expect(tester.widget<IconButton>(enter).iconSize, 16);
+    expect(tester.getCenter(enter).dy, 844 - 23);
     await tester.tap(enter);
     await _pumpControls(tester);
     expect(controller.isFullscreen, isTrue);
     await showControls();
     expect(back, findsNothing);
     expect(enter, findsNothing);
-    expect(tester.widget<IconButton>(exit).iconSize, 22);
+    expect(tester.widget<IconButton>(exit).iconSize, 19);
 
     tester.view.physicalSize = const Size(844, 390);
     tester.view.viewPadding = const FakeViewPadding(left: 60, right: 70);
@@ -165,7 +165,7 @@ void main() {
     expect(back.hitTestable(), findsOneWidget);
     expect(tester.getRect(play).left, 62);
     expect(tester.getCenter(back).dx, tester.getCenter(play).dx);
-    expect(tester.getCenter(exit).dy, 390 - 30);
+    expect(tester.getCenter(exit).dy, 390 - 23);
     expect(tester.getRect(exit).right, 844 - 70 - 2);
     await tester.tap(back);
     await _pumpControls(tester);

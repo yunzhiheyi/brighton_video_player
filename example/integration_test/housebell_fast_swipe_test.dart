@@ -103,8 +103,9 @@ void main() {
           final watch = Stopwatch()..start();
           while (watch.elapsedMilliseconds < 2000) {
             await tick(40);
-            final copied = await Clipboard.getData(Clipboard.kTextPlain)
-                .timeout(const Duration(seconds: 2));
+            final copied = await Clipboard.getData(
+              Clipboard.kTextPlain,
+            ).timeout(const Duration(seconds: 2));
             if (copied?.text?.isNotEmpty == true) {
               return jsonDecode(copied!.text!) as Map<String, dynamic>;
             }
